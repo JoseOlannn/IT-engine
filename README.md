@@ -85,6 +85,23 @@
 python scripts/harness_cli.py office --serve --open
 ```
 
+### Guía Práctica de Uso por Escenario
+
+| Escenario | Qué escribir o ejecutar | Costo relativo |
+|---|---|---|
+| **Cambio rápido del día a día (`S`/`M`)** | Pide el cambio directo o usa `/role-developer`, `/role-ux-ui` o `/role-copywriter-brand` *(sin `/plan` ni `/protocol`)* | **Bajo** (Modo Silencioso + Eco) |
+| **Proyecto o release completo (7 fases)** | `python scripts/harness_cli.py start <slug> --template saas` + `/protocol start <slug> "<brief>"` | **Medio–Alto** (usa `pro` y compuertas `G1..G7`) |
+| **Campaña GTM / Marketing / Negocio** | Completa `harness/company/BRAND-CONTEXT.md`, instala con `--profile business` y usa `/role-marketing-pm`, `/role-growth-seo`, `gtm-strategist` | **Bajo–Medio** (contexto solo de negocio) |
+| **Auditoría de seguridad, legal o arquitectura** | `Usa /role-api-security ...`, `Usa /role-legal-compliance ...` o `Lanza architect` / `critic` | **Alto** (`T2 Carbon / pro` focalizado) |
+
+### Comparativa de Perfiles para `--into` / `--ide-into`
+
+| Perfil (`--profile`) | Skills incluidas | Subagentes incluidos | Incluye `BRAND-CONTEXT.md` | Cuándo elegirlo |
+|---|---|---|---|---|
+| `--profile tech` | `43` (solo ingeniería/cloud) | `15` | No | Microservicios, APIs, infra Terraform/K8s, scripts técnicos |
+| `--profile business` | `21` (negocio + GTM + SDD) | `7` (`gtm-strategist`, `business-analyst`, etc.) | Sí | Equipos de marketing, SEO, ventas B2B, soporte y finanzas |
+| `--profile enterprise` *(defecto)* | `50` (todos) | `17` (todos) | Sí | Startups, SaaS y productos completos de punta a punta |
+
 ---
 
 ## Compatibilidad Multi-IDE
@@ -252,11 +269,21 @@ Medición reproducible contra el baseline pre-optimización (`git:97427ec`, ~4 b
 
 > A este ahorro base fijo (`-55.1%` en entrada por turno incluso tras sumar 7 roles empresariales nuevos, y `-73.1%` en salida de pruebas) se suma el ahorro variable en tokens de salida por el **Modo Silencioso** y los perfiles `--profile tech|business` que cargan solo las skills del dominio activo.
 
-Cómo reproducirlo y recomendaciones rápidas:
+Cómo reproducirlo y guía práctica de ahorro:
 
-- **Ejecutar el benchmark**: `python scripts/benchmark_tokens.py` (o `--json` para CI).
-- **Evitar doble carga**: `python scripts/harness_cli.py health` avisa con `[AVISO Tokens]` (`duplicate_plugin_active`) si tienes activos `.agents/` y el plugin global al mismo tiempo dentro de este repositorio.
-- **Sesiones largas**: usa `/compact` cada `10–15` turnos para recortar historial acumulado.
+### Cómo Usar el Harness Sin Quemar Cuota (Guía Anti-Desperdicio)
+
+El ahorro estático (`-55.1%`) baja el costo fijo de entrada, pero **la mayor parte del consumo de cuota en una sesión larga viene de 4 multiplicadores**. Evítalos así:
+
+1. **Abre un chat nuevo por tarea (o usa `/compact` cada `10–15` turnos):** en cualquier modelo LLM, cada llamada a herramientas reenvía todo el historial del chat; un cambio en un chat corto gasta una fracción mínima frente a una sesión larga acumulada.
+2. **Desactiva plugins externos sin uso en *Plugins Manager*:** si estás programando o trabajando marketing, apaga temporalmente plugins pesados de otros dominios (p. ej. ciencia/biología/Android), ya que inyectan sus skills en cada turno y dentro de cada subagente.
+3. **Evita doble carga Workspace + Plugin global dentro de este repo:** cuando editas *este mismo repositorio* (que ya tiene `.agents/`), puedes pausar el plugin global con `python scripts/install_antigravity.py --uninstall-plugin` (evita cargar `100` skills duplicadas) y reactivarlo con `--install-plugin` para tus demás proyectos. Ejecuta `python scripts/harness_cli.py health` para verificar `[AVISO Tokens]` (`duplicate_plugin_active`).
+4. **Reserva `/plan`, `/protocol` y `critic` (`pro`) para hitos reales:** para correcciones puntuales y tareas `S`/`M`, pide el cambio directo para que trabaje el **Modo Silencioso** (`3–6` líneas, sin narración intermedia) y la **Política Eco** (sin abrir subagentes redundantes).
+
+Comandos clave de diagnóstico:
+
+- **Medir ahorro actual:** `python scripts/benchmark_tokens.py` (o `--json` para CI).
+- **Ver salud viva y doble carga:** `python scripts/harness_cli.py health`.
 
 ---
 
