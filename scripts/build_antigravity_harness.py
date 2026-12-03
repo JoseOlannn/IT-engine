@@ -1296,11 +1296,11 @@ def build_plugin_bundle() -> None:
             "Start a new project spec with /protocol start my-service",
         ],
         "author": {
-            "name": "Isai Alejandro (Antigravity port)",
-            "url": "https://github.com/isaialejandro/it-engine-lab",
+            "name": "JoseOlannn",
+            "url": "https://github.com/JoseOlannn/IT-engine",
         },
-        "homepage": "https://github.com/isaialejandro/it-engine-lab#readme",
-        "repository": "https://github.com/isaialejandro/it-engine-lab",
+        "homepage": "https://github.com/JoseOlannn/IT-engine#readme",
+        "repository": "https://github.com/JoseOlannn/IT-engine",
     }
     (PLUGIN_DIR / "plugin.json").write_text(json.dumps(plugin_json, indent=2) + "\n", encoding="utf-8")
     (PLUGIN_DIR / "README.md").write_text(PLUGIN_README_MD, encoding="utf-8")
@@ -1321,7 +1321,8 @@ def build_plugin_bundle() -> None:
 
     assets_dir = PLUGIN_DIR / "assets"
     assets_dir.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(UPSTREAM / ".claude-plugin" / "icon.svg", assets_dir / "logo.svg")
+    custom_logo = WORKSPACE_ROOT / "assets" / "logo.svg"
+    shutil.copy2(custom_logo if custom_logo.is_file() else (UPSTREAM / ".claude-plugin" / "icon.svg"), assets_dir / "logo.svg")
     if (WORKSPACE_ROOT / "assets" / "office").is_dir():
         shutil.copytree(WORKSPACE_ROOT / "assets" / "office", assets_dir / "office")
 

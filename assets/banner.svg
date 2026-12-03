@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320" role="img" aria-label="IT Engine Lab Banner">
+  <title>IT Engine Lab — Architectural Studio v4.4.0</title>
+  <defs>
+    <linearGradient id="bgCard" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#141518"/>
+      <stop offset="55%" stop-color="#18181b"/>
+      <stop offset="100%" stop-color="#132a28"/>
+    </linearGradient>
+    <linearGradient id="accentStrip" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0f766e"/>
+      <stop offset="50%" stop-color="#2dd4bf"/>
+      <stop offset="100%" stop-color="#0f766e"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="1192" height="312" rx="22" fill="url(#bgCard)" stroke="#2d3036" stroke-width="2"/>
+  <rect x="4" y="4" width="1192" height="5" rx="3" fill="url(#accentStrip)"/>
+
+  <!-- Subtle architectural grid lines -->
+  <g stroke="#27272a" stroke-width="1">
+    <line x1="360" y1="24" x2="360" y2="296"/>
+    <line x1="360" y1="90" x2="1156" y2="90"/>
+    <line x1="360" y1="230" x2="1156" y2="230"/>
+  </g>
+
+  <!-- Embedded Studio Emblem -->
+  <g transform="translate(74,46) scale(0.88)">
+    <rect x="8" y="8" width="240" height="240" rx="48" fill="#18181b" stroke="#3f3f46" stroke-width="4"/>
+    <polygon points="128,46 198,86 128,126 58,86" fill="#27272a" stroke="#e7e5e0" stroke-width="2.5" stroke-linejoin="round"/>
+    <polygon points="58,86 128,126 128,206 58,166" fill="#202227" stroke="#a1a1aa" stroke-width="2.2" stroke-linejoin="round"/>
+    <polygon points="198,86 128,126 128,206 198,166" fill="#18191c" stroke="#0f766e" stroke-width="2.4" stroke-linejoin="round"/>
+    <line x1="128" y1="126" x2="128" y2="70" stroke="#2dd4bf" stroke-width="3" stroke-linecap="round"/>
+    <line x1="128" y1="126" x2="82" y2="152" stroke="#94a3b8" stroke-width="2.5" stroke-linecap="round"/>
+    <line x1="128" y1="126" x2="174" y2="152" stroke="#2dd4bf" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="128" cy="70" r="8" fill="#e7e5e0"/>
+    <circle cx="82" cy="152" r="7" fill="#64748b"/>
+    <circle cx="174" cy="152" r="7" fill="#2dd4bf"/>
+    <circle cx="128" cy="126" r="18" fill="#18181b" stroke="#2dd4bf" stroke-width="4.5"/>
+    <circle cx="128" cy="126" r="7" fill="#2dd4bf"/>
+  </g>
+
+  <!-- Title & Metadata -->
+  <rect x="404" y="42" width="124" height="26" rx="13" fill="#132a28" stroke="#115e59" stroke-width="1"/>
+  <text x="466" y="59" text-anchor="middle" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#2dd4bf">RELEASE v4.4.0</text>
+
+  <text x="404" y="136" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="48" font-weight="800" letter-spacing="-0.8" fill="#fafaf9">IT Engine Lab</text>
+  <text x="404" y="176" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="20" font-weight="500" fill="#a1a1aa">Architectural Studio &amp; Multi-Runtime Engineering Harness</text>
+  <text x="404" y="206" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="14" font-weight="500" fill="#71717a">Antigravity · Gemini CLI · VS Code · Cursor · Enrutamiento Gemini 4 (Bajo → Muy Alto)</text>
+
+  <!-- Studio Metric Pills -->
+  <g font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="13" font-weight="700">
+    <rect x="404" y="246" width="144" height="32" rx="8" fill="#202227" stroke="#32353d"/>
+    <text x="476" y="266" text-anchor="middle" fill="#f4f4f5">42 Especialistas</text>
+
+    <rect x="562" y="246" width="112" height="32" rx="8" fill="#202227" stroke="#32353d"/>
+    <text x="618" y="266" text-anchor="middle" fill="#f4f4f5">43 Skills</text>
+
+    <rect x="688" y="246" width="136" height="32" rx="8" fill="#202227" stroke="#32353d"/>
+    <text x="756" y="266" text-anchor="middle" fill="#f4f4f5">108 Guardrails</text>
+
+    <rect x="838" y="246" width="170" height="32" rx="8" fill="#132a28" stroke="#115e59"/>
+    <text x="923" y="266" text-anchor="middle" fill="#2dd4bf">17 Módulos Studio 3D</text>
+
+    <rect x="1022" y="246" width="118" height="32" rx="8" fill="#202227" stroke="#32353d"/>
+    <text x="1081" y="266" text-anchor="middle" fill="#e7e5e0">MIT License</text>
+  </g>
+</svg>
