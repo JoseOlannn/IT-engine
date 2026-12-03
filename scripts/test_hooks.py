@@ -2052,6 +2052,16 @@ def main() -> int:
             f"diff_sum={dedup_diff_sum} expired={dedup_expired}",
         )
 
+    agents_txt = (ROOT / "AGENTS.md").read_text(encoding="utf-8") if (ROOT / "AGENTS.md").is_file() else ""
+    gemini_txt = (ROOT / "GEMINI.md").read_text(encoding="utf-8") if (ROOT / "GEMINI.md").is_file() else ""
+    agents_bytes = len(agents_txt.encode("utf-8"))
+    gemini_bytes = len(gemini_txt.encode("utf-8"))
+    check(
+        "v4.6.0 slim router AGENTS.md <= 4500B & GEMINI.md <= 900B with Silent/Eco token policy",
+        0 < agents_bytes <= 4500 and 0 < gemini_bytes <= 900 and ("Silent" in agents_txt or "Silencioso" in agents_txt) and "Eco" in agents_txt,
+        f"agents_bytes={agents_bytes} gemini_bytes={gemini_bytes}",
+    )
+
     print(f"== hook, policy & MCP tests: {passed} passed, {failed} failed ==")
     return 1 if failed > 0 else 0
 
