@@ -42,3 +42,7 @@ last three `- LESSON:` lines. Consolidate into skills/rules when an entry has be
 ## 2026-12-03 · studio-v46-polish · criticality medium
 - LESSON: Always test `--ide-into` end-to-end by executing the installed `.agents/scripts/harness_cli.py` inside a clean temporary repository (catching missing sibling scripts and assets before release), and keep `audit.jsonl` bounded with consecutive route deduplication.
   cause: `copy_ide_bridges()` previously copied `harness_cli.py` without `routing_engine.py`, `office_data.py`, `render_office_snapshot.py`, or `assets/office/` · evidence: `scripts/install_antigravity.py`, `scripts/test_hooks.py` · patch: full runtime copy in `copy_ide_bridges()` + automated `--ide-into` smoke test · status: applied
+
+## 2026-12-03 · enterprise-v5-pack · criticality medium
+- LESSON: When adding a new Virtual Office wing/department, update ALL 5 coupled places (`life.js` `AUTO_FOLLOW` switch, `inspector.html` & `ui-panels.js` & `state.js` & `ui-finops.js` fallback labels, `VIRTUAL_OFFICE_SKILL_MD`, `PLUGIN_README_MD`, and MCP `6 -> 7 departments` assertions) and keep SDD `spec.md`/`PROGRESS.md` gates strictly synced with `critic` status.
+  cause: adding `business-hub` left `life.js` falling back to `garden` and older `42/43/15/6` labels in UI/CLI strings until caught by `critic` · evidence: `assets/office/js/life.js`, `assets/office/components/inspector.html`, `scripts/build_antigravity_harness.py`, `scripts/test_hooks.py` · patch: added `business-hub -> business` check + UI count assertions in `test_hooks.py` · status: applied

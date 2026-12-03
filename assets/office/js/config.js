@@ -9,9 +9,9 @@ const DEFAULT_PHASES = [
 ];
 
 const THEMES = {
-  day: { sky:["#e7e5e0","#efede8"], slab:"#dcd9d0", slabSide:"#c4c0b5", woodFloor:"#dfd1be", aiFloor:"#dde4e2", labFloor:"#3f444d", tileFloor:"#eae7e0", suiteFloor:"#e2e5ea", grass:"#c5d1bc", grassEdge:"#9eb092", wallTop:"#f5f4f0", wallLeft:"#d4d1c8", wallRight:"#b6b2a7", glass:"rgba(15,118,110,0.16)", accent:"#0f766e", lampGlow:0.0, screenGlow:0.2, labelBg:"rgba(250,250,249,0.94)", labelFg:"#18181b" },
-  sunset: { sky:["#e9dfd1","#f4ece0"], slab:"#d6cab9", slabSide:"#bba992", woodFloor:"#d8c0a2", aiFloor:"#e2dad0", labFloor:"#433e3c", tileFloor:"#efe8dc", suiteFloor:"#e5ddd1", grass:"#bcc9ad", grassEdge:"#95a685", wallTop:"#f7f2e9", wallLeft:"#d6cab9", wallRight:"#b5a590", glass:"rgba(180,83,9,0.16)", accent:"#0f766e", lampGlow:0.55, screenGlow:0.45, labelBg:"rgba(250,246,240,0.95)", labelFg:"#292524" },
-  night: { sky:["#111214","#18191c"], slab:"#202226", slabSide:"#141518", woodFloor:"#463a2e", aiFloor:"#1d2829", labFloor:"#23262c", tileFloor:"#25272d", suiteFloor:"#1f2228", grass:"#28362c", grassEdge:"#344739", wallTop:"#32353d", wallLeft:"#23252b", wallRight:"#17181c", glass:"rgba(45,212,191,0.14)", accent:"#2dd4bf", lampGlow:0.9, screenGlow:0.75, labelBg:"rgba(24,25,28,0.94)", labelFg:"#f4f4f5" }
+  day: { sky:["#e7e5e0","#efede8"], slab:"#dcd9d0", slabSide:"#c4c0b5", woodFloor:"#dfd1be", aiFloor:"#dde4e2", bizFloor:"#ece7dc", labFloor:"#3f444d", tileFloor:"#eae7e0", suiteFloor:"#e2e5ea", grass:"#c5d1bc", grassEdge:"#9eb092", wallTop:"#f5f4f0", wallLeft:"#d4d1c8", wallRight:"#b6b2a7", glass:"rgba(15,118,110,0.16)", accent:"#0f766e", lampGlow:0.0, screenGlow:0.2, labelBg:"rgba(250,250,249,0.94)", labelFg:"#18181b" },
+  sunset: { sky:["#e9dfd1","#f4ece0"], slab:"#d6cab9", slabSide:"#bba992", woodFloor:"#d8c0a2", aiFloor:"#e2dad0", bizFloor:"#ece2d4", labFloor:"#433e3c", tileFloor:"#efe8dc", suiteFloor:"#e5ddd1", grass:"#bcc9ad", grassEdge:"#95a685", wallTop:"#f7f2e9", wallLeft:"#d6cab9", wallRight:"#b5a590", glass:"rgba(180,83,9,0.16)", accent:"#0f766e", lampGlow:0.55, screenGlow:0.45, labelBg:"rgba(250,246,240,0.95)", labelFg:"#292524" },
+  night: { sky:["#111214","#18191c"], slab:"#202226", slabSide:"#141518", woodFloor:"#463a2e", aiFloor:"#1d2829", bizFloor:"#272421", labFloor:"#23262c", tileFloor:"#25272d", suiteFloor:"#1f2228", grass:"#28362c", grassEdge:"#344739", wallTop:"#32353d", wallLeft:"#23252b", wallRight:"#17181c", glass:"rgba(45,212,191,0.14)", accent:"#2dd4bf", lampGlow:0.9, screenGlow:0.75, labelBg:"rgba(24,25,28,0.94)", labelFg:"#f4f4f5" }
 };
 
 const MODEL_COLORS = {
@@ -41,12 +41,14 @@ const SEAT_SPOTS = {
   "implementer":{x:9.8,z:10.1}, "refactorer":{x:11.3,z:10.1}, "tester":{x:12.8,z:10.1}, "evaluator":{x:14.3,z:10.1}, "role-qa-automation":{x:15.8,z:10.1}, "role-devsecops":{x:17.3,z:10.1},
   "role-software-engineer":{x:9.8,z:12.1}, "role-developer":{x:11.3,z:12.1}, "role-backend-api":{x:12.8,z:12.1}, "role-api-security":{x:14.3,z:12.1}, "role-devops":{x:15.8,z:12.1}, "role-sre":{x:17.3,z:12.1},
   "debugger":{x:9.8,z:14.1}, "performance-profiler":{x:11.6,z:14.1}, "role-observability":{x:13.4,z:14.1}, "role-incident-commander":{x:15.2,z:14.1},
-  "role-sysops":{x:18.8,z:14.2}, "role-sysadmin":{x:20.2,z:14.2}
+  "role-sysops":{x:18.8,z:14.2}, "role-sysadmin":{x:20.2,z:14.2},
+  "role-marketing-pm":{x:1.4,z:13.4}, "role-growth-seo":{x:2.85,z:13.4}, "role-copywriter-brand":{x:4.3,z:13.4}, "role-sales-revops":{x:5.75,z:13.4}, "role-customer-success":{x:7.2,z:13.4},
+  "gtm-strategist":{x:1.8,z:14.8}, "business-analyst":{x:3.5,z:14.8}, "role-legal-compliance":{x:5.2,z:14.8}, "role-finance-bizops":{x:6.9,z:14.8}
 };
 
 const ROOM_VIEWS = {
   "all":        {x:11.0, z:7.9, zoom:25}, "suites": {x:15.0, z:2.6, zoom:33}, "cowork": {x:4.4, z:4.4, zoom:32},
-  "ai-hub":     {x:4.5,  z:11.6, zoom:34}, "purple-lab": {x:14.5, z:12.2, zoom:29}, "garden": {x:11.2, z:7.0, zoom:34}
+  "ai-hub":     {x:4.5,  z:11.0, zoom:34}, "business": {x:4.4, z:14.0, zoom:34}, "purple-lab": {x:14.5, z:12.2, zoom:29}, "garden": {x:11.2, z:7.0, zoom:34}
 };
 
 const ACTIVITY_SPOTS = {

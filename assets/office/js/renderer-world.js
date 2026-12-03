@@ -104,7 +104,8 @@ function buildWorldDrawList(drawList, t, theme) {
   pushFloorPoly(-0.6, -0.6, 22.6, 16.2, -0.05, theme.slab, theme.slabSide);
   pushFloorPoly(0.4, 0.4, 8.8, 9.4, 0, theme.woodFloor, "rgba(120,83,45,0.16)");
   drawFloorGrid(0.4, 0.4, 8.8, 9.4, 8.4, 0.9, "rgba(120,83,45,0.08)");
-  pushFloorPoly(0.4, 9.5, 8.8, 15.5, 0, theme.aiFloor, "rgba(15,118,110,0.20)");
+  pushFloorPoly(0.4, 9.5, 8.8, 12.5, 0, theme.aiFloor, "rgba(15,118,110,0.20)");
+  pushFloorPoly(0.4, 12.55, 8.8, 15.5, 0, theme.bizFloor || theme.tileFloor, "rgba(180,83,9,0.18)");
   pushFloorPoly(8.9, 4.2, 21.6, 9.4, 0, theme.tileFloor, "rgba(113,113,122,0.16)");
   drawFloorGrid(8.9, 4.2, 21.6, 9.4, 1.6, 1.3, "rgba(113,113,122,0.08)");
   pushFloorPoly(8.9, 0.4, 21.6, 4.2, 0, theme.suiteFloor, "rgba(82,82,91,0.16)");
@@ -141,6 +142,9 @@ function buildWorldDrawList(drawList, t, theme) {
   drawDeskStation(drawList, 4.2, 6.7, 2.6, 0.78, "#f5f5f4", "#a8a29e", ["ui", "kpi"], t, theme, false);
   [[1.2,11.1],[3.7,11.1],[6.2,11.1]].forEach((pos, idx) => {
     drawDeskStation(drawList, pos[0], pos[1], 1.8, 0.78, "#f4f4f5", "#94a3b8", [idx === 0 ? "ml" : (idx === 1 ? "cicd" : "finops")], t, theme, idx === 0);
+  });
+  [[1.2,13.2],[4.8,13.2],[1.4,14.55],[4.8,14.55]].forEach((pos, idx) => {
+    drawDeskStation(drawList, pos[0], pos[1], 2.8, 0.72, "#fafaf9", "#a8a29e", [idx % 2 === 0 ? "kpi" : "docs", idx % 2 === 0 ? "web" : "finops"], t, theme, idx === 0);
   });
 
   pushFloorPoly(13.0, 4.7, 16.0, 5.9, 0.005, "rgba(24,24,27,0.10)", null);

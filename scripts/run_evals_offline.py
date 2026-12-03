@@ -156,7 +156,7 @@ def main() -> int:
         f"{len(wf_files)}/3 run_workflow scripts parse cleanly",
     )
 
-    # 8. Skills discovery & 15 subagents intact (no hidden disable-model-invocation)
+    # 8. Skills discovery & 17 subagents intact (no hidden disable-model-invocation)
     skills_dir = ROOT / ".agents" / "skills"
     agents_dir = ROOT / ".agents" / "agents"
     skill_mds = sorted(skills_dir.glob("*/SKILL.md")) if skills_dir.is_dir() else []
@@ -168,7 +168,7 @@ def main() -> int:
     agent_mds = sorted(agents_dir.glob("*.md")) if agents_dir.is_dir() else []
     check(
         "skills-and-agents-discoverable",
-        len(skill_mds) >= 43 and len(agent_mds) >= 15 and not hidden,
+        len(skill_mds) >= 50 and len(agent_mds) >= 17 and not hidden,
         f"{len(skill_mds)} skills (0 hidden), {len(agent_mds)} subagents",
     )
 

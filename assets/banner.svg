@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320" role="img" aria-label="IT Engine Lab Banner">
-  <title>IT Engine Lab — Architectural Studio v4.6.0</title>
+  <title>IT Engine Lab — Enterprise Studio v5.0.0</title>
   <defs>
     <linearGradient id="bgCard" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#141518"/>
@@ -40,7 +40,7 @@
 
   <!-- Title & Metadata -->
   <rect x="404" y="42" width="124" height="26" rx="13" fill="#132a28" stroke="#115e59" stroke-width="1"/>
-  <text x="466" y="59" text-anchor="middle" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#2dd4bf">RELEASE v4.6.0</text>
+  <text x="466" y="59" text-anchor="middle" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#2dd4bf">RELEASE v5.0.0</text>
 
   <text x="404" y="136" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="48" font-weight="800" letter-spacing="-0.8" fill="#fafaf9">IT Engine Lab</text>
   <text x="404" y="176" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="20" font-weight="500" fill="#a1a1aa">Architectural Studio &amp; Multi-Runtime Engineering Harness</text>
@@ -49,16 +49,16 @@
   <!-- Studio Metric Pills -->
   <g font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="13" font-weight="700">
     <rect x="404" y="246" width="144" height="32" rx="8" fill="#202227" stroke="#32353d"/>
-    <text x="476" y="266" text-anchor="middle" fill="#f4f4f5">42 Especialistas</text>
+    <text x="476" y="266" text-anchor="middle" fill="#f4f4f5">51 Especialistas</text>
 
     <rect x="562" y="246" width="112" height="32" rx="8" fill="#202227" stroke="#32353d"/>
-    <text x="618" y="266" text-anchor="middle" fill="#f4f4f5">43 Skills</text>
+    <text x="618" y="266" text-anchor="middle" fill="#f4f4f5">50 Skills</text>
 
     <rect x="688" y="246" width="136" height="32" rx="8" fill="#202227" stroke="#32353d"/>
     <text x="756" y="266" text-anchor="middle" fill="#f4f4f5">108 Guardrails</text>
 
     <rect x="838" y="246" width="170" height="32" rx="8" fill="#132a28" stroke="#115e59"/>
-    <text x="923" y="266" text-anchor="middle" fill="#2dd4bf">18 Módulos Studio 3D</text>
+    <text x="923" y="266" text-anchor="middle" fill="#2dd4bf">7 Deptos Enterprise</text>
 
     <rect x="1022" y="246" width="118" height="32" rx="8" fill="#202227" stroke="#32353d"/>
     <text x="1081" y="266" text-anchor="middle" fill="#e7e5e0">MIT License</text>

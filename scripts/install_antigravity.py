@@ -37,6 +37,62 @@ else:
 PLUGIN_SRC = ROOT if IS_PLUGIN_CTX else (ROOT / "plugin" / "it-engine-lab")
 GLOBAL_PLUGIN_DST = Path.home() / ".gemini" / "config" / "plugins" / "it-engine-lab"
 
+ENTERPRISE_SKILL_NAMES = {
+    "role-marketing-pm",
+    "role-growth-seo",
+    "role-copywriter-brand",
+    "role-sales-revops",
+    "role-customer-success",
+    "role-legal-compliance",
+    "role-finance-bizops",
+}
+ENTERPRISE_AGENT_NAMES = {"gtm-strategist", "business-analyst"}
+BUSINESS_CORE_SKILLS = {
+    "protocol", "quickstart", "sdd-spec", "sdd-plan", "sdd-tasks", "route",
+    "runbook", "retro", "harness-doctor", "virtual-office",
+    "role-product-owner", "role-project-manager", "role-data-analyst", "role-ux-ui",
+    *ENTERPRISE_SKILL_NAMES,
+}
+BUSINESS_CORE_AGENTS = {
+    "planner", "critic", "researcher", "doc-writer", "retro",
+    *ENTERPRISE_AGENT_NAMES,
+}
+
+
+def apply_profile_filter(target: Path, profile: str) -> None:
+    """Filter target .agents/skills, .agents/agents, and company context by install profile."""
+    skills_dir = target / ".agents" / "skills"
+    agents_dir = target / ".agents" / "agents"
+    if profile == "tech":
+        for sname in ENTERPRISE_SKILL_NAMES:
+            p = skills_dir / sname
+            if p.is_dir():
+                shutil.rmtree(p)
+        for aname in ENTERPRISE_AGENT_NAMES:
+            af = agents_dir / f"{aname}.md"
+            if af.is_file():
+                af.unlink()
+    elif profile == "business":
+        if skills_dir.is_dir():
+            for sd in list(skills_dir.iterdir()):
+                if sd.is_dir() and sd.name not in BUSINESS_CORE_SKILLS:
+                    shutil.rmtree(sd)
+        if agents_dir.is_dir():
+            for af in list(agents_dir.glob("*.md")):
+                if af.stem not in BUSINESS_CORE_AGENTS:
+                    af.unlink()
+    if profile in ("enterprise", "business"):
+        brand_src = ROOT / "harness" / "company" / "BRAND-CONTEXT.md"
+        if not brand_src.is_file() and IS_PLUGIN_CTX:
+            brand_src = PLUGIN_SRC / "harness" / "company" / "BRAND-CONTEXT.md"
+        brand_dst = target / "harness" / "company" / "BRAND-CONTEXT.md"
+        if brand_src.is_file() and not brand_dst.is_file():
+            brand_dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(brand_src, brand_dst)
+    hdir = target / "harness"
+    hdir.mkdir(parents=True, exist_ok=True)
+    (hdir / ".install-profile").write_text(f"{profile}\n", encoding="utf-8")
+
 
 def cmd_preflight() -> int:
     fails = 0
@@ -249,7 +305,7 @@ def copy_ide_bridges(src_root: Path, target: Path) -> None:
         shutil.copy2(val_src, val_dst)
 
 
-def cmd_ide_into(target_str: str) -> int:
+def cmd_ide_into(target_str: str, profile: str = "enterprise") -> int:
     target = Path(target_str).resolve()
     if not target.is_dir():
         print(f"ERROR: target directory not found: {target}", file=sys.stderr)
@@ -262,12 +318,13 @@ def cmd_ide_into(target_str: str) -> int:
     agents_src = (PLUGIN_SRC / "rules" / "AGENTS.md") if IS_PLUGIN_CTX else (ROOT / "AGENTS.md")
     if agents_src.is_file():
         shutil.copy2(agents_src, target / "AGENTS.md")
+    apply_profile_filter(target, profile)
     ensure_gitignore_lines(target)
-    print(f"Multi-IDE & CLI bridges (VS Code + Gemini CLI + Antigravity) installed into {target}")
+    print(f"Multi-IDE & CLI bridges (profile={profile}) installed into {target}")
     return 0
 
 
-def cmd_into(target_str: str) -> int:
+def cmd_into(target_str: str, profile: str = "enterprise") -> int:
     target = Path(target_str).resolve()
     if not target.is_dir():
         print(f"ERROR: target directory not found: {target}", file=sys.stderr)
@@ -333,10 +390,11 @@ def cmd_into(target_str: str) -> int:
         shutil.copy2(ROOT / "AGENTS.md", agents_dst)
 
     copy_ide_bridges(ROOT, target)
+    apply_profile_filter(target, profile)
     ensure_gitignore_lines(target)
     if backups:
         print(f"  {backups} existing file(s) backed up as *.bak")
-    print(f"Done. Open {target} in Antigravity, VS Code, or Gemini CLI and run /harness-doctor.")
+    print(f"Done (profile={profile}). Open {target} in Antigravity, VS Code, or Gemini CLI and run /harness-doctor.")
     return 0
 
 
@@ -471,6 +529,7 @@ def main() -> int:
     parser.add_argument("--into", metavar="REPO", help="Embed full harness + Multi-IDE bridges into another repo")
     parser.add_argument("--rules-into", metavar="REPO", help="Install 11 glob rules + CONSTITUTION.md into a repo (plugin mode)")
     parser.add_argument("--ide-into", metavar="REPO", help="Install Multi-IDE & CLI bridges (VS Code, Gemini CLI, Copilot) into a repo")
+    parser.add_argument("--profile", default="enterprise", choices=["enterprise", "tech", "business"], help="Agent/skill scope profile for --into / --ide-into")
     parser.add_argument("--repair", action="store_true", help="Verify inventory, recreate missing state, and run doctor")
     parser.add_argument("--scaffold", nargs=2, metavar=("DIR", "SLUG"), help="Create new project from scaffold")
     parser.add_argument("--office", action="store_true", help="Render standalone HTML Virtual Agent Office snapshot")
@@ -487,11 +546,11 @@ def main() -> int:
     if args.uninstall_plugin:
         return cmd_uninstall_plugin()
     if args.into:
-        return cmd_into(args.into)
+        return cmd_into(args.into, profile=args.profile)
     if args.rules_into:
         return cmd_rules_into(args.rules_into)
     if args.ide_into:
-        return cmd_ide_into(args.ide_into)
+        return cmd_ide_into(args.ide_into, profile=args.profile)
     if args.repair:
         return cmd_repair(args.from_git, args.test)
     if args.test:

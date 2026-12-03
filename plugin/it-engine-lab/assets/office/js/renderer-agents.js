@@ -171,5 +171,6 @@ function drawScene(t) {
   drawRoomBanner(15.0, 0.6, "Suites Direccion (Alto / Muy Alto)", theme);
   drawRoomBanner(4.4, 0.6, "Estudio · Producto, UX y Movil", theme);
   drawRoomBanner(4.2, 9.8, "Hub AI, Automatizacion y FinOps", theme);
+  drawRoomBanner(4.4, 12.75, "Growth, Marketing y Negocio", theme);
   drawRoomBanner(14.5, 9.8, "Ingenieria, QA, Sec y SRE", theme);
 }

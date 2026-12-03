@@ -270,8 +270,8 @@ def main() -> int:
     # 4. Agents
     agents_dir = base_cfg / "agents"
     agent_files = sorted(agents_dir.glob("*.md"))
-    if len(agent_files) != 15:
-        warn(f"expected 15 subagents in {agents_dir}, found {len(agent_files)}")
+    if len(agent_files) != 17:
+        warn(f"expected 17 subagents in {agents_dir}, found {len(agent_files)}")
     bad_agents = 0
     for af in agent_files:
         parsed = parse_frontmatter(af.read_text(encoding="utf-8", errors="replace"))
@@ -296,8 +296,8 @@ def main() -> int:
     # 5. Skills
     skills_dir = base_cfg / "skills"
     skill_dirs = sorted(p for p in skills_dir.iterdir() if p.is_dir())
-    if len(skill_dirs) < 43:
-        warn(f"expected >= 43 skills in {skills_dir}, found {len(skill_dirs)}")
+    if len(skill_dirs) < 50:
+        warn(f"expected >= 50 skills in {skills_dir}, found {len(skill_dirs)}")
     bad_skills = 0
     for sd in skill_dirs:
         sf = sd / "SKILL.md"

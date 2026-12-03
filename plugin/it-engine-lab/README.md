@@ -1,4 +1,4 @@
-# IT Engine Lab — Plugin Multi-Entorno para Antigravity, Gemini CLI, VS Code y Cursor (v4.6.0)
+# IT Engine Lab — Plugin Multi-Entorno para Antigravity, Gemini CLI, VS Code y Cursor (v5.0.0)
 
 Port nativo multi-entorno del harness [IT Engine Lab](https://github.com/isaialejandro/it-engine-lab) usando Python 3 estándar.
 
@@ -13,6 +13,6 @@ Port nativo multi-entorno del harness [IT Engine Lab](https://github.com/isaiale
 ## Qué incluye
 
 - **Constitución (11 Artículos) + Router (`rules/AGENTS.md` + `GEMINI.md`)** y **11 Reglas con `trigger: glob`** (`--rules-into` / `--ide-into`).
-- **15 Subagentes (`agents/*.md`)**, **43 Skills (`skills/*/SKILL.md`)** y **Workflows Paralelos (`harness/workflows/*.py`)**.
+- **17 Subagentes (`agents/*.md`)**, **50 Skills (`skills/*/SKILL.md`)** y **Workflows Paralelos (`harness/workflows/*.py`)**.
 - **Puentes VS Code, Cursor y CLI (`scripts/harness_cli.py wizard | start | cost-report | office --serve`)**.
-- **Oficina Virtual Architectural Studio (`IT Engine Office` MCP App)** con **42 especialistas** y 108 guardrails.
+- **Oficina Virtual Architectural Studio (`IT Engine Office` MCP App)** con **51 especialistas** y 108 guardrails.

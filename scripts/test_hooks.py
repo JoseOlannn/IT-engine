@@ -555,8 +555,8 @@ def main() -> int:
     )
     open_res = mcp_resps.get(4, {}).get("result", {})
     check(
-        "MCP open_virtual_office returns structuredContent with 6 departments",
-        len(open_res.get("structuredContent", {}).get("departments", [])) == 6,
+        "MCP open_virtual_office returns structuredContent with 7 departments",
+        len(open_res.get("structuredContent", {}).get("departments", [])) == 7,
         f"keys={list(open_res.keys())}",
     )
     res_read = (mcp_resps.get(5, {}).get("result", {}).get("contents") or [{}])[0]
@@ -724,21 +724,21 @@ def main() -> int:
     missing_state_ids = sorted(expected_v42_ids - state_staff_ids)
     ws_metrics = ws_state.get("metrics") or {}
     all_personalities_ok = (
-        len(office_data.STAFF_DEFS) == 42
-        and len(ws_state.get("staff", [])) == 42
+        len(office_data.STAFF_DEFS) == 51
+        and len(ws_state.get("staff", [])) == 51
         and not missing_def_ids
         and not missing_state_ids
-        and ws_metrics.get("subagents_count") == 15
-        and ws_metrics.get("skills_count", 0) >= 43
-        and ws_metrics.get("roles_count") == 26
-        and ws_metrics.get("staff_count") == 42
+        and ws_metrics.get("subagents_count") == 17
+        and ws_metrics.get("skills_count", 0) >= 50
+        and ws_metrics.get("roles_count") == 33
+        and ws_metrics.get("staff_count") == 51
         and all(
             s.get("accessory") and s.get("screen") and isinstance(s.get("quips"), list) and len(s["quips"]) >= 2
             for s in office_data.STAFF_DEFS
         )
     )
     check(
-        "All 42 STAFF_DEFS + collect_office_state metrics (15 subagents, >=43 skills, 26 roles, 42 staff) & v4.2 specialists present",
+        "All 51 STAFF_DEFS + collect_office_state metrics (17 subagents, >=50 skills, 33 roles, 51 staff) & v4.2/v5 specialists present",
         all_personalities_ok,
         f"defs={len(office_data.STAFF_DEFS)} state_staff={len(ws_state.get('staff', []))} "
         f"metrics={ws_metrics} missing_def={missing_def_ids} missing_state={missing_state_ids}",
@@ -849,8 +849,8 @@ def main() -> int:
             if dist < 1.1:
                 close_pairs.append(f"{id1}<->{id2}:{dist:.3f}")
     check(
-        "All 42 SEAT_SPOTS in assets/office/js/config.js have pairwise Euclidean distance >= 1.1",
-        len(seat_coords) == 42 and not close_pairs,
+        "All 51 SEAT_SPOTS in assets/office/js/config.js have pairwise Euclidean distance >= 1.1",
+        len(seat_coords) == 51 and not close_pairs,
         f"count={len(seat_coords)} close_pairs={close_pairs[:10]}",
     )
 
@@ -878,8 +878,8 @@ def main() -> int:
             if sd.get(fld) != jd.get(fld):
                 parity_diffs.append(f"{sid}.{fld}:{sd.get(fld)}!={jd.get(fld)}")
     check(
-        "STAFF_DEFS in office_data.py matches DEFAULT_STAFF in roster.js 1-to-1 across all 42 specialists",
-        len(js_staff) == 42 and len(getattr(office_data, "STAFF_DEFS", [])) == 42 and not parity_diffs,
+        "STAFF_DEFS in office_data.py matches DEFAULT_STAFF in roster.js 1-to-1 across all 51 specialists",
+        len(js_staff) == 51 and len(getattr(office_data, "STAFF_DEFS", [])) == 51 and not parity_diffs,
         f"js={len(js_staff)} diffs={parity_diffs[:8]}",
     )
 
@@ -1478,7 +1478,7 @@ def main() -> int:
     )
     check(
         "harness_cli wizard --show-menu outputs Spanish interactive guide",
-        p_wiz.returncode == 0 and "IT Engine Lab v4.6" in p_wiz.stdout and "[5]" in p_wiz.stdout,
+        p_wiz.returncode == 0 and "IT Engine Lab v5.0" in p_wiz.stdout and "[5]" in p_wiz.stdout,
         p_wiz.stderr.strip(),
     )
 
@@ -1489,9 +1489,9 @@ def main() -> int:
         for d in ("GUIA-RAPIDA.md", "CATALOGO-AGENTES.md", "OFICINA-VIRTUAL.md", "ARQUITECTURA-Y-CUSTOMIZACION.md")
     )
     check(
-        "v4.2 expansion has 15 subagents, >=43 skills, 4 docs/, and preserves harness-v4-evolution spec",
-        subagents_cnt == 15
-        and skills_cnt >= 43
+        "v5.0 expansion has 17 subagents, >=50 skills, 4 docs/, and preserves harness-v4-evolution spec",
+        subagents_cnt == 17
+        and skills_cnt >= 50
         and docs_ok
         and (ROOT / "harness" / "specs" / "projects" / "harness-v4-evolution" / "spec.md").is_file(),
         f"subagents={subagents_cnt} skills={skills_cnt} docs_ok={docs_ok}",
@@ -1683,8 +1683,8 @@ def main() -> int:
     p6_src = ROOT / "scripts" / "workflows_src" / "phase6_review_committee.py"
     p6_txt = p6_src.read_text(encoding="utf-8") if p6_src.is_file() else ""
     check(
-        "v4.4.0 all 15 .agents/agents/*.md declare model: frontmatter and phase6_review_committee sets eval_model = 'pro'",
-        len(agent_md_files) == 15 and not missing_model_fm and 'eval_model = "pro"' in p6_txt,
+        "v4.4.0 all 17 .agents/agents/*.md declare model: frontmatter and phase6_review_committee sets eval_model = 'pro'",
+        len(agent_md_files) == 17 and not missing_model_fm and 'eval_model = "pro"' in p6_txt,
         f"agents={len(agent_md_files)} missing_model={missing_model_fm} has_eval_pro={'eval_model = \"pro\"' in p6_txt}",
     )
 
@@ -1765,10 +1765,10 @@ def main() -> int:
     patio_seats = [(sid, sx, sz) for sid, sx, sz in seat_coords if 9.0 <= sx <= 12.4 and 5.0 <= sz <= 8.6]
     oob_seats = [(sid, sx, sz) for sid, sx, sz in seat_coords if not (0.4 <= sx <= 21.6 and 0.4 <= sz <= 15.5)]
     check(
-        "v4.5.0 floor-plan anti-overlap: 22 desks + furniture + 42 SEAT_SPOTS stay inside bounds and clear Patio Jardin",
-        len(desk_rects) == 22
+        "v4.5.0 floor-plan anti-overlap: 26 desks + furniture + 51 SEAT_SPOTS stay inside bounds and clear Patio Jardin",
+        len(desk_rects) == 26
         and len(furniture_rects) >= 8
-        and len(seat_coords) == 42
+        and len(seat_coords) == 51
         and not patio_overlaps
         and not patio_seats
         and not oob_desks
@@ -2133,6 +2133,122 @@ def main() -> int:
         bench_ok,
         bench_detail,
     )
+
+    # --- 14. v5.0.0 Enterprise & Business Pack Checks ---
+    ent_roles = (
+        "role-marketing-pm",
+        "role-growth-seo",
+        "role-copywriter-brand",
+        "role-sales-revops",
+        "role-customer-success",
+        "role-legal-compliance",
+        "role-finance-bizops",
+    )
+    ent_agents = ("gtm-strategist", "business-analyst")
+    missing_ent = [
+        r for r in ent_roles if not (ROOT / ".agents" / "skills" / r / "SKILL.md").is_file()
+    ] + [
+        a for a in ent_agents if not (ROOT / ".agents" / "agents" / f"{a}.md").is_file()
+    ]
+    brand_ctx_ok = (ROOT / "harness" / "company" / "BRAND-CONTEXT.md").is_file()
+    check(
+        "v5.0.0 7 enterprise roles, 2 business subagents, and BRAND-CONTEXT.md present",
+        not missing_ent and brand_ctx_ok,
+        f"missing={missing_ent} brand={brand_ctx_ok}",
+    )
+
+    import routing_engine  # noqa: E402
+
+    r_mkt = routing_engine.classify_task_effort("plan campaign utm", role_id="role-marketing-pm", phase=5)[0]
+    r_copy = routing_engine.classify_task_effort("landing copywriting", role_id="role-copywriter-brand", phase=5)[0]
+    r_rev = routing_engine.classify_task_effort("pricing ltv cac", role_id="role-sales-revops", phase=5)[0]
+    r_leg = routing_engine.classify_task_effort("gdpr privacy review", role_id="role-legal-compliance", phase=5)[0]
+    r_gtm = routing_engine.classify_task_effort("go-to-market privacy checklist", role_id="gtm-strategist", phase=5)[0]
+    check(
+        "v5.0.0 enterprise routing assigns T1/T0/T1_fast/T2 accurately",
+        (r_mkt, r_copy, r_rev, r_leg, r_gtm) == ("T1", "T0", "T1_fast", "T2", "T2"),
+        f"routes={(r_mkt, r_copy, r_rev, r_leg, r_gtm)}",
+    )
+
+    with tempfile.TemporaryDirectory() as tmp_ent_tpl:
+        ent_ws = Path(tmp_ent_tpl)
+        p_saas = subprocess.run(
+            [sys.executable, str(ROOT / "scripts" / "harness_cli.py"), "start", "saas-demo", "--template", "saas", "--workspace", str(ent_ws), "SaaS Demo"],
+            capture_output=True, text=True, timeout=15,
+        )
+        p_gtm = subprocess.run(
+            [sys.executable, str(ROOT / "scripts" / "harness_cli.py"), "start", "gtm-demo", "--template", "gtm-launch", "--workspace", str(ent_ws), "GTM Launch"],
+            capture_output=True, text=True, timeout=15,
+        )
+        saas_spec = (ent_ws / "harness" / "specs" / "projects" / "saas-demo" / "spec.md").read_text(encoding="utf-8") if p_saas.returncode == 0 else ""
+        gtm_spec = (ent_ws / "harness" / "specs" / "projects" / "gtm-demo" / "spec.md").read_text(encoding="utf-8") if p_gtm.returncode == 0 else ""
+        check(
+            "v5.0.0 harness_cli start --template saas & gtm-launch scaffold Business Case and GTM Launch",
+            p_saas.returncode == 0 and p_gtm.returncode == 0 and "Business Case (G1)" in saas_spec and "Go-To-Market" in gtm_spec,
+            f"saas_rc={p_saas.returncode} gtm_rc={p_gtm.returncode}",
+        )
+
+    prof_results: dict[str, tuple[int, int, bool]] = {}
+    prof_rcs: dict[str, int] = {}
+    with tempfile.TemporaryDirectory() as tmp_prof:
+        for prof in ("tech", "business", "enterprise"):
+            pdir = Path(tmp_prof) / prof
+            pdir.mkdir(parents=True, exist_ok=True)
+            pr = subprocess.run(
+                [sys.executable, str(INSTALLER), "--into", str(pdir), "--profile", prof],
+                capture_output=True, text=True, timeout=25,
+            )
+            prof_rcs[prof] = pr.returncode
+            sc = len([p for p in (pdir / ".agents" / "skills").iterdir() if p.is_dir()]) if (pdir / ".agents" / "skills").is_dir() else 0
+            ac = len(list((pdir / ".agents" / "agents").glob("*.md"))) if (pdir / ".agents" / "agents").is_dir() else 0
+            bc = (pdir / "harness" / "company" / "BRAND-CONTEXT.md").is_file()
+            prof_results[prof] = (sc, ac, bc)
+    check(
+        "v5.0.0 install_antigravity --into --profile tech|business|enterprise scopes skills, agents & BRAND-CONTEXT",
+        all(rc == 0 for rc in prof_rcs.values())
+        and prof_results["tech"][0] == 43 and prof_results["tech"][1] == 15 and not prof_results["tech"][2]
+        and prof_results["business"][0] == 21 and prof_results["business"][1] == 7 and prof_results["business"][2]
+        and prof_results["enterprise"][0] == 50 and prof_results["enterprise"][1] == 17 and prof_results["enterprise"][2],
+        f"rcs={prof_rcs} counts={prof_results}",
+    )
+
+    life_js = (office_dir / "js" / "life.js").read_text(encoding="utf-8") if (office_dir / "js" / "life.js").is_file() else ""
+    ui_panels_js = (office_dir / "js" / "ui-panels.js").read_text(encoding="utf-8") if (office_dir / "js" / "ui-panels.js").is_file() else ""
+    ins_html = (office_dir / "components" / "inspector.html").read_text(encoding="utf-8") if (office_dir / "components" / "inspector.html").is_file() else ""
+    check(
+        "v5.0.0 Virtual Office maps business-hub AUTO_FOLLOW and shows Todos (51) / Equipo (51)",
+        'rm === "business-hub" ? "business"' in life_js and "Todos (51)" in ui_panels_js and "Equipo (51)" in ins_html,
+        f"life={'business-hub' in life_js} panels={'Todos (51)' in ui_panels_js} ins={'Equipo (51)' in ins_html}",
+    )
+
+    with tempfile.TemporaryDirectory() as tmp_ent_extra:
+        ex_ws = Path(tmp_ent_extra)
+        p_eapp = subprocess.run(
+            [sys.executable, str(ROOT / "scripts" / "harness_cli.py"), "start", "ent-demo", "--template", "enterprise-app", "--workspace", str(ex_ws), "Ent App"],
+            capture_output=True, text=True, timeout=15,
+        )
+        eapp_spec = (ex_ws / "harness" / "specs" / "projects" / "ent-demo" / "spec.md").read_text(encoding="utf-8") if p_eapp.returncode == 0 else ""
+        eapp_tasks = (ex_ws / "harness" / "specs" / "projects" / "ent-demo" / "tasks.md").read_text(encoding="utf-8") if p_eapp.returncode == 0 else ""
+
+        p_ide_tech = ex_ws / "ide_tech"
+        p_ide_tech.mkdir(parents=True, exist_ok=True)
+        rc_it = subprocess.run([sys.executable, str(INSTALLER), "--ide-into", str(p_ide_tech), "--profile", "tech"], capture_output=True, text=True, timeout=20).returncode
+
+        p_ide_biz = ex_ws / "ide_biz"
+        p_ide_biz.mkdir(parents=True, exist_ok=True)
+        rc_ib = subprocess.run([sys.executable, str(INSTALLER), "--ide-into", str(p_ide_biz), "--profile", "business"], capture_output=True, text=True, timeout=20).returncode
+
+        tech_prof = (p_ide_tech / "harness" / ".install-profile").read_text(encoding="utf-8").strip() if (p_ide_tech / "harness" / ".install-profile").is_file() else ""
+        biz_prof = (p_ide_biz / "harness" / ".install-profile").read_text(encoding="utf-8").strip() if (p_ide_biz / "harness" / ".install-profile").is_file() else ""
+        check(
+            "v5.0.0 enterprise-app template & --ide-into --profile tech|business work cleanly",
+            p_eapp.returncode == 0
+            and "SSO/OIDC" in eapp_spec
+            and "validate.py" in eapp_tasks
+            and rc_it == 0 and tech_prof == "tech" and not (p_ide_tech / "harness" / "company" / "BRAND-CONTEXT.md").is_file()
+            and rc_ib == 0 and biz_prof == "business" and (p_ide_biz / "harness" / "company" / "BRAND-CONTEXT.md").is_file(),
+            f"eapp_rc={p_eapp.returncode} rc_it={rc_it} tech={tech_prof} rc_ib={rc_ib} biz={biz_prof}",
+        )
 
     print(f"== hook, policy & MCP tests: {passed} passed, {failed} failed ==")
     return 1 if failed > 0 else 0

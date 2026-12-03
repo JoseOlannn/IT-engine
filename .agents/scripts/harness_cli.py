@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""IT Engine Lab — Universal Cross-IDE / Multi-CLI Utility CLI (v4.6.0).
+"""IT Engine Lab — Universal Cross-IDE / Multi-CLI Utility CLI (v5.0.0).
 
 Works standalone in any terminal, VS Code Tasks, Cursor, Gemini CLI, Antigravity CLI (agy),
 Claude Code, Codex, or CI pipelines using pure Python 3 stdlib.
@@ -11,7 +11,7 @@ Subcommands:
   guard "<command>"               Evaluate a shell command against 108 policy rules & secrets hygiene
   status                          Show current workspace project phase, gates, metrics & unverified state
   health [--json]                 Verify live hook heartbeat, pointer sync, and Gemini 4 model/effort switches
-  start <slug> [--template T]     Zero-token SDD bootstrap (default|api|web|data|iac -> harness/specs/projects/<slug>/)
+  start <slug> [--template T]     Zero-token SDD bootstrap (default|saas|gtm-launch|enterprise-app|api|web|data|iac -> harness/specs/projects/<slug>/)
   reset [--idle]                  Reset /protocol gates to pending or return to idle state
   cost-report                     FinOps report: Gemini 4 tier mix & test-log context savings
   install-git-hooks               Install pure-Python pre-commit secret scanner in .git/hooks
@@ -62,7 +62,7 @@ def cmd_models(args: argparse.Namespace) -> int:
             f"| `{r['tier']}` | **{r['gemini4']}** | `{r['effort']}` ({r['effort_es']}) | `{r['agy_slot']}` | "
             f"`{r['gemini_cli']}` | {r['vscode']} | `{r['claude_cli']}` | `{r['codex_cli']}` | {r['workload']} |"
         )
-    print("\n## Asignación de los 42 Especialistas en Oficina Virtual\n")
+    print("\n## Asignación de los 51 Especialistas en Oficina Virtual\n")
     print("| ID | Nombre | Tipo | Tier | Esfuerzo | Modelo por defecto | Sala |")
     print("|---|---|---|---|---|---|---|")
     for s in STAFF_DEFS:
@@ -327,6 +327,64 @@ START_TEMPLATES: dict[str, dict[str, str]] = {
             "  - `verify`: `terraform validate`\n"
         ),
     },
+    "saas": {
+        "reqs": (
+            "- [ ] **Business Case (G1):** definir ICP, planes de precio, unit economics (`BRAND-CONTEXT.md`) y KPIs de lanzamiento\n"
+            "- [ ] **Producto Full-Stack:** API autenticada + UI accesible (WCAG AA) + eventos de conversión y SEO técnico\n"
+            "- [ ] **Privacidad y Lanzamiento (G7):** ToS/GDPR/LFPDPPP (`[requiere revisión legal humana]`), onboarding FAQ y plan de campaña\n"
+        ),
+        "accept": "- [ ] Producto verificado end-to-end, SEO/UTMs validados, compliance revisado y GTM Readiness en `PASS`\n",
+        "extra_tasks": (
+            "\n- [ ] **T2** `M` — Definir calendario GTM, tracking UTM, SEO técnico y plan de campaña\n"
+            "  - `role`: `role-marketing-pm` | `tier`: `T1 (Gemini 4 Neon)`\n"
+            "  - `files`: `docs/`, `web/`\n"
+            "  - `done`: Brief de campaña, UTMs y metas SEO verificadas\n"
+            "  - `accept`: Checklist GTM completo con métricas instrumentadas\n"
+            "  - `verify`: `python scripts/harness_cli.py health`\n"
+            "\n- [ ] **T3** `M` — Revisar privacidad, términos y cumplimiento de licencias OSS (revisión legal humana)\n"
+            "  - `role`: `role-legal-compliance` | `tier`: `T2 (Gemini 4 Carbon)`\n"
+            "  - `files`: `docs/legal/`, `harness/company/BRAND-CONTEXT.md`\n"
+            "  - `done`: Inventario PII, licencias OSS y matriz de controles documentados\n"
+            "  - `accept`: Cero secretos, políticas enlazadas y nota de revisión legal humana\n"
+            "  - `verify`: `python .agents/skills/harness-doctor/scripts/validate.py`\n"
+        ),
+    },
+    "gtm-launch": {
+        "reqs": (
+            "- [ ] Plan de lanzamiento Go-To-Market con ICP, canales, UTMs y mensajes alineados a `BRAND-CONTEXT.md`\n"
+            "- [ ] SEO técnico (`meta`, OpenGraph, JSON-LD, `sitemap.xml`), copy de landing, emails de onboarding y FAQs de soporte\n"
+        ),
+        "accept": "- [ ] Auditoría `gtm-strategist` en `PASS` con analítica, SEO y materiales de campaña verificados\n",
+        "extra_tasks": (
+            "\n- [ ] **T2** `M` — Diseñar plan de campaña GTM, embudo AARRR y checklist de lanzamiento\n"
+            "  - `role`: `role-marketing-pm` | `tier`: `T1 (Gemini 4 Neon)`\n"
+            "  - `files`: `docs/gtm/`, `harness/company/BRAND-CONTEXT.md`\n"
+            "  - `done`: Calendario GTM, copy, UTMs y SEO checklist aprobados\n"
+            "  - `accept`: Veredicto `PASS` de `gtm-strategist`\n"
+            "  - `verify`: `python scripts/harness_cli.py status`\n"
+        ),
+    },
+    "enterprise-app": {
+        "reqs": (
+            "- [ ] Arquitectura corporativa con SSO/OIDC, RBAC estricto y auditoría OWASP/SOC2\n"
+            "- [ ] Presupuesto FinOps / unit economics por usuario activo y runbooks operativos en evidencia\n"
+        ),
+        "accept": "- [ ] Seguridad, compliance, presupuestos FinOps y pruebas en verde con cero secretos expuestos\n",
+        "extra_tasks": (
+            "\n- [ ] **T2** `M` — Auditar cumplimiento SOC2/privacidad, RBAC y licencias OSS\n"
+            "  - `role`: `role-legal-compliance` | `tier`: `T2 (Gemini 4 Carbon)`\n"
+            "  - `files`: `docs/`, `src/`\n"
+            "  - `done`: Controles de privacidad, RBAC y licencias documentados\n"
+            "  - `accept`: `validate.py` sin fallos y sin riesgos abiertos\n"
+            "  - `verify`: `python .agents/skills/harness-doctor/scripts/validate.py`\n"
+            "\n- [ ] **T3** `S` — Modelar unit economics y presupuesto cloud/IA por usuario activo\n"
+            "  - `role`: `role-finance-bizops` | `tier`: `T1_fast (Gemini 4 Argon)`\n"
+            "  - `files`: `docs/finops/`\n"
+            "  - `done`: Tabla de costos, margen bruto y alertas FinOps lista\n"
+            "  - `accept`: Supuestos explícitos y métricas consistentes\n"
+            "  - `verify`: `python scripts/harness_cli.py cost-report --json`\n"
+        ),
+    },
 }
 
 
@@ -531,7 +589,7 @@ def cmd_health(args: argparse.Namespace) -> int:
         return 0
 
     status_lbl = "ACTIVO" if payload["hooks_alive"] else "EN ESPERA"
-    print(f"# IT Engine Lab v4.6 — Salud Viva y Cambio de Modelos @ {payload['workspace']}")
+    print(f"# IT Engine Lab v5.0 — Salud Viva y Cambio de Modelos @ {payload['workspace']}")
     print(f"- Proyecto: {payload['project']} (Fase {payload['phase']}/7)")
     print(f"- Pulso Hooks: **{status_lbl}** (último evento: {payload['last_event_ts'] or 'N/A'}, hace {payload['stale_seconds']}s)")
     print(f"- Turno/Esfuerzo activo: `{payload['live']['active_agent']}` · **{payload['live']['model_name']}** · {payload['live']['effort_es']} ({payload['live']['tier']})")
@@ -675,7 +733,7 @@ def cmd_office(args: argparse.Namespace) -> int:
 
         server = ThreadingHTTPServer(("127.0.0.1", port), OfficeHandler)
         url = f"http://127.0.0.1:{port}/"
-        print(f"Serving Live 3D Virtual Office v4.6 @ {url} (polling /api/state every 1.5s) [Ctrl+C to stop]")
+        print(f"Serving Live 3D Virtual Office v5.0 @ {url} (polling /api/state every 1.5s) [Ctrl+C to stop]")
         if args.open:
             webbrowser.open(url)
         try:
@@ -701,7 +759,7 @@ def cmd_wizard(args: argparse.Namespace) -> int:
     project_root, harness_root = find_roots(args.workspace)
     menu = (
         "\n=====================================================\n"
-        "  IT Engine Lab v4.6 — Asistente Rápido en Español\n"
+        "  IT Engine Lab v5.0 — Asistente Rápido en Español\n"
         "=====================================================\n"
         "  [1] Iniciar proyecto nuevo (0 tokens -> harness/specs/projects/)\n"
         "  [2] Abrir Oficina Virtual 3D en vivo (--serve --open)\n"
@@ -756,7 +814,7 @@ def cmd_wizard(args: argparse.Namespace) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="IT Engine Lab Universal Multi-IDE & CLI Tool (v4.6.0)")
+    parser = argparse.ArgumentParser(description="IT Engine Lab Universal Multi-IDE & CLI Tool (v5.0.0)")
     sub = parser.add_subparsers(dest="subcmd", required=True)
 
     p_wizard = sub.add_parser("wizard", help="Interactive beginner-friendly Spanish menu")
@@ -797,7 +855,7 @@ def main(argv: list[str] | None = None) -> int:
     p_start = sub.add_parser("start", help="Zero-token SDD project bootstrap in harness/specs/projects/<slug>/")
     p_start.add_argument("slug", help="Project slug (e.g. billing-api)")
     p_start.add_argument("brief", nargs="*", help="Short project description")
-    p_start.add_argument("--template", default="default", choices=["default", "api", "web", "data", "iac"], help="Domain starter template")
+    p_start.add_argument("--template", default="default", choices=["default", "api", "web", "data", "iac", "saas", "gtm-launch", "enterprise-app"], help="Domain or enterprise starter template")
     p_start.add_argument("--workspace", help="Workspace directory")
     p_start.add_argument("--force", action="store_true", help="Overwrite existing template files")
     p_start.add_argument("--resume", action="store_true", help="Keep existing G1..G7 gate statuses when resuming the same slug")

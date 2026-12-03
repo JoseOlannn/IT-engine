@@ -716,10 +716,12 @@ SKILL_TO_STAFF: dict[str, str] = {
     "release-manager": "release-manager",
     "debugger": "debugger",
     "performance-profiler": "performance-profiler",
+    "gtm-strategist": "gtm-strategist",
+    "business-analyst": "business-analyst",
 }
 
 ROLE_SKILL_RE = re.compile(
-    r"(?:^|[\s/\\])(role-[a-z0-9-]+|architect|refactorer|release-manager|debugger|performance-profiler|quickstart|protocol|virtual-office|runbook|retro|harness-credentials|harness-doctor|sdd-spec|sdd-plan|sdd-tasks|testing-strategy|parallel-workflows|git-workflow|deploy-advisor|stack-advisor|repo-strategy)\b",
+    r"(?:^|[\s/\\])(role-[a-z0-9-]+|architect|refactorer|release-manager|debugger|performance-profiler|gtm-strategist|business-analyst|quickstart|protocol|virtual-office|runbook|retro|harness-credentials|harness-doctor|sdd-spec|sdd-plan|sdd-tasks|testing-strategy|parallel-workflows|git-workflow|deploy-advisor|stack-advisor|repo-strategy)\b",
     re.IGNORECASE,
 )
 UX_HINT_RE = re.compile(r"\b(?:ui[./]ux|ux[./]ui|frontend-design|design-taste)\b", re.IGNORECASE)
@@ -733,6 +735,14 @@ def infer_role_for_path(rel_posix: str) -> str:
     p = rel_posix.lower()
     if any(tok in p for tok in ("android", "kotlin", "swift", "flutter", "react-native", ".kt", ".swift")):
         return "role-mobile"
+    if any(tok in p for tok in ("brand-context", "copywriting", "release-notes")):
+        return "role-copywriter-brand"
+    if any(tok in p for tok in ("gtm", "campaign", "utm")):
+        return "role-marketing-pm"
+    if any(tok in p for tok in ("seo", "sitemap", "opengraph", "funnel")):
+        return "role-growth-seo"
+    if any(tok in p for tok in ("gdpr", "privacy", "legal", "compliance", "soc2")):
+        return "role-legal-compliance"
     if any(tok in p for tok in ("finops", "cost-report", "billing", "budget")):
         return "role-cloud-finops"
     if any(tok in p for tok in ("opentelemetry", "otel", "prometheus", "grafana", "telemetry", "metrics")):

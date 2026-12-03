@@ -1,10 +1,10 @@
 ---
-project: studio-polish-clean-v44
-slug: studio-polish-clean-v44
+project: enterprise-v5-pack
+slug: enterprise-v5-pack
 phase: 7
 phase_status: completed
-gates: {G1: passed, G2: passed, G3: passed, G4: skipped_local, G5: passed, G6: passed, G7: passed}
-next: "Proyecto cerrado (v4.6.0); listo para /protocol start <nuevo-slug>"
+gates: {G1: passed, G2: passed, G3: passed, G4: passed, G5: passed, G6: passed, G7: passed}
+next: "Proyecto cerrado (v5.0.0 Enterprise); listo para /protocol start <nuevo-slug>"
 updated: 2026-12-03
 ---
 
@@ -30,3 +30,5 @@ start each line with the date and time (`YYYY-MM-DD HH:MM`) so phase durations c
 - 2026-12-03 03:59 · studio-polish-clean-v44 · Fases 5-7 cerradas (G5/G6/G7 passed): unificado `scripts/routing_engine.py` (`plugin_data`/`plugin-data` live sync + esfuerzo persistente por turno + `model:` en 15 subagentes + `eval_model="pro"`), removida fijación `workspace_path` en `mcp-bridge.js`, mejora visual Studio Craft (17 módulos `<220` líneas, 0 emojis), Git local + pre-commit + CI, `critic` `pro` VERDICT PASS (`212/212` tests, `8/8` evals, `14/14` doctor). Chrome DevTools QA marcado `UNVERIFIED` por `DevToolsActivePort` ausente en host.
 - 2026-12-03 05:14 · office-3d-health-v45 · Mejora v4.5.0 completada: rotación 3D real 360° en `pushPrism()` (`CAM.targetAngle` + `Rot -45`/`+45`/`0 deg`), plano arquitectónico sin solapamientos (Patio Jardín despejado, Archivo en `(13.0, 7.3)`, Café en `(17.6, 5.2)`, `labFloor` ajustado para fila 3), comando `harness_cli.py health` + `event: "route"` + preservación de `audit.jsonl`, `VALIDATE_PY` con `IT_ENGINE_LAB_AUDIT=0`, `assets/banner.svg` + `docs/*.md` + `README.md` actualizados a `v4.5.0`.
 - 2026-12-03 18:45 · studio-v46-polish · Mejora v4.6.0: emblema SVG integrado en topbar y Flujo 2D, botones zoom `-`/`+` y paneo `WASD` rotado, muro norte segmentado, módulo `ui-finops.js` (18 archivos `<220` líneas, 0 emojis), `--ide-into` autocontenido con scripts/assets hermanos, rotación automática de `audit.jsonl` (500 líneas) + deduplicación de `route`, `start --template <api|web|data|iac>` y `README.md`/`docs/` completos.
+- 2026-12-03: Proyecto `enterprise-v5-pack` inicializado via `harness_cli.py` (Fase 1, `G1..G7` pendientes) — IT Engine Lab v5.0 Enterprise & Business Pack
+- 2026-12-03 21:07 · enterprise-v5-pack · Fases 1-7 cerradas (G1..G7 passed): `scripts/enterprise_pack_v5.py` (7 roles marketing/growth/copy/sales/CS/legal/finance + 2 subagentes `gtm-strategist` y `business-analyst` + `BRAND-CONTEXT.md`), perfiles `--profile tech|business|enterprise`, plantillas `saas`/`gtm-launch`/`enterprise-app`, ala 3D `business-hub` (51 especialistas, 26 escritorios, 0 solapamientos, `AUTO_FOLLOW` `"business"`), `-55.1%` ahorro estático de tokens y `critic` (`pro`) `VERDICT: PASS`.

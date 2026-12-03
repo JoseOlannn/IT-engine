@@ -1,6 +1,6 @@
 function renderFinopsTab(fin, health) {
   const realRuns = fin.real_model_runs || {}, totalReal = Object.values(realRuns).reduce((a, b) => a + b, 0);
-  const totalRoster = Object.values(fin.roster_mix || {}).reduce((a, b) => a + b, 0) || 42;
+  const totalRoster = Object.values(fin.roster_mix || {}).reduce((a, b) => a + b, 0) || 51;
   const routes = Array.isArray(health && health.recent_routes) ? health.recent_routes : [];
   const routesHtml = routes.length
     ? routes.slice(0, 5).map(r => `<div class="route-row"><span class="chip chip-model">${escHtml(r.tier || "T2")} · ${escHtml(r.effort || "Alto")}</span><span style="min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml(r.summary || "")}</span></div>`).join("")

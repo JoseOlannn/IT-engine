@@ -127,6 +127,8 @@ subagent_defaults:
   doc-writer: { tier: T0, model: "Gemini 4 Hydrogen", antigravity_slot: flash_lite, effort: low, effort_es: "Bajo" }
   release-manager: { tier: T0, model: "Gemini 4 Hydrogen", antigravity_slot: flash_lite, effort: low, effort_es: "Bajo" }
   retro: { tier: T0, model: "Gemini 4 Hydrogen", antigravity_slot: flash_lite, effort: low, effort_es: "Bajo" }
+  gtm-strategist: { tier: T2, model: "Gemini 4 Carbon", antigravity_slot: pro, effort: high, effort_es: "Alto" }
+  business-analyst: { tier: T1, model: "Gemini 4 Neon", antigravity_slot: flash, effort: medium, effort_es: "Medio" }
 
 session_defaults:
   main_model: "Gemini 4 Carbon"

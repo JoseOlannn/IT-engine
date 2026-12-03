@@ -42,9 +42,9 @@ function mergeStateDefaults(raw) {
   const effRow = (typeof EFFORT_MATRIX !== "undefined" ? EFFORT_MATRIX : []).find(e => e.tier === s.live.tier);
   if (!s.live.effort && effRow) s.live.effort = effRow.key;
   if (!s.live.effort_es) s.live.effort_es = effRow ? effRow.level : "Alto";
-  if (!s.metrics) s.metrics = {skills_count:43, subagents_count:15, roles_count:26, staff_count:42, policy_total:108, policy_deny:24, policy_ask:84, guard_blocks:0, guard_asks:0, commands_ok:0, agent_runs:0, unverified:false};
+  if (!s.metrics) s.metrics = {skills_count:50, subagents_count:17, roles_count:33, staff_count:51, policy_total:108, policy_deny:24, policy_ask:84, guard_blocks:0, guard_asks:0, commands_ok:0, agent_runs:0, unverified:false};
   if (!s.health) s.health = {hooks_alive:false, stale_seconds:999, last_event_ts:"", real_subagent_runs:0, route_counts:{T0:0,T1_fast:0,T1:0,T2:0,T3:0}, recent_routes:[]};
-  if (!s.finops) s.finops = {roster_mix:{"Gemini 4 Hydrogen":3,"Gemini 4 Argon":5,"Gemini 4 Neon":18,"Gemini 4 Carbon":16}, model_mix:{}, real_model_runs:{}, test_log_bytes:0, saved_test_bytes:0, est_saved_tokens:0};
+  if (!s.finops) s.finops = {roster_mix:{"Gemini 4 Hydrogen":5,"Gemini 4 Argon":7,"Gemini 4 Neon":21,"Gemini 4 Carbon":18}, model_mix:{}, real_model_runs:{}, test_log_bytes:0, saved_test_bytes:0, est_saved_tokens:0};
   if (!s.finops.real_model_runs) s.finops.real_model_runs = {};
   if (!Array.isArray(s.audit)) s.audit = [];
   if (!Array.isArray(s.activity_feed)) s.activity_feed = [];

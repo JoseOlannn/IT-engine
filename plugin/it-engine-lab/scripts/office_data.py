@@ -299,6 +299,47 @@ DEPARTMENTS = [
         ],
         "roles": [],
     },
+    {
+        "id": "growth-negocio",
+        "name": "Growth, Marketing y Negocio",
+        "subtitle": "Lanzamiento GTM, SEO, copy, ventas B2B, soporte, legal y finanzas",
+        "accent": "amber",
+        "agents": [
+            {
+                "id": "gtm-strategist",
+                "title": "GTM-Strat",
+                "tier": "T2",
+                "model": "Gemini 4 Carbon",
+                "phases": [1, 6, 7],
+                "icon": "compass",
+                "tools": ["read_file", "write_file", "run_command", "search_web", "manage_task"],
+                "duty": "Audita posicionamiento, pricing, SEO técnico, analítica, privacidad y lanzamiento GTM.",
+                "bubble": "Validando checklist pre-lanzamiento y GTM readiness...",
+                "prompt": "Lanza gtm-strategist para auditar la salida a mercado.",
+            },
+            {
+                "id": "business-analyst",
+                "title": "Biz-Analyst",
+                "tier": "T1",
+                "model": "Gemini 4 Neon",
+                "phases": [1, 3],
+                "icon": "chart",
+                "tools": ["read_file", "write_file", "edit_file", "run_command", "search_web"],
+                "duty": "Traduce metas de negocio en casos de negocio, KPIs, flujos y requerimientos.",
+                "bubble": "Mapeando caso de negocio y flujos funcionales...",
+                "prompt": "Lanza business-analyst para estructurar requisitos de negocio.",
+            },
+        ],
+        "roles": [
+            {"id": "role-marketing-pm", "label": "Marketing PM", "desc": "Lanzamientos GTM, campañas y UTMs"},
+            {"id": "role-growth-seo", "label": "Growth & SEO", "desc": "SEO técnico, JSON-LD, embudos AARRR"},
+            {"id": "role-copywriter-brand", "label": "Copy & Brand", "desc": "Landing copy, emails, microcopy y tono"},
+            {"id": "role-sales-revops", "label": "Sales RevOps", "desc": "Pricing B2B, CRM y LTV/CAC"},
+            {"id": "role-customer-success", "label": "Cust Success", "desc": "Onboarding, FAQs, SLAs y retención"},
+            {"id": "role-legal-compliance", "label": "Legal Tech", "desc": "GDPR/LFPDPPP, ToS, licencias OSS, SOC2"},
+            {"id": "role-finance-bizops", "label": "Finance BizOps", "desc": "Presupuestos, unit economics y ROI"},
+        ],
+    },
 ]
 
 
@@ -471,6 +512,24 @@ def infer_role_from_text(text: str) -> str:
         return "role-devsecops"
     if any(tok in low for tok in ("docker", "terraform", "k8s", "helm", "deploy", "git", "cursor", "vscode")):
         return "role-devops"
+    if any(tok in low for tok in ("marketing-pm", "marketing", "campaña", "campaign", "utm")):
+        return "role-marketing-pm"
+    if any(tok in low for tok in ("growth-seo", "seo", "opengraph", "sitemap", "aarrr", "funnel")):
+        return "role-growth-seo"
+    if any(tok in low for tok in ("copywriter", "copywriting", "brand", "microcopy", "release notes")):
+        return "role-copywriter-brand"
+    if any(tok in low for tok in ("revops", "sales", "crm", "pricing", "ltv", "cac")):
+        return "role-sales-revops"
+    if any(tok in low for tok in ("customer-success", "onboarding", "faq", "churn", "soporte")):
+        return "role-customer-success"
+    if any(tok in low for tok in ("legal-compliance", "gdpr", "ccpa", "lfpdppp", "privacy", "soc2", "legal")):
+        return "role-legal-compliance"
+    if any(tok in low for tok in ("finance-bizops", "unit economics", "roi", "margin", "presupuesto")):
+        return "role-finance-bizops"
+    if any(tok in low for tok in ("gtm-strategist", "go-to-market", "gtm", "launch readiness")):
+        return "gtm-strategist"
+    if any(tok in low for tok in ("business-analyst", "business case", "bpmn")):
+        return "business-analyst"
     if any(tok in low for tok in ("finops", "budget", "cost", "token")):
         return "role-cloud-finops"
     if any(tok in low for tok in ("spec", "plan", "tasks")):
@@ -977,6 +1036,15 @@ STAFF_DEFS: list[dict[str, Any]] = [
     {"id": "role-dba", "name": "DBA", "kind": "role", "tier": "T1", "effort": "Medio", "model": "Gemini 4 Neon", "room": "ai-hub", "shirt": "#0369a1", "hair": "#1f2937", "skin": "#8d5524", "accessory": "db", "screen": "kpi", "quips": ["EXPLAIN ANALYZE antes de indexar", "Migraciones expand->contract sin lock", "Backups PITR probados con restore"], "phases": [3, 5, 6], "tools": ["role-dba"], "duty": "PostgreSQL/MySQL/SQL Server: modelado, índices, tuning y migraciones seguras.", "prompt": "Aplica la skill /role-dba para optimizar SQL, índices o migraciones."},
     {"id": "role-cloud-finops", "name": "Cloud-FinOps", "kind": "role", "tier": "T1_fast", "effort": "Bajo-Medio", "model": "Gemini 4 Argon", "room": "ai-hub", "shirt": "#115e59", "hair": "#27272a", "skin": "#e0ac69", "accessory": "clipboard", "screen": "finops", "quips": ["Optimizando Hydrogen/Argon/Neon/Carbon", "Podando recursos ociosos y presupuestos", "Rightsizing K8s con métricas reales"], "phases": [3, 5, 7], "tools": ["role-cloud-finops"], "duty": "FinOps Cloud e IA: presupuestos AWS/Azure/GCP, rightsizing K8s y ruteo eficiente de tokens.", "prompt": "Aplica /role-cloud-finops para optimizar gasto cloud y consumo de tokens."},
     {"id": "role-product-owner", "name": "Product-Owner", "kind": "role", "tier": "T2", "effort": "Alto", "model": "Gemini 4 Carbon", "room": "wood-cowork", "shirt": "#9a3412", "hair": "#5c3a21", "skin": "#ffdbac", "accessory": "megaphone", "screen": "kanban", "quips": ["Historias Given/When/Then claras", "Priorizando MVP por impacto real", "Alineando alcance con el usuario"], "phases": [1, 2, 3], "tools": ["role-product-owner"], "duty": "Historias de usuario, criterios Given/When/Then y priorización MVP/RICE.", "prompt": "Aplica la skill /role-product-owner para definir historias y MVP."},
+    {"id": "role-marketing-pm", "name": "Mktg-PM", "kind": "role", "tier": "T1", "effort": "Medio", "model": "Gemini 4 Neon", "room": "business-hub", "shirt": "#b45309", "hair": "#3f2e21", "skin": "#f1c27d", "accessory": "megaphone", "screen": "kpi", "quips": ["Alineando calendario GTM y campañas", "UTMs y medición listos antes de lanzar", "Coordinando Producto, Diseño y Ventas"], "phases": [1, 3, 7], "tools": ["role-marketing-pm"], "duty": "Marketing Project Manager: calendarios de lanzamiento GTM, briefs, UTMs y campañas.", "prompt": "Aplica /role-marketing-pm para organizar la campaña y salida a mercado."},
+    {"id": "role-growth-seo", "name": "Growth-SEO", "kind": "role", "tier": "T1", "effort": "Medio", "model": "Gemini 4 Neon", "room": "business-hub", "shirt": "#0f766e", "hair": "#1f2937", "skin": "#ffdbac", "accessory": "chart", "screen": "web", "quips": ["Auditando meta tags, JSON-LD y sitemap", "Instrumentando embudo AARRR real", "Diseñando test A/B sin dañar LCP"], "phases": [3, 5, 7], "tools": ["role-growth-seo"], "duty": "Growth & SEO técnico: OpenGraph, Schema JSON-LD, sitemap, embudos AARRR y A/B testing.", "prompt": "Aplica /role-growth-seo para optimizar SEO técnico y conversión."},
+    {"id": "role-copywriter-brand", "name": "Copy-Brand", "kind": "role", "tier": "T0", "effort": "Bajo", "model": "Gemini 4 Hydrogen", "room": "business-hub", "shirt": "#7c2d12", "hair": "#4a3728", "skin": "#e0ac69", "accessory": "quill", "screen": "docs", "quips": ["Propuesta de valor clara sin humo IA", "Microcopy UX y correos de onboarding", "Voz coherente con BRAND-CONTEXT.md"], "phases": [5, 7], "tools": ["role-copywriter-brand"], "duty": "Copywriting y marca: landings, onboarding emails, release notes para clientes y microcopy.", "prompt": "Aplica /role-copywriter-brand para redactar copy alineado a la marca."},
+    {"id": "role-sales-revops", "name": "Sales-RevOps", "kind": "role", "tier": "T1_fast", "effort": "Bajo-Medio", "model": "Gemini 4 Argon", "room": "business-hub", "shirt": "#1e3a8a", "hair": "#0f172a", "skin": "#c68642", "accessory": "clipboard", "screen": "kpi", "quips": ["Estructurando tiers de precio B2B", "Integrando CRM con webhooks seguros", "Midiendo LTV/CAC y payback real"], "phases": [3, 5, 7], "tools": ["role-sales-revops"], "duty": "Sales Ops & RevOps: propuestas B2B, pricing, CRM HubSpot/Salesforce y métricas LTV/CAC.", "prompt": "Aplica /role-sales-revops para definir pricing B2B y embudo comercial."},
+    {"id": "role-customer-success", "name": "Cust-Success", "kind": "role", "tier": "T0", "effort": "Bajo", "model": "Gemini 4 Hydrogen", "room": "business-hub", "shirt": "#0d9488", "hair": "#5c3a21", "skin": "#ffdbac", "accessory": "headphones", "screen": "docs", "quips": ["Reduciendo tiempo a primer valor", "FAQs y SLAs P1..P4 actualizados", "Convirtiendo soporte en backlog real"], "phases": [6, 7], "tools": ["role-customer-success"], "duty": "Customer Success y soporte: FAQs, onboarding día-1, SLAs y retención/churn.", "prompt": "Aplica /role-customer-success para crear guías de onboarding y soporte."},
+    {"id": "gtm-strategist", "name": "GTM-Strat", "kind": "subagent", "tier": "T2", "effort": "Alto", "model": "Gemini 4 Carbon", "room": "business-hub", "shirt": "#92400e", "hair": "#18181b", "skin": "#e0ac69", "accessory": "compass", "screen": "browser", "quips": ["Auditando GTM readiness antes de lanzar", "Tracking, SEO, legal y pricing alineados", "Veredicto PASS/HOLD basado en evidencia"], "phases": [1, 6, 7], "tools": ["read_file", "write_file", "run_command", "search_web", "manage_task"], "duty": "Estratega Go-To-Market: audita posicionamiento, pricing, SEO, analítica y salida a mercado.", "prompt": "Lanza el subagente gtm-strategist para auditar el lanzamiento comercial."},
+    {"id": "business-analyst", "name": "Biz-Analyst", "kind": "subagent", "tier": "T1", "effort": "Medio", "model": "Gemini 4 Neon", "room": "business-hub", "shirt": "#155e75", "hair": "#334155", "skin": "#f1c27d", "accessory": "tablet", "screen": "diagram", "quips": ["Convirtiendo metas en KPIs medibles", "Diagramando procesos antes de spec.md", "Alineando negocio y arquitectura"], "phases": [1, 3], "tools": ["read_file", "write_file", "edit_file", "run_command", "search_web"], "duty": "Analista de negocio: redacta business case, KPIs, flujos de proceso y requisitos G1.", "prompt": "Lanza business-analyst para estructurar el caso de negocio antes del spec."},
+    {"id": "role-legal-compliance", "name": "Legal-Tech", "kind": "role", "tier": "T2", "effort": "Alto", "model": "Gemini 4 Carbon", "room": "business-hub", "shirt": "#881337", "hair": "#111827", "skin": "#8d5524", "accessory": "shield", "screen": "sec", "quips": ["Revisando GDPR, LFPDPPP y ToS", "Auditando licencias OSS compatibles", "Siempre requiere revisión legal humana"], "phases": [2, 3, 6], "tools": ["role-legal-compliance"], "duty": "Legal Tech & Compliance: ToS, Privacidad GDPR/CCPA/LFPDPPP, licencias OSS y SOC2.", "prompt": "Aplica /role-legal-compliance para revisar privacidad, licencias y cumplimiento."},
+    {"id": "role-finance-bizops", "name": "Fin-BizOps", "kind": "role", "tier": "T1_fast", "effort": "Bajo-Medio", "model": "Gemini 4 Argon", "room": "business-hub", "shirt": "#3f6212", "hair": "#27272a", "skin": "#f1c27d", "accessory": "chart", "screen": "finops", "quips": ["Calculando unit economics por usuario", "Midiendo margen bruto y break-even", "Conectando costo IA con presupuesto"], "phases": [1, 3, 7], "tools": ["role-finance-bizops"], "duty": "Finance & BizOps: presupuestos, unit economics, margen bruto, break-even y KPIs de ROI.", "prompt": "Aplica /role-finance-bizops para modelar costos, márgenes y ROI."},
 ]
 
 

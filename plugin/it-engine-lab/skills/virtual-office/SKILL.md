@@ -1,6 +1,6 @@
 ---
 name: virtual-office
-description: "Open or render the IT Engine Lab Virtual Agent Office (\"La Oficina Virtual de Agentes\") showing all 6 engineering departments, 15..."
+description: "Open or render the IT Engine Lab Virtual Agent Office (\"La Oficina Virtual de Agentes\") showing all 7 enterprise/engineering..."
 ---
 
 # /virtual-office — Centro Visual y Oficina de Agentes

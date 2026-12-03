@@ -99,13 +99,16 @@ CRITICAL_TOUCHES: list[str] = [
     "pii",
 ]
 
-ARGON_AGENTS = {"researcher", "credential-checker", "role-data-analyst", "role-sysadmin", "role-cloud-finops"}
-HYDROGEN_AGENTS = {"doc-writer", "retro", "release-manager"}
+ARGON_AGENTS = {
+    "researcher", "credential-checker", "role-data-analyst", "role-sysadmin", "role-cloud-finops",
+    "role-sales-revops", "role-finance-bizops",
+}
+HYDROGEN_AGENTS = {"doc-writer", "retro", "release-manager", "role-copywriter-brand", "role-customer-success"}
 CARBON_AGENTS = {
     "orquestador", "planner", "architect", "critic", "security-reviewer", "evaluator", "debugger",
-    "role-solutions-architect", "role-project-manager", "role-software-engineer",
+    "gtm-strategist", "role-solutions-architect", "role-project-manager", "role-software-engineer",
     "role-devsecops", "role-sre", "role-ai-engineer", "role-product-owner",
-    "role-incident-commander", "role-api-security",
+    "role-incident-commander", "role-api-security", "role-legal-compliance",
 }
 
 CRITICAL_ESCALATE_RE = re.compile(
@@ -117,24 +120,27 @@ CRITICAL_ESCALATE_RE = re.compile(
 SECURITY_ARCH_RE = re.compile(
     r"\b(arquitectura|architecture|dise[nñ]a|disena|design|microservicios|microservices|causa\s+ra[ií]z|"
     r"root\s+cause|seguridad|security|owasp|bola|idor|auditor[ií]a|auditoria|audita|audit|amenaza|"
-    r"threat|migraci[oó]n|migration|refactor\s+(grande|completo|profundo)|escalabilidad|adr)\b|/plan\b",
+    r"threat|migraci[oó]n|migration|refactor\s+(grande|completo|profundo)|escalabilidad|adr|"
+    r"gdpr|ccpa|compliance|soc2|iso.?27001|legal|gtm|go-to-market)\b|/plan\b",
     re.IGNORECASE,
 )
 PHASE_LOW_OVERRIDE_RE = re.compile(r"\b(typo|errata|traduce|translate)\b", re.IGNORECASE)
 MECHANICAL_DOCS_RE = re.compile(
     r"\b(typo|errata|orthograph|traduce|traducci[oó]n|translate|resume|resumen|summarize|explica|"
     r"docstring|comentario|comment|formato|format|renombra|rename|changelog|docs|readme|documenta|"
-    r"runbook|manual)\b|/retro\b",
+    r"runbook|manual|copywriting|copy|faq|release\s+notes|onboarding\s+email)\b|/retro\b",
     re.IGNORECASE,
 )
 FAST_LOOKUP_RE = re.compile(
     r"\b(research|busca|lookup|inspecciona|inspect|lista\b|consulta\b|query\b|\bsql\b|finops|costos?|"
-    r"costo|credenciales|credential|verifica\s+r[aá]pido|checa\b|estado\b|triage)\b",
+    r"costo|credenciales|credential|verifica\s+r[aá]pido|checa\b|estado\b|triage|"
+    r"pricing|ltv|cac|unit\s+economics|roi|crm|presupuesto)\b",
     re.IGNORECASE,
 )
 IMPL_RE = re.compile(
     r"\b(implementa|crea|endpoint|api\b|componente|ui\b|ux\b|test|prueba|playwright|fix\b|corrige|bug\b|"
-    r"refactor|modulariza|script|cli\b|pipeline|docker|terraform)\b",
+    r"refactor|modulariza|script|cli\b|pipeline|docker|terraform|"
+    r"marketing|campa[nñ]a|seo|landing|funnel|embudo|utm)\b",
     re.IGNORECASE,
 )
 

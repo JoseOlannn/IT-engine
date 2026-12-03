@@ -1,6 +1,6 @@
-# Guía Rápida — IT Engine Lab v4.6.0 (en 2 minutos)
+# Guía Rápida — IT Engine Lab v5.0.0 Enterprise (en 2 minutos)
 
-No necesitas aprender decenas de comandos para usar todo el sistema. Aquí tienes el camino más rápido para aprovechar los **42 especialistas**, los **niveles de esfuerzo adaptativo Gemini 4** (gestionados unificadamente por `scripts/routing_engine.py`) y la **Oficina Virtual limpia**.
+No necesitas aprender decenas de comandos para usar todo el sistema. Aquí tienes el camino más rápido para aprovechar los **51 especialistas** (Ingeniería + Marketing/GTM + Ventas + Legal + Finanzas), los **niveles de esfuerzo adaptativo Gemini 4** y la **Oficina Virtual**.
 
 ---
 
@@ -13,7 +13,8 @@ No necesitas aprender decenas de comandos para usar todo el sistema. Aquí tiene
 |---|---|
 | **Que me guíen paso a paso** | `/quickstart` |
 | **Hacer un módulo o app completa** | `/protocol start mi-app "Quiero un sistema de pedidos con usuarios"` |
-| **Crear proyecto SDD con plantilla de dominio (0 tokens)** | `python scripts/harness_cli.py start api-pagos --template api "API de pagos"` (`default\|api\|web\|data\|iac`) |
+| **Crear proyecto empresarial o técnico (0 tokens)** | `python scripts/harness_cli.py start mi-saas --template saas "Plataforma B2B"` (`saas\|gtm-launch\|enterprise-app\|api\|web\|data\|iac`) |
+| **Campaña Go-To-Market / Marketing** | `Usa /role-marketing-pm y /role-growth-seo con harness/company/BRAND-CONTEXT.md` |
 | **Reiniciar por completo el proyecto (Fase 1, G1..G7 pendientes)** | `python scripts/harness_cli.py reset` |
 | **Diseñar arquitectura o trade-offs** | `Usa el subagente architect para proponer la arquitectura del sistema` |
 | **Mejorar diseño y componentes UI** | `Usa /role-ux-ui y /role-frontend para la interfaz` |
@@ -36,6 +37,6 @@ python scripts/harness_cli.py wizard
 Desde ese menú puedes con un número:
 - **[1]** Iniciar un proyecto SDD nuevo en `harness/specs/projects/<slug>/` sin gastar tokens (reinicia automáticamente `G1..G7`; admite `--template` desde CLI).
 - **[2]** Abrir la Oficina Virtual en el navegador (`--serve --open`) con Modo Enfoque, Auto-Sala y Vista Dual.
-- **[3]** Instalar IT Engine Lab completo en otro repositorio (`--ide-into`, incluyendo scripts hermanos y assets de Oficina Virtual).
+- **[3]** Instalar IT Engine Lab completo en otro repositorio (`--ide-into` o `--into` con `--profile tech|business|enterprise`).
 - **[4]** Revisar salud (`--check`) y reporte FinOps de tokens Gemini 4 por niveles de esfuerzo adaptativo.
 - **[5]** Ver frases listas para copiar y pegar directamente en el chat de Antigravity.

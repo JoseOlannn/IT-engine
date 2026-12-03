@@ -1,6 +1,6 @@
-# Catálogo Completo de Especialistas (42 en Oficina · 43 Skills · v4.6.0)
+# Catálogo Completo de Especialistas (51 en Oficina · 50 Skills · v5.0.0 Enterprise)
 
-El equipo combina **1 Orquestador**, **15 Subagentes ejecutores** y **26 Roles especialistas**, organizados con control preciso de niveles de esfuerzo adaptativo y conocimiento con **Gemini 4** unificados mediante `scripts/routing_engine.py`.
+El equipo combina **1 Orquestador**, **17 Subagentes ejecutores** y **33 Roles especialistas** (26 técnicos + 7 de negocio/marketing/legal/finanzas), organizados con control preciso de niveles de esfuerzo adaptativo y conocimiento con **Gemini 4** unificados mediante `scripts/routing_engine.py`.
 
 ---
 
@@ -16,7 +16,7 @@ Un mismo rol (p. ej. `/role-developer` o `/role-ux-ui`) ajusta su nivel de conoc
 
 ---
 
-## 1. Dirección y Subagentes (1 + 15, con `model:` explícito)
+## 1. Dirección y Subagentes (1 + 17, con `model:` explícito)
 
 | Personaje | Tier / Esfuerzo Adaptativo | Cuándo usarlo |
 |---|---|---|
@@ -33,22 +33,25 @@ Un mismo rol (p. ej. `/role-developer` o `/role-ux-ui`) ajusta su nivel de conoc
 | **Perf-Profiler** | Neon (`T1` / Medio) | Mide latencia p95, memoria, N+1 SQL y peso de bundles |
 | **Researcher** | Argon (`T1_fast` / Bajo-Medio) | Consulta documentación oficial y límites cloud vigentes |
 | **Cred-Checker** | Argon (`T1_fast` / Bajo-Medio) | Valida conexiones externas read-only sin imprimir secretos |
+| **GTM-Strat** | Carbon (`T2` / Alto) | Audita lanzamiento Go-To-Market: posicionamiento, SEO, tracking y compliance |
+| **Biz-Analyst** | Neon (`T1` / Medio) | Traduce objetivos en casos de negocio, KPIs, flujos BPMN y requisitos G1 |
 | **Release-Manager** | Hydrogen (`T0` / Bajo) | Gestiona versionado semántico, changelogs y artefactos de release |
 | **Doc-Writer** | Hydrogen (`T0` / Bajo) | Redacta READMEs, guías y runbooks desde evidencia real |
 | **Retro** | Hydrogen (`T0` / Bajo) | Cierra proyectos en `LESSONS.md` y mejora el harness |
 
 ---
 
-## 2. Roles Especialistas (26 Roles)
+## 2. Roles Especialistas (33 Roles: 26 Tech + 7 Enterprise)
 
 - **Producto y Arquitectura**: `/role-product-owner`, `/role-project-manager`, `/role-solutions-architect`, `/role-software-engineer`.
 - **Frontend y Diseño**: `/role-ux-ui`, `/role-frontend`, `/role-accessibility`.
 - **Backend, Datos e IA**: `/role-developer`, `/role-backend-api`, `/role-dba`, `/role-ai-engineer`, `/role-automation`, `/role-data-engineer`, `/role-data-scientist`, `/role-data-analyst`, `/role-mobile`.
 - **QA, Cloud, Seguridad y Operaciones**: `/role-qa-automation`, `/role-devops`, `/role-devsecops`, `/role-api-security`, `/role-sre`, `/role-sysops`, `/role-sysadmin`, `/role-cloud-finops`, `/role-observability`, `/role-incident-commander`.
+- **Growth, Marketing, Ventas, Legal y Finanzas (`v5.0`)**: `/role-marketing-pm`, `/role-growth-seo`, `/role-copywriter-brand`, `/role-sales-revops`, `/role-customer-success`, `/role-legal-compliance`, `/role-finance-bizops`.
 
 ---
 
-## 3. Skills Transversales (43 en total = 26 Roles + 17 Transversales)
+## 3. Skills Transversales (50 en total = 33 Roles + 17 Transversales)
 
 | Skill | Categoría | Uso Principal |
 |---|---|---|

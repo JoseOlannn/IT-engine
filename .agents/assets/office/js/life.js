@@ -58,7 +58,7 @@ function syncRuntimeAgents() {
   if (typeof AUTO_FOLLOW !== "undefined" && AUTO_FOLLOW && liveFresh && VIEW_MODE === "studio" && typeof focusRoom === "function") {
     const targetObj = STATE.staff.find(x => x.id === (calleeId || activeId));
     const rm = targetObj ? targetObj.room : "";
-    const roomKey = rm.startsWith("suite") ? "suites" : (rm === "wood-cowork" ? "cowork" : (rm === "ai-hub" ? "ai-hub" : (rm === "purple-lab" ? "purple-lab" : (rm ? "garden" : ""))));
+    const roomKey = rm.startsWith("suite") ? "suites" : (rm === "wood-cowork" ? "cowork" : (rm === "ai-hub" ? "ai-hub" : (rm === "business-hub" ? "business" : (rm === "purple-lab" ? "purple-lab" : (rm ? "garden" : "")))));
     if (roomKey && roomKey !== LAST_AUTO_ROOM) {
       LAST_AUTO_ROOM = roomKey;
       focusRoom(roomKey);

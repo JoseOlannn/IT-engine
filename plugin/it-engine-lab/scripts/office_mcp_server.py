@@ -24,7 +24,7 @@ from render_office_snapshot import find_roots, render_office_html  # noqa: E402
 
 
 APP_URI = "ui://it-engine-lab/office.html"
-SERVER_INFO = {"name": "it-engine-lab-office", "version": "4.6.0"}
+SERVER_INFO = {"name": "it-engine-lab-office", "version": "5.0.0"}
 FRAMING_MODE: str | None = None  # "line" or "cl"
 
 
@@ -70,7 +70,7 @@ def tools_definition() -> list[dict[str, Any]]:
         {
             "name": "open_virtual_office",
             "title": "IT Engine Office",
-            "description": "Open the live production IT Engine Lab Architectural Studio Office showing all 42 specialists (15 subagents, 26 specialist roles, Orquestador), 43 skills, live steps, model + effort telemetry (Bajo to Muy Alto), and 108 guardrails.",
+            "description": "Open the live production IT Engine Lab Architectural Studio Office showing all 51 specialists (17 subagents, 33 specialist roles, Orquestador), 50 skills, 7 departments, live telemetry, and 108 guardrails.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
@@ -126,7 +126,7 @@ def handle_tool_call(name: str, args: dict[str, Any]) -> dict[str, Any]:
         proj = state["project"]
         m = state["metrics"]
         summary = (
-            f"IT Engine Office v4.6 ({state['mode']} mode) | Workspace: {state['workspace']} | "
+            f"IT Engine Office v5.0 ({state['mode']} mode) | Workspace: {state['workspace']} | "
             f"Project: {proj.get('display_name', proj['name'])} (phase {proj['phase']}/7, status={proj['phase_status']}) | "
             f"Skills: {m['skills_count']}, Subagents: {m['subagents_count']}, Guardrails: {m['policy_total']}"
         )
