@@ -57,14 +57,14 @@ function pushPerson(drawList, staff, rt, t, theme) {
     depth: isoProject(rt.curX, 0, rt.curZ).depth + 0.12,
     draw: () => {
       const isSelected = SELECTED_ID === staff.id, isHovered = HOVER_ID === staff.id;
-      const moving = Math.hypot(rt.targetX - rt.curX, rt.targetZ - rt.curZ) > 0.06;
-      const isWorking = Boolean(rt.working);
+      const moving = (rt.path && rt.path.length > 0) || Math.hypot(rt.targetX - rt.curX, rt.targetZ - rt.curZ) > 0.06;
+      const isWorking = Boolean(rt.working), seed = rt.workSeed || staff.name.length;
       const isRelevant = isWorking || isSelected || isHovered || rt.hot || rt.inPhase || staff.id === "orquestador";
       const dimIdle = typeof FOCUS_MODE !== "undefined" && FOCUS_MODE && !isRelevant;
-      const bob = moving ? Math.abs(Math.sin(t * 8.5 + staff.name.length)) * 0.08 : (isWorking ? Math.sin(t * 4 + staff.name.length) * 0.022 : 0);
-      const isSeated = !moving && rt.mode === "desk";
-      const seatLift = isSeated ? 2.5 : 0;
-      const base = isoProject(rt.curX, isSeated ? 0.08 : 0.04, rt.curZ), head = isoProject(rt.curX, (isSeated ? 0.72 : 0.78) + bob, rt.curZ), sc = Math.max(0.58, CAM.zoom / 27);
+      const isSeated = !moving && (rt.mode === "desk" || rt.mode === "lounge");
+      const isTyping = isSeated && rt.mode === "desk" && (isWorking || Math.sin(t * 0.65 + seed) > -0.45);
+      const bob = moving ? Math.abs(Math.sin(t * 10.5 + seed)) * 0.10 : (isTyping ? Math.sin(t * 5.2 + seed) * 0.018 : Math.sin(t * 1.8 + seed) * 0.01);
+      const base = isoProject(rt.curX, isSeated ? 0.15 : 0.04, rt.curZ), head = isoProject(rt.curX, (isSeated ? 0.72 : 0.78) + bob, rt.curZ), sc = Math.max(0.58, CAM.zoom / 27);
 
       ctx.save();
       if (dimIdle) ctx.globalAlpha = 0.25;
@@ -81,32 +81,45 @@ function pushPerson(drawList, staff, rt, t, theme) {
         ctx.beginPath(); ctx.ellipse(base.sx, base.sy + 2 * sc, 13.5 * sc, 6.8 * sc, 0, 0, Math.PI * 2); ctx.stroke();
       }
 
-      const statusCol = rt.mode === "handoff" ? "#3E7EC7" : (isWorking ? "#4A7C3A" : (rt.mode === "coffee" || rt.mode === "whiteboard" || rt.mode === "racks" ? "#D97706" : (rt.mode === "lounge" || rt.mode === "chat" ? "#6F5A45" : "#5C432C")));
-      const legSwing = moving ? Math.sin(t * 9.5) * 3 * sc : 0;
+      const statusCol = rt.mode === "handoff" ? "#3E7EC7" : (isWorking ? "#4A7C3A" : (rt.mode === "coffee" || rt.mode === "whiteboard" || rt.mode === "meeting" || rt.mode === "racks" ? "#D97706" : (rt.mode === "lounge" || rt.mode === "chat" ? "#6F5A45" : "#5C432C")));
       ctx.strokeStyle = "#3B2818"; ctx.lineWidth = 3.1 * sc; ctx.lineCap = "round";
-      ctx.beginPath(); ctx.moveTo(base.sx - 2.5 * sc, base.sy - (6 - seatLift) * sc); ctx.lineTo(base.sx - 2.5 * sc + legSwing, base.sy + (1 - seatLift * 0.4) * sc); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(base.sx + 2.5 * sc, base.sy - (6 - seatLift) * sc); ctx.lineTo(base.sx + 2.5 * sc - legSwing, base.sy + (1 - seatLift * 0.4) * sc); ctx.stroke();
+      if (isSeated) {
+        [-1, 1].forEach(side => {
+          ctx.beginPath(); ctx.moveTo(base.sx + side * 2.5 * sc, base.sy - 2 * sc);
+          ctx.lineTo(base.sx + side * 3.2 * sc, base.sy + 0.5 * sc); ctx.lineTo(base.sx + side * 3.2 * sc, base.sy + 4.8 * sc); ctx.stroke();
+        });
+      } else {
+        const legSwing = moving ? Math.sin(t * 10.5 + seed) * 5.2 * sc : 0;
+        ctx.beginPath(); ctx.moveTo(base.sx - 2.5 * sc, base.sy - 6 * sc); ctx.lineTo(base.sx - 2.5 * sc + legSwing, base.sy + 1 * sc); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(base.sx + 2.5 * sc, base.sy - 6 * sc); ctx.lineTo(base.sx + 2.5 * sc - legSwing, base.sy + 1 * sc); ctx.stroke();
+      }
 
-      const torsoTop = base.sy - 17 * sc - bob * 16, torsoW = 12 * sc, torsoH = 12 * sc;
+      const torsoTop = base.sy - (isSeated ? 14 : 17) * sc - bob * 16, torsoW = 12 * sc, torsoH = 11.5 * sc;
       roundRectPath(ctx, base.sx - torsoW * 0.5, torsoTop, torsoW, torsoH, 3.5 * sc);
       ctx.fillStyle = staff.shirt || "#3f3f46"; ctx.fill();
       ctx.strokeStyle = "#3B2818"; ctx.lineWidth = 1.1; ctx.stroke();
       ctx.fillStyle = "#FFFDF8"; ctx.fillRect(base.sx - 1.5 * sc, torsoTop + 1 * sc, 3 * sc, 4 * sc);
 
-      const armWave = isWorking ? Math.sin(t * 14 + staff.name.length) * 2.5 * sc : (rt.mode === "chat" ? Math.sin(t * 4.5) * 2 * sc : 0);
       ctx.strokeStyle = staff.shirt || "#3f3f46"; ctx.lineWidth = 2.5 * sc;
-      ctx.beginPath(); ctx.moveTo(base.sx - 6 * sc, torsoTop + 3 * sc); ctx.lineTo(base.sx - 8.5 * sc, torsoTop + 9 * sc + armWave); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(base.sx + 6 * sc, torsoTop + 3 * sc); ctx.lineTo(base.sx + 8.5 * sc, torsoTop + 9 * sc - armWave); ctx.stroke();
+      if (isTyping) {
+        const tap = Math.sin(t * (isWorking ? 18 : 11) + seed) * 2.2 * sc;
+        ctx.beginPath(); ctx.moveTo(base.sx - 6 * sc, torsoTop + 3 * sc); ctx.lineTo(base.sx - 7 * sc, torsoTop + 7 * sc); ctx.lineTo(base.sx - 2.5 * sc, torsoTop + 5.5 * sc + tap); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(base.sx + 6 * sc, torsoTop + 3 * sc); ctx.lineTo(base.sx + 7 * sc, torsoTop + 7 * sc); ctx.lineTo(base.sx + 2.5 * sc, torsoTop + 5.5 * sc - tap); ctx.stroke();
+      } else {
+        const armSwing = moving ? Math.sin(t * 10.5 + seed) * 4.2 * sc : (rt.mode === "coffee" ? -3.0 * sc + Math.sin(t * 3 + seed) * 1.4 * sc : (rt.mode === "meeting" || rt.mode === "whiteboard" || rt.mode === "chat" ? Math.sin(t * 5 + seed) * 2.8 * sc : 0));
+        ctx.beginPath(); ctx.moveTo(base.sx - 6 * sc, torsoTop + 3 * sc); ctx.lineTo(base.sx - 8.5 * sc, torsoTop + 9 * sc + armSwing); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(base.sx + 6 * sc, torsoTop + 3 * sc); ctx.lineTo(base.sx + 8.5 * sc, torsoTop + 9 * sc - armSwing); ctx.stroke();
+      }
 
-      if (rt.mode === "coffee") { ctx.fillStyle = "#f5f5f4"; ctx.fillRect(base.sx + 7.5 * sc, torsoTop + 6 * sc, 3.4 * sc, 4 * sc); }
+      if (rt.mode === "coffee" && !moving) { ctx.fillStyle = "#f5f5f4"; ctx.fillRect(base.sx + 7.5 * sc, torsoTop + 5 * sc + Math.sin(t * 3 + seed) * sc, 3.4 * sc, 4 * sc); }
       else if (staff.accessory === "tablet" || staff.accessory === "clipboard") { ctx.fillStyle = staff.accessory === "tablet" ? "#0f766e" : "#b45309"; ctx.fillRect(base.sx + 7 * sc, torsoTop + 5.5 * sc, 4.5 * sc, 5.5 * sc); }
       else if (staff.accessory === "shield") { ctx.fillStyle = "#9f1239"; ctx.beginPath(); ctx.arc(base.sx - 9 * sc, torsoTop + 8 * sc, 3.6 * sc, 0, Math.PI * 2); ctx.fill(); }
 
-      const hx = head.sx, hy = head.sy;
+      const hx = head.sx, hy = head.sy, lookX = moving ? (rt.facingX || 0) * 1.1 * sc : (isTyping ? Math.sin(t * 2.1 + seed) * 0.7 * sc : 0);
       ctx.fillStyle = staff.skin || "#f1c27d"; ctx.beginPath(); ctx.arc(hx, hy, 6.2 * sc, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = "#3B2818"; ctx.lineWidth = 1; ctx.stroke();
       ctx.fillStyle = staff.hair || "#3B2818"; ctx.beginPath(); ctx.arc(hx, hy - 1.5 * sc, 6.3 * sc, Math.PI * 0.95, Math.PI * 2.05); ctx.fill();
-      ctx.fillStyle = "#3B2818"; ctx.fillRect(hx - 2.3 * sc, hy - 0.5 * sc, 1.3 * sc, 1.6 * sc); ctx.fillRect(hx + 1.0 * sc, hy - 0.5 * sc, 1.3 * sc, 1.6 * sc);
+      ctx.fillStyle = "#3B2818"; ctx.fillRect(hx - 2.3 * sc + lookX, hy - 0.5 * sc, 1.3 * sc, 1.6 * sc); ctx.fillRect(hx + 1.0 * sc + lookX, hy - 0.5 * sc, 1.3 * sc, 1.6 * sc);
       pushAccessory(hx, hy, base.sx, torsoTop, sc, staff);
 
       const labelTxt = staff.name + (staff.dispatches > 0 ? (" · " + staff.dispatches) : "");

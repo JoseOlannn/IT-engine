@@ -31,19 +31,25 @@ const EFFORT_MATRIX = [
   { level: "Muy Alto", key: "very_high", tier: "T3", model: "Gemini 4 Carbon (+ /boost)", slot: "pro", desc: "Críticos prod/IAM, incidentes SEV1 o escalado T3" }
 ];
 
+function deskSlotX(x, w, n, i) {
+  if (n <= 1) return +(x + w * 0.5).toFixed(2);
+  const pad = n === 2 ? Math.min(0.65, w * 0.23) : 0.55;
+  return +(x + pad + (i * (w - pad * 2)) / (n - 1)).toFixed(2);
+}
+
 const SEAT_SPOTS = {
-  "orquestador":{x:9.8,z:2.1}, "planner":{x:12.8,z:2.1}, "architect":{x:14.2,z:2.1}, "critic":{x:16.8,z:2.1}, "security-reviewer":{x:19.8,z:2.1},
-  "doc-writer":{x:13.3,z:7.6}, "release-manager":{x:14.5,z:7.6}, "retro":{x:15.7,z:7.6}, "credential-checker":{x:19.8,z:12.8},
-  "researcher":{x:1.7,z:2.1}, "role-solutions-architect":{x:3.3,z:2.1}, "role-product-owner":{x:4.9,z:2.1}, "role-data-engineer":{x:6.5,z:2.1},
-  "role-project-manager":{x:1.7,z:4.4}, "role-ux-ui":{x:3.3,z:4.4}, "role-frontend":{x:4.9,z:4.4}, "role-accessibility":{x:6.5,z:4.4},
-  "role-mobile":{x:4.4,z:7.0}, "role-data-analyst":{x:5.6,z:7.0}, "role-data-scientist":{x:6.8,z:7.0},
-  "role-ai-engineer":{x:1.8,z:11.4}, "role-automation":{x:3.7,z:11.4}, "role-dba":{x:5.6,z:11.4}, "role-cloud-finops":{x:7.4,z:11.4},
-  "implementer":{x:9.8,z:10.1}, "refactorer":{x:11.3,z:10.1}, "tester":{x:12.8,z:10.1}, "evaluator":{x:14.3,z:10.1}, "role-qa-automation":{x:15.8,z:10.1}, "role-devsecops":{x:17.3,z:10.1},
-  "role-software-engineer":{x:9.8,z:12.1}, "role-developer":{x:11.3,z:12.1}, "role-backend-api":{x:12.8,z:12.1}, "role-api-security":{x:14.3,z:12.1}, "role-devops":{x:15.8,z:12.1}, "role-sre":{x:17.3,z:12.1},
-  "debugger":{x:9.8,z:14.1}, "performance-profiler":{x:11.6,z:14.1}, "role-observability":{x:13.4,z:14.1}, "role-incident-commander":{x:15.2,z:14.1},
-  "role-sysops":{x:18.8,z:14.2}, "role-sysadmin":{x:20.2,z:14.2},
-  "role-marketing-pm":{x:1.4,z:13.4}, "role-growth-seo":{x:2.85,z:13.4}, "role-copywriter-brand":{x:4.3,z:13.4}, "role-sales-revops":{x:5.75,z:13.4}, "role-customer-success":{x:7.2,z:13.4},
-  "gtm-strategist":{x:1.8,z:14.8}, "business-analyst":{x:3.5,z:14.8}, "role-legal-compliance":{x:5.2,z:14.8}, "role-finance-bizops":{x:6.9,z:14.8}
+  "orquestador":{x:10.45,z:2.61}, "planner":{x:12.93,z:2.61}, "architect":{x:14.17,z:2.61}, "critic":{x:16.65,z:2.61}, "security-reviewer":{x:19.75,z:2.61},
+  "doc-writer":{x:13.75,z:8.21}, "release-manager":{x:15.15,z:8.21}, "retro":{x:16.55,z:8.21}, "credential-checker":{x:19.80,z:12.75},
+  "researcher":{x:1.74,z:2.61}, "role-solutions-architect":{x:3.26,z:2.61}, "role-product-owner":{x:5.34,z:2.61}, "role-data-engineer":{x:6.86,z:2.61},
+  "role-project-manager":{x:1.74,z:5.01}, "role-ux-ui":{x:3.26,z:5.01}, "role-frontend":{x:5.34,z:5.01}, "role-accessibility":{x:6.86,z:5.01},
+  "role-mobile":{x:4.35,z:7.51}, "role-data-analyst":{x:5.75,z:7.51}, "role-data-scientist":{x:7.15,z:7.51},
+  "role-ai-engineer":{x:1.65,z:11.06}, "role-automation":{x:3.35,z:11.06}, "role-dba":{x:5.35,z:11.06}, "role-cloud-finops":{x:7.05,z:11.06},
+  "implementer":{x:9.88,z:10.75}, "refactorer":{x:11.23,z:10.75}, "tester":{x:12.98,z:10.75}, "evaluator":{x:14.33,z:10.75}, "role-qa-automation":{x:16.08,z:10.75}, "role-devsecops":{x:17.43,z:10.75},
+  "role-software-engineer":{x:9.88,z:12.75}, "role-developer":{x:11.23,z:12.75}, "role-backend-api":{x:12.98,z:12.75}, "role-api-security":{x:14.33,z:12.75}, "role-devops":{x:16.08,z:12.75}, "role-sre":{x:17.43,z:12.75},
+  "debugger":{x:9.94,z:14.75}, "performance-profiler":{x:11.46,z:14.75}, "role-observability":{x:13.54,z:14.75}, "role-incident-commander":{x:15.06,z:14.75},
+  "role-sysops":{x:19.23,z:14.75}, "role-sysadmin":{x:20.58,z:14.75},
+  "role-marketing-pm":{x:1.35,z:13.43}, "role-growth-seo":{x:2.65,z:13.43}, "role-copywriter-brand":{x:3.95,z:13.43}, "role-sales-revops":{x:5.65,z:13.43}, "role-customer-success":{x:7.05,z:13.43},
+  "gtm-strategist":{x:1.65,z:15.03}, "business-analyst":{x:3.35,z:15.03}, "role-legal-compliance":{x:5.35,z:15.03}, "role-finance-bizops":{x:7.05,z:15.03}
 };
 
 const ROOM_VIEWS = {
@@ -52,10 +58,11 @@ const ROOM_VIEWS = {
 };
 
 const ACTIVITY_SPOTS = {
-  coffee: [{x:18.0,z:7.1},{x:19.0,z:7.1},{x:19.9,z:7.1}],
-  lounge: [{x:1.9,z:7.4},{x:2.3,z:8.1}],
-  whiteboard: [{x:2.4,z:1.5},{x:3.4,z:1.5},{x:4.4,z:1.5}],
-  racks: [{x:18.3,z:10.6},{x:19.5,z:11.1}],
-  chat: [{x:13.6,z:6.5,partnerX:14.6,partnerZ:6.5},{x:7.3,z:7.8,partnerX:8.3,partnerZ:7.8}],
-  garden: [{x:9.6,z:8.1},{x:11.6,z:8.1},{x:11.6,z:5.7}]
+  coffee: [{x:18.3,z:6.95},{x:19.5,z:6.95},{x:20.6,z:6.95}],
+  meeting: [{x:13.9,z:6.35},{x:14.9,z:6.35},{x:15.9,z:6.35}],
+  lounge: [{x:1.85,z:7.35},{x:1.85,z:8.15}],
+  whiteboard: [{x:2.3,z:1.15},{x:3.4,z:1.15},{x:4.5,z:1.15}],
+  racks: [{x:18.35,z:10.35},{x:18.35,z:10.95}],
+  chat: [{x:13.4,z:8.95,partnerX:14.4,partnerZ:8.95},{x:7.8,z:8.35,partnerX:8.65,partnerZ:8.35}],
+  garden: [{x:9.45,z:8.25},{x:11.85,z:8.25},{x:11.9,z:5.6}]
 };
