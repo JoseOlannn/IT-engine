@@ -26,6 +26,12 @@ function drawWindowAndLight(drawList, x, z, w, theme) {
   });
 }
 
+function drawChairSimple(drawList, cx, cz) {
+  const ink = "rgba(59,40,24,0.45)";
+  pushPrism(drawList, cx - 0.21, 0.16, cz - 0.18, 0.42, 0.07, 0.36, "#5C432C", "#3B2818", "#2B1D12", ink);
+  pushPrism(drawList, cx - 0.18, 0.23, cz + 0.12, 0.36, 0.30, 0.07, "#6F5A45", "#4D3723", "#3B2818", ink);
+}
+
 function drawDeskStation(drawList, x, z, w, d, topCol, sideCol, screens, t, theme, hasLamp) {
   const depthMid = isoProject(x + w * 0.5, 0, z + d * 0.5).depth;
   drawList.push({
@@ -43,17 +49,15 @@ function drawDeskStation(drawList, x, z, w, d, topCol, sideCol, screens, t, them
   });
   const ink = "rgba(59,40,24,0.45)";
   pushPrism(drawList, x, 0.39, z, w, 0.06, d, topCol, sideCol, hexShade(sideCol, -18), ink);
-  const list = Array.isArray(screens) ? screens : [];
-  const chCount = list.length >= 2 && w >= 2.2 ? 2 : 1;
-  for (let cIdx = 0; cIdx < chCount; cIdx++) {
-    const cx = chCount === 1 ? (x + w * 0.5 - 0.22) : (x + ((cIdx + 1) / (chCount + 1)) * w - 0.22), chZ = z + d + 0.08;
-    pushPrism(drawList, cx, 0.16, chZ, 0.44, 0.07, 0.40, "#5C432C", "#3B2818", "#2B1D12", ink);
-    pushPrism(drawList, cx + 0.03, 0.23, chZ + 0.32, 0.38, 0.30, 0.08, "#6F5A45", "#4D3723", "#3B2818", ink);
+  const list = Array.isArray(screens) && screens.length ? screens : ["code"];
+  const n = list.length;
+  for (let i = 0; i < n; i++) {
+    const mx = deskSlotX(x, w, n, i), chZ = z + d + 0.06;
+    pushPrism(drawList, mx - 0.21, 0.16, chZ, 0.42, 0.07, 0.36, "#5C432C", "#3B2818", "#2B1D12", ink);
+    pushPrism(drawList, mx - 0.18, 0.23, chZ + 0.30, 0.36, 0.30, 0.07, "#6F5A45", "#4D3723", "#3B2818", ink);
+    pushPrism(drawList, mx - 0.16, 0.452, z + d - 0.18, 0.32, 0.015, 0.11, "#3f3f46", "#27272a", "#18181b");
+    pushMonitor(drawList, mx, 0, z + d * 0.38, list[i] || "code", t, theme);
   }
-  list.forEach((kind, i) => {
-    const mx = x + ((i + 1) / (list.length + 1)) * w;
-    pushMonitor(drawList, mx, 0, z + d * 0.42, kind, t, theme);
-  });
 
   if (hasLamp) {
     drawList.push({

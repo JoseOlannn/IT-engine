@@ -1777,6 +1777,18 @@ def main() -> int:
         f"patio_overlaps={patio_overlaps} patio_seats={patio_seats} oob_desks={oob_desks} oob_seats={oob_seats}",
     )
 
+    life_txt = (office_dir / "js" / "life.js").read_text(encoding="utf-8") if (office_dir / "js" / "life.js").is_file() else ""
+    unaligned_seats = [
+        f"{sid}@({sx:.2f},{sz:.2f})"
+        for sid, sx, sz in seat_coords
+        if not any(rx <= sx <= rx + rw and 0.05 <= sz - (rz + rd) <= 0.45 for _lbl, rx, rz, rw, rd in desk_rects)
+    ]
+    check(
+        "v5.0.1 chair-locked SEAT_SPOTS + corridor waypoint pathfinding in life.js",
+        "planPath" in life_txt and "setAgentTarget" in life_txt and not unaligned_seats,
+        f"unaligned={unaligned_seats}",
+    )
+
     prism_m = re.search(r"function\s+pushPrism\b.*?\nfunction\s+", rw_txt, flags=re.S)
     prism_body = prism_m.group(0) if prism_m else ""
     prism_rot_ok = all(
