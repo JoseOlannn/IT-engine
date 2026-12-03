@@ -2110,6 +2110,30 @@ def main() -> int:
         f"skills={len(skill_mds)} long_descs={long_descs} dup_flag_ok={dup_flag_ok}",
     )
 
+    p_bench = subprocess.run(
+        [sys.executable, str(ROOT / "scripts" / "benchmark_tokens.py"), "--json"],
+        cwd=str(ROOT),
+        capture_output=True,
+        text=True,
+        timeout=20,
+    )
+    bench_ok = False
+    bench_detail = f"rc={p_bench.returncode}"
+    if p_bench.returncode == 0:
+        try:
+            b_data = json.loads(p_bench.stdout)
+            st_pct = float(b_data["static"]["total"]["saved_pct"])
+            ex_pct = float(b_data["exec_test"]["saved_pct"])
+            bench_ok = st_pct >= 55.0 and ex_pct >= 70.0
+            bench_detail = f"static_pct={st_pct} exec_test_pct={ex_pct} src={b_data.get('baseline_source')}"
+        except Exception as exc:
+            bench_detail = f"json_err={exc}"
+    check(
+        "v4.6.0 benchmark_tokens.py --json verifies >=55% static savings and >=70% exec-test savings",
+        bench_ok,
+        bench_detail,
+    )
+
     print(f"== hook, policy & MCP tests: {passed} passed, {failed} failed ==")
     return 1 if failed > 0 else 0
 

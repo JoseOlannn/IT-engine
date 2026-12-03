@@ -44,12 +44,13 @@
 7. [Equipos y 42 Especialistas](#equipos-y-42-especialistas)
 8. [Oficina Virtual Architectural Studio](#oficina-virtual-architectural-studio)
 9. [Cómo Comprobar que Funciona y Cambia de Modelos](#cómo-comprobar-que-funciona-y-cambia-de-modelos)
-10. [Seguridad, Constitución y CI](#seguridad-constitución-y-ci)
-11. [Referencia CLI y Plantillas `start --template`](#referencia-cli-scriptsharness_clipy)
-12. [Cómo Extender el Harness y Changelog](#cómo-extender-el-harness)
-13. [Estructura del Repositorio y Documentación](#estructura-del-repositorio)
-14. [Resolución de Problemas (FAQ)](#resolución-de-problemas-faq)
-15. [Licencia](#licencia)
+10. [Optimización de Tokens y Benchmark Real](#optimización-de-tokens-y-benchmark-real)
+11. [Seguridad, Constitución y CI](#seguridad-constitución-y-ci)
+12. [Referencia CLI y Plantillas `start --template`](#referencia-cli-scriptsharness_clipy)
+13. [Cómo Extender el Harness y Changelog](#cómo-extender-el-harness)
+14. [Estructura del Repositorio y Documentación](#estructura-del-repositorio)
+15. [Resolución de Problemas (FAQ)](#resolución-de-problemas-faq)
+16. [Licencia](#licencia)
 
 ---
 
@@ -231,6 +232,32 @@ Ejemplo de salida real observada:
 
 ---
 
+## Optimización de Tokens y Benchmark Real
+
+Para maximizar la eficiencia sin eliminar ninguna capacidad (los 15 subagentes, 43 skills, 11 reglas, 108 guardrails y 5 hooks siguen intactos), el harness aplica **Modo Silencioso**, **router comprimido**, **compactación de descripciones** y **Política Eco de subagentes**.
+
+Medición reproducible contra el baseline pre-optimización (`git:97427ec`, ~4 bytes/token con saltos LF normalizados):
+
+| Métrica | Antes (`97427ec`) | Ahora (`v4.6.0`) | Ahorro Medido |
+|---|---:|---:|---:|
+| `AGENTS.md` (inyectado por turno) | 9,286 B (~2,322 tok) | 3,979 B (~995 tok) | **-57.2%** (-1,327 tok) |
+| `GEMINI.md` (inyectado por turno) | 1,588 B (~397 tok) | 401 B (~101 tok) | **-74.7%** (-296 tok) |
+| 43 descripciones de skills (`SKILL.md`) | 13,657 B (~3,415 tok) | 5,442 B (~1,361 tok) | **-60.2%** (-2,054 tok) |
+| **Total contexto estático / turno** | **24,531 B (~6,133 tok)** | **9,822 B (~2,456 tok)** | **-60.0%** (-3,677 tok) |
+| **Sesión de 20 turnos** | ~122,660 tok | ~49,120 tok | **-60.0%** (-73,540 tok) |
+| Pausando plugin duplicado (vs doble carga) | ~11,869 tok/turno | ~2,456 tok/turno | **-79.3%** (-9,413 tok) |
+| Filtro `exec-test` (155 pruebas en vivo) | 11,645 B (~2,912 tok) | 3,128 B (~782 tok) | **-73.1%** (-2,130 tok) |
+
+> A este ahorro base fijo (`-60.0%` en entrada por turno y `-73.1%` en salida de pruebas) se suma el ahorro variable en tokens de salida por el **Modo Silencioso** (sin narración intermedia y respuestas de `3–6` líneas) y la **Política Eco** (resolver cambios `S`/`M` sin abrir subagentes redundantes).
+
+Cómo reproducirlo y recomendaciones rápidas:
+
+- **Ejecutar el benchmark**: `python scripts/benchmark_tokens.py` (o `--json` para CI).
+- **Evitar doble carga**: `python scripts/harness_cli.py health` avisa con `[AVISO Tokens]` (`duplicate_plugin_active`) si tienes activos `.agents/` y el plugin global al mismo tiempo dentro de este repositorio.
+- **Sesiones largas**: usa `/compact` cada `10–15` turnos para recortar historial acumulado.
+
+---
+
 ## Seguridad, Constitución y CI
 
 - **11 Artículos Constitucionales ([`CONSTITUTION.md`](CONSTITUTION.md))**: evidencia obligatoria (`UNVERIFIED` cuando falta comprobación), especificación antes de implementación, compuerta humana en acciones destructivas o producción y cero secretos en chat o commits.
@@ -251,6 +278,7 @@ python scripts/harness_cli.py guard "terraform destroy"            # Evaluar com
 python scripts/harness_cli.py start api-pagos --template api       # Bootstrap SDD 0-tokens (default|api|web|data|iac)
 python scripts/harness_cli.py reset [--idle]                       # Reiniciar compuertas G1..G7 o volver a espera
 python scripts/harness_cli.py cost-report [--json]                 # Reporte FinOps y ahorro en logs de pruebas
+python scripts/benchmark_tokens.py [--json]                        # Medición exacta de ahorro de tokens vs baseline
 python scripts/harness_cli.py install-git-hooks                    # Instalar pre-commit bloqueador de secretos
 ```
 
@@ -263,7 +291,7 @@ python scripts/harness_cli.py install-git-hooks                    # Instalar pr
 3. **Añadir reglas a `scripts/routing_engine.py`:** todas las interfaces (`agy_hooks_src.py`, `harness_cli.py`, `office_data.py`) heredan automáticamente cualquier ajuste al estar centralizado.
 
 ### Changelog Resumido (`v4.1` → `v4.6`)
-- **`v4.6.0`**: logo SVG propio en topbar/Flujo 2D, controles zoom `+`/`-`, `WASD` rotado, muro norte segmentado, pestaña `ui-finops.js` (`18` módulos `< 220` líneas), `--ide-into` autocontenido con scripts/assets completos, rotación automática de `audit.jsonl`, deduplicación de `route` y `--template <api|web|data|iac>`.
+- **`v4.6.0`**: logo SVG propio en topbar/Flujo 2D, controles zoom `+`/`-`, `WASD` rotado, muro norte segmentado, pestaña `ui-finops.js` (`18` módulos `< 220` líneas), `--ide-into` autocontenido con scripts/assets/guardrails completos, rotación de `audit.jsonl`, `--template <api|web|data|iac>`, optimización de tokens (`-60.0%` en contexto estático + Modo Silencioso/Eco + benchmark reproducible) y respaldo de CI sin `it-engine-lab/`.
 - **`v4.5.0`**: rotación 3D real 360° en `pushPrism()`, Patio Jardín despejado, comando `harness_cli.py health`, eventos `event: "route"` y preservación de telemetría en rebuilds.
 - **`v4.4.0`**: corrección live sync `plugin_data`/`plugin-data`, motor unificado `routing_engine.py`, Git + pre-commit secret guard + CI, `eval_model = "pro"` y Studio Craft (`renderer-details.js`).
 - **`v4.1`–`v4.3`**: arquitectura modular de Oficina Virtual sin demos, escala `Bajo -> Muy Alto`, 42 especialistas y reinicio real de `G1..G7`.
@@ -293,6 +321,7 @@ python scripts/harness_cli.py install-git-hooks                    # Instalar pr
 │   ├── office_data.py              # Colector de telemetría viva, salud FinOps y rutas recientes
 │   ├── render_office_snapshot.py   # Compilador en memoria de los 18 módulos de oficina
 │   ├── harness_cli.py              # CLI universal (wizard, health, start --template, office --serve)
+│   ├── benchmark_tokens.py         # Benchmark reproducible de ahorro de tokens y exec-test
 │   ├── build_antigravity_harness.py # Constructor workspace + plugin + multi-IDE
 │   ├── install_antigravity.py      # Doctor (--check), batería (--test) e instalador (--ide-into / --into)
 │   ├── run_evals_offline.py        # 8 evaluaciones constitucionales offline idempotentes
