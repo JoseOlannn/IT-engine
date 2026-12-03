@@ -245,8 +245,59 @@ class Context:
             self.ensure_state_dir()
             with self.audit_file.open("a", encoding="utf-8") as fh:
                 fh.write(json.dumps(record, ensure_ascii=False) + "\n")
+            if self.audit_file.stat().st_size > 131072:
+                lines = self.audit_file.read_text(encoding="utf-8", errors="replace").splitlines()
+                if len(lines) > 550:
+                    tmp = self.audit_file.with_name(f".audit.tmp.{os.getpid()}")
+                    try:
+                        tmp.write_text("\n".join(lines[-500:]) + "\n", encoding="utf-8")
+                        for attempt in range(3):
+                            try:
+                                os.replace(tmp, self.audit_file)
+                                break
+                            except PermissionError:
+                                if attempt == 2:
+                                    raise
+                                time.sleep(0.01)
+                    finally:
+                        if tmp.exists():
+                            try:
+                                tmp.unlink()
+                            except OSError:
+                                pass
         except Exception:
             pass
+
+    def is_duplicate_recent_route(self, tier: str, summary: str, window_secs: int = 30) -> bool:
+        if not self.audit_file.is_file():
+            return False
+        norm_summary = str(summary or "")[:85]
+        try:
+            lines = self.audit_file.read_text(encoding="utf-8", errors="replace").splitlines()[-30:]
+            now_dt = datetime.now(timezone.utc)
+            for raw in reversed(lines):
+                raw = raw.strip()
+                if not raw:
+                    continue
+                try:
+                    ev = json.loads(raw)
+                except Exception:
+                    continue
+                if ev.get("event") != "route":
+                    continue
+                if str(ev.get("tier") or "") != tier or str(ev.get("summary") or "")[:85] != norm_summary:
+                    return False
+                ts_str = str(ev.get("ts") or "")
+                if not ts_str:
+                    return False
+                try:
+                    dt_ev = datetime.strptime(ts_str, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+                except ValueError:
+                    return False
+                return abs((now_dt - dt_ev).total_seconds()) <= window_secs
+        except Exception:
+            return False
+        return False
 
     def parse_progress(self) -> dict[str, str]:
         if not self.progress_file.is_file():
@@ -776,20 +827,22 @@ def handle_pre_invocation(ctx: Context) -> dict[str, Any]:
             c_tier, c_slot, c_model, c_eff_en, c_eff_es = classify_task_effort(last_input, primary, cur_phase_int)
             summary_txt = re.sub(r"\s+", " ", last_input.strip())[:90]
             if cache.get("lastRouteHash") != prompt_hash:
-                ctx.write_audit(
-                    {
-                        "ts": utc_now(),
-                        "event": "route",
-                        "session": conv_id,
-                        "type": primary,
-                        "tier": c_tier,
-                        "model_slot": c_slot,
-                        "model_name": c_model,
-                        "effort": c_eff_en,
-                        "effort_es": c_eff_es,
-                        "summary": summary_txt or "Solicitud en chat",
-                    }
-                )
+                rt_summary = summary_txt or "Solicitud en chat"
+                if not ctx.is_duplicate_recent_route(c_tier, rt_summary):
+                    ctx.write_audit(
+                        {
+                            "ts": utc_now(),
+                            "event": "route",
+                            "session": conv_id,
+                            "type": primary,
+                            "tier": c_tier,
+                            "model_slot": c_slot,
+                            "model_name": c_model,
+                            "effort": c_eff_en,
+                            "effort_es": c_eff_es,
+                            "summary": rt_summary,
+                        }
+                    )
                 cache["lastRouteHash"] = prompt_hash
                 cache_dirty = True
             if matched_roles and cache.get("lastSkillPromptHash") != prompt_hash:

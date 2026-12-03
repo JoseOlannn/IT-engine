@@ -38,3 +38,7 @@ last three `- LESSON:` lines. Consolidate into skills/rules when an entry has be
 ## 2026-12-03 · office-3d-health-v45 · criticality medium
 - LESSON: Test 3D canvas geometry bounds mathematically in `test_hooks.py` (desk/seat boxes vs patio courtyard & slab bounds) and keep doctor/simulator checks (`validate.py`) isolated with `IT_ENGINE_LAB_AUDIT=0` while preserving real `audit.jsonl` on workspace rebuilds.
   cause: unguarded coordinates placed Archivo desk inside the green courtyard and `build_harness_tree` unlinked `audit.jsonl` · evidence: `assets/office/js/renderer-world.js`, `scripts/build_antigravity_harness.py`, `scripts/test_hooks.py` · patch: 4-quadrant `pushPrism` culling, non-overlapping courtyard coordinates, geometric boundary tests, and `preserve_user_state` telemetry backup · status: applied
+
+## 2026-12-03 · studio-v46-polish · criticality medium
+- LESSON: Always test `--ide-into` end-to-end by executing the installed `.agents/scripts/harness_cli.py` inside a clean temporary repository (catching missing sibling scripts and assets before release), and keep `audit.jsonl` bounded with consecutive route deduplication.
+  cause: `copy_ide_bridges()` previously copied `harness_cli.py` without `routing_engine.py`, `office_data.py`, `render_office_snapshot.py`, or `assets/office/` · evidence: `scripts/install_antigravity.py`, `scripts/test_hooks.py` · patch: full runtime copy in `copy_ide_bridges()` + automated `--ide-into` smoke test · status: applied

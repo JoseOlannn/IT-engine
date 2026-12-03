@@ -214,11 +214,39 @@ def copy_ide_bridges(src_root: Path, target: Path) -> None:
         if src_d.is_dir():
             copy_tree_with_backup(src_d, target / rel_dir)
 
-    cli_src = src_root / "scripts" / "harness_cli.py"
-    if cli_src.is_file():
-        cli_dst = target / ".agents" / "scripts" / "harness_cli.py"
-        cli_dst.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(cli_src, cli_dst)
+    scripts_dst = target / ".agents" / "scripts"
+    scripts_dst.mkdir(parents=True, exist_ok=True)
+    hook_src = (src_root / "scripts" / "agy_hooks.py") if IS_PLUGIN_CTX else (src_root / ".agents" / "scripts" / "agy_hooks.py")
+    if not hook_src.is_file():
+        hook_src = src_root / "scripts" / "agy_hooks_src.py"
+    if hook_src.is_file():
+        shutil.copy2(hook_src, scripts_dst / "agy_hooks.py")
+    for fname in ("routing_engine.py", "office_data.py", "render_office_snapshot.py", "office_mcp_server.py", "harness_cli.py"):
+        cand = (src_root / ".agents" / "scripts" / fname) if (src_root / ".agents" / "scripts" / fname).is_file() else (src_root / "scripts" / fname)
+        if cand.is_file():
+            shutil.copy2(cand, scripts_dst / fname)
+    office_src = (src_root / "assets" / "office") if (src_root / "assets" / "office").is_dir() else (src_root / ".agents" / "assets" / "office")
+    if office_src.is_dir():
+        copy_tree_with_backup(office_src, target / ".agents" / "assets" / "office")
+
+    for rel_harness in (Path("harness/restrictions/critical-actions.txt"), Path("harness/models/routing.yaml")):
+        h_src = src_root / rel_harness
+        if h_src.is_file():
+            h_dst = target / rel_harness
+            h_dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(h_src, h_dst)
+
+    val_src = (
+        (src_root / "skills" / "harness-doctor" / "scripts" / "validate.py")
+        if IS_PLUGIN_CTX
+        else (src_root / ".agents" / "skills" / "harness-doctor" / "scripts" / "validate.py")
+    )
+    if not val_src.is_file():
+        val_src = src_root / "scripts" / "validate.py"
+    if val_src.is_file():
+        val_dst = target / ".agents" / "skills" / "harness-doctor" / "scripts" / "validate.py"
+        val_dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(val_src, val_dst)
 
 
 def cmd_ide_into(target_str: str) -> int:

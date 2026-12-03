@@ -113,7 +113,9 @@ function buildWorldDrawList(drawList, t, theme) {
   pushFloorPoly(9.0, 5.0, 12.4, 8.6, 0.03, theme.grass, theme.grassEdge);
 
   drawRug(0.7, 6.8, 2.9, 8.7, "rgba(15,118,110,0.12)", "rgba(15,118,110,0.25)");
-  pushPrism(drawList, 0.4, 0, 0.3, 21.2, 1.35, 0.14, theme.wallTop, theme.wallLeft, theme.wallRight);
+  pushPrism(drawList, 0.4, 0, 0.3, 8.5, 1.35, 0.14, theme.wallTop, theme.wallLeft, theme.wallRight);
+  pushPrism(drawList, 8.9, 0, 0.3, 6.3, 1.35, 0.14, theme.wallTop, theme.wallLeft, theme.wallRight);
+  pushPrism(drawList, 15.2, 0, 0.3, 6.4, 1.35, 0.14, theme.wallTop, theme.wallLeft, theme.wallRight);
   pushPrism(drawList, 0.3, 0, 0.3, 0.14, 1.35, 15.2, theme.wallTop, theme.wallLeft, theme.wallRight);
   [2.2, 6.2, 10.2, 14.0, 17.8].forEach(wx => drawWindowAndLight(drawList, wx, 0.44, 2.1, theme));
 

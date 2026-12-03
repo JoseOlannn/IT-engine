@@ -1,4 +1,4 @@
-# Guía Rápida — IT Engine Lab v4.5.0 (en 2 minutos)
+# Guía Rápida — IT Engine Lab v4.6.0 (en 2 minutos)
 
 No necesitas aprender decenas de comandos para usar todo el sistema. Aquí tienes el camino más rápido para aprovechar los **42 especialistas**, los **niveles de esfuerzo adaptativo Gemini 4** (gestionados unificadamente por `scripts/routing_engine.py`) y la **Oficina Virtual limpia**.
 
@@ -13,6 +13,7 @@ No necesitas aprender decenas de comandos para usar todo el sistema. Aquí tiene
 |---|---|
 | **Que me guíen paso a paso** | `/quickstart` |
 | **Hacer un módulo o app completa** | `/protocol start mi-app "Quiero un sistema de pedidos con usuarios"` |
+| **Crear proyecto SDD con plantilla de dominio (0 tokens)** | `python scripts/harness_cli.py start api-pagos --template api "API de pagos"` (`default\|api\|web\|data\|iac`) |
 | **Reiniciar por completo el proyecto (Fase 1, G1..G7 pendientes)** | `python scripts/harness_cli.py reset` |
 | **Diseñar arquitectura o trade-offs** | `Usa el subagente architect para proponer la arquitectura del sistema` |
 | **Mejorar diseño y componentes UI** | `Usa /role-ux-ui y /role-frontend para la interfaz` |
@@ -20,7 +21,7 @@ No necesitas aprender decenas de comandos para usar todo el sistema. Aquí tiene
 | **Optimizar costes cloud / FinOps** | `Usa /role-cloud-finops para revisar presupuestos y rightsizing` |
 | **Encontrar un bug difícil (causa raíz)** | `Usa el subagente debugger para aislar la causa raíz del error` |
 | **Comprobar salud viva y cambios de modelo (`T0..T3`)** | Ejecuta `python scripts/harness_cli.py health` (muestra pulso de hooks, punteros `plugin_data` y despachos reales por modelo) |
-| **Ver la Oficina Virtual en Vivo** | Haz clic en `EN VIVO` en el panel `IT Engine Office` (Antigravity IDE) o ejecuta `python scripts/harness_cli.py office --serve --open` (rotación 3D `Rot -45`/`+45`/`0 deg`, Modo Enfoque, Auto-Sala y Vista Dual) |
+| **Ver la Oficina Virtual en Vivo** | Haz clic en `EN VIVO` en el panel `IT Engine Office` (Antigravity IDE) o ejecuta `python scripts/harness_cli.py office --serve --open` (rotación 3D, zoom `+`/`-`, `WASD` rotado, Modo Enfoque, Auto-Sala y Vista Dual) |
 
 ---
 
@@ -33,8 +34,8 @@ python scripts/harness_cli.py wizard
 ```
 
 Desde ese menú puedes con un número:
-- **[1]** Iniciar un proyecto SDD nuevo en `harness/specs/projects/<slug>/` sin gastar tokens (reinicia automáticamente `G1..G7`; para reiniciar desde terminal sin menú, usa `python scripts/harness_cli.py reset`).
+- **[1]** Iniciar un proyecto SDD nuevo en `harness/specs/projects/<slug>/` sin gastar tokens (reinicia automáticamente `G1..G7`; admite `--template` desde CLI).
 - **[2]** Abrir la Oficina Virtual en el navegador (`--serve --open`) con Modo Enfoque, Auto-Sala y Vista Dual.
-- **[3]** Instalar IT Engine Lab en otro repositorio (Antigravity, VS Code, Cursor y Gemini CLI).
+- **[3]** Instalar IT Engine Lab completo en otro repositorio (`--ide-into`, incluyendo scripts hermanos y assets de Oficina Virtual).
 - **[4]** Revisar salud (`--check`) y reporte FinOps de tokens Gemini 4 por niveles de esfuerzo adaptativo.
 - **[5]** Ver frases listas para copiar y pegar directamente en el chat de Antigravity.

@@ -722,19 +722,21 @@ def collect_office_state(project_root: Path, harness_root: Path) -> dict[str, An
         ev_callee = str(ev.get("callee") or "")
         if kind == "route":
             t_key = ev_tier if ev_tier in route_counts else "T2"
-            route_counts[t_key] = route_counts.get(t_key, 0) + 1
             rt_summary = str(ev.get("summary") or "")
-            recent_routes.append(
-                {
-                    "ts": ts_val,
-                    "tier": t_key,
-                    "effort": ev_effort or tier_effort_es.get(t_key, "Alto"),
-                    "model": ev_model or "Gemini 4 Carbon",
-                    "slot": ev_slot or "pro",
-                    "role": str(ev.get("type") or "orquestador"),
-                    "summary": rt_summary[:85],
-                }
-            )
+            last_rt = recent_routes[-1] if recent_routes else None
+            if not (last_rt and last_rt["tier"] == t_key and last_rt["summary"] == rt_summary[:85]):
+                route_counts[t_key] = route_counts.get(t_key, 0) + 1
+                recent_routes.append(
+                    {
+                        "ts": ts_val,
+                        "tier": t_key,
+                        "effort": ev_effort or tier_effort_es.get(t_key, "Alto"),
+                        "model": ev_model or "Gemini 4 Carbon",
+                        "slot": ev_slot or "pro",
+                        "role": str(ev.get("type") or "orquestador"),
+                        "summary": rt_summary[:85],
+                    }
+                )
             record_action(str(ev.get("type") or "orquestador"), ts_val, "route", f"Esfuerzo {ev_effort or tier_effort_es.get(t_key, 'Alto')} ({t_key}): {rt_summary[:65]}", "", "Audit en vivo", ev_model, effort_label=ev_effort)
         elif kind in ("agent", "skill", "edit"):
             at = str(ev.get("type") or "")

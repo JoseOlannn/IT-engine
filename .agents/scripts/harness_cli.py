@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""IT Engine Lab — Universal Cross-IDE / Multi-CLI Utility CLI (v4.5.0).
+"""IT Engine Lab — Universal Cross-IDE / Multi-CLI Utility CLI (v4.6.0).
 
 Works standalone in any terminal, VS Code Tasks, Cursor, Gemini CLI, Antigravity CLI (agy),
 Claude Code, Codex, or CI pipelines using pure Python 3 stdlib.
@@ -11,7 +11,7 @@ Subcommands:
   guard "<command>"               Evaluate a shell command against 108 policy rules & secrets hygiene
   status                          Show current workspace project phase, gates, metrics & unverified state
   health [--json]                 Verify live hook heartbeat, pointer sync, and Gemini 4 model/effort switches
-  start <slug> <brief...>         Zero-token SDD bootstrap (projects/<slug>/ + PROGRESS.md)
+  start <slug> [--template T]     Zero-token SDD bootstrap (default|api|web|data|iac -> harness/specs/projects/<slug>/)
   reset [--idle]                  Reset /protocol gates to pending or return to idle state
   cost-report                     FinOps report: Gemini 4 tier mix & test-log context savings
   install-git-hooks               Install pure-Python pre-commit secret scanner in .git/hooks
@@ -261,10 +261,81 @@ def _update_progress_frontmatter(
     progress_path.write_text(text, encoding="utf-8")
 
 
+START_TEMPLATES: dict[str, dict[str, str]] = {
+    "default": {
+        "reqs": "- [ ] `[NEEDS CLARIFICATION]` Definir flujo principal y salidas esperadas\n",
+        "accept": "- [ ] Verificable mediante comando reproducible y sin secretos expuestos\n",
+        "extra_tasks": "",
+    },
+    "api": {
+        "reqs": (
+            "- [ ] Contratos REST/OpenAPI, códigos HTTP explícitos y validación estricta de entrada\n"
+            "- [ ] Autenticación/autorización verificada (JWT/OAuth2) y tests negativos (BOLA/IDOR)\n"
+        ),
+        "accept": "- [ ] Endpoints responden con schema tipado, tests unitarios/contrato en verde y 0 secretos\n",
+        "extra_tasks": (
+            "\n- [ ] **T2** `M` — Implementar endpoints, validación y pruebas de contrato API\n"
+            "  - `role`: `role-backend-api` | `tier`: `T1 (Gemini 4 Neon)`\n"
+            "  - `files`: `src/`, `tests/`\n"
+            "  - `done`: Endpoints y tests negativos verdes\n"
+            "  - `accept`: Códigos HTTP y schemas validados\n"
+            "  - `verify`: `pytest -q`\n"
+        ),
+    },
+    "web": {
+        "reqs": (
+            "- [ ] Arquitectura de componentes responsive, estados loading/empty/error y WCAG 2.2 AA\n"
+            "- [ ] Navegación por teclado, contraste adecuado y cero regresiones visuales\n"
+        ),
+        "accept": "- [ ] UI validada con build tipado, pruebas E2E/accesibilidad y 0 errores de consola\n",
+        "extra_tasks": (
+            "\n- [ ] **T2** `M` — Construir vistas/componentes accesibles y pruebas E2E\n"
+            "  - `role`: `role-ux-ui` | `tier`: `T1 (Gemini 4 Neon)`\n"
+            "  - `files`: `src/`, `tests/`\n"
+            "  - `done`: Flujos UI y accesibilidad validados\n"
+            "  - `accept`: Build limpio y checklist WCAG AA\n"
+            "  - `verify`: `npm run build`\n"
+        ),
+    },
+    "data": {
+        "reqs": (
+            "- [ ] Pipeline ETL/ELT idempotente con particionado, backfills seguros y chequeos de calidad\n"
+            "- [ ] Esquemas SQL versionados mediante migraciones expand -> contract\n"
+        ),
+        "accept": "- [ ] Ejecución idempotente verificada sin duplicados ni fugas de datos\n",
+        "extra_tasks": (
+            "\n- [ ] **T2** `M` — Implementar pipeline ETL/ELT y pruebas de calidad de datos\n"
+            "  - `role`: `role-data-engineer` | `tier`: `T1 (Gemini 4 Neon)`\n"
+            "  - `files`: `pipelines/`, `sql/`, `tests/`\n"
+            "  - `done`: Transformaciones idempotentes y tests verdes\n"
+            "  - `accept`: Validación de esquema y conteos\n"
+            "  - `verify`: `pytest -q`\n"
+        ),
+    },
+    "iac": {
+        "reqs": (
+            "- [ ] Infraestructura declarativa modular (Terraform/OpenTofu/K8s) con estado remoto bloqueado\n"
+            "- [ ] Reglas IAM least-privilege y compuerta humana (`plan`/diff) antes de aplicar cambios\n"
+        ),
+        "accept": "- [ ] `terraform validate` / `plan` limpio sin secretos hardcodeados ni alertas críticas\n",
+        "extra_tasks": (
+            "\n- [ ] **T2** `M` — Escribir módulos IaC y validar plan en dry-run\n"
+            "  - `role`: `role-devops` | `tier`: `T1 (Gemini 4 Neon)`\n"
+            "  - `files`: `infra/`\n"
+            "  - `done`: Módulos validados y escaneados\n"
+            "  - `accept`: Plan limpio sin exposiciones públicas inseguras\n"
+            "  - `verify`: `terraform validate`\n"
+        ),
+    },
+}
+
+
 def cmd_start(args: argparse.Namespace) -> int:
     project_root, _ = find_roots(args.workspace)
     slug = re.sub(r"[^a-z0-9-]+", "-", args.slug.lower()).strip("-") or "proyecto"
     brief = " ".join(args.brief or []).strip() or f"Proyecto {slug}"
+    tpl_key = str(getattr(args, "template", "default") or "default").lower()
+    tpl = START_TEMPLATES.get(tpl_key, START_TEMPLATES["default"])
     today = date.today().isoformat()
 
     proj_dir = project_root / "harness" / "specs" / "projects" / slug
@@ -274,19 +345,20 @@ def cmd_start(args: argparse.Namespace) -> int:
         "spec.md": (
             f"# Spec — {slug}\n\n"
             f"- **Fecha**: {today}\n"
+            f"- **Plantilla**: `{tpl_key}`\n"
             "- **Estado**: Draft (Fase 1 Framing)\n"
             "- **Criticidad**: `[NEEDS CLARIFICATION: low | medium | high | critical]`\n\n"
             "## Objetivo y Alcance\n"
             f"{brief}\n\n"
             "## Requerimientos Funcionales\n"
-            "- [ ] `[NEEDS CLARIFICATION]` Definir flujo principal y salidas esperadas\n\n"
+            f"{tpl['reqs']}\n"
             "## Criterios de Aceptación\n"
-            "- [ ] Verificable mediante comando reproducible y sin secretos expuestos\n"
+            f"{tpl['accept']}"
         ),
         "plan.md": (
             f"# Plan Técnico — {slug}\n\n"
             "## Arquitectura y Stack\n"
-            "- `[NEEDS CLARIFICATION]` Completar en Fase 3 con `/sdd-plan` tras validar `spec.md` (G2).\n\n"
+            f"- Plantilla base `{tpl_key}` (`[NEEDS CLARIFICATION]` detalles en Fase 3 con `/sdd-plan` tras G2).\n\n"
             "## Enrutamiento Gemini 4 (`harness/models/routing.yaml`)\n"
             "- Orquestación / Spec / Seguridad: `Gemini 4 Carbon` (`T2`)\n"
             "- Implementación S/M y Tests: `Gemini 4 Neon` (`T1`)\n"
@@ -301,6 +373,7 @@ def cmd_start(args: argparse.Namespace) -> int:
             "  - `done`: Requisitos sin ambigüedades críticas\n"
             "  - `accept`: Critic PASS en Fase 2\n"
             "  - `verify`: `python scripts/harness_cli.py status`\n"
+            f"{tpl['extra_tasks']}"
         ),
         "credentials.md": (
             f"# Credentials Inventory — {slug}\n\n"
@@ -449,7 +522,7 @@ def cmd_health(args: argparse.Namespace) -> int:
         return 0
 
     status_lbl = "ACTIVO" if payload["hooks_alive"] else "EN ESPERA"
-    print(f"# IT Engine Lab v4.5 — Salud Viva y Cambio de Modelos @ {payload['workspace']}")
+    print(f"# IT Engine Lab v4.6 — Salud Viva y Cambio de Modelos @ {payload['workspace']}")
     print(f"- Proyecto: {payload['project']} (Fase {payload['phase']}/7)")
     print(f"- Pulso Hooks: **{status_lbl}** (último evento: {payload['last_event_ts'] or 'N/A'}, hace {payload['stale_seconds']}s)")
     print(f"- Turno/Esfuerzo activo: `{payload['live']['active_agent']}` · **{payload['live']['model_name']}** · {payload['live']['effort_es']} ({payload['live']['tier']})")
@@ -591,7 +664,7 @@ def cmd_office(args: argparse.Namespace) -> int:
 
         server = ThreadingHTTPServer(("127.0.0.1", port), OfficeHandler)
         url = f"http://127.0.0.1:{port}/"
-        print(f"Serving Live 3D Virtual Office v4.5 @ {url} (polling /api/state every 1.5s) [Ctrl+C to stop]")
+        print(f"Serving Live 3D Virtual Office v4.6 @ {url} (polling /api/state every 1.5s) [Ctrl+C to stop]")
         if args.open:
             webbrowser.open(url)
         try:
@@ -617,7 +690,7 @@ def cmd_wizard(args: argparse.Namespace) -> int:
     project_root, harness_root = find_roots(args.workspace)
     menu = (
         "\n=====================================================\n"
-        "  IT Engine Lab v4.5 — Asistente Rápido en Español\n"
+        "  IT Engine Lab v4.6 — Asistente Rápido en Español\n"
         "=====================================================\n"
         "  [1] Iniciar proyecto nuevo (0 tokens -> harness/specs/projects/)\n"
         "  [2] Abrir Oficina Virtual 3D en vivo (--serve --open)\n"
@@ -672,7 +745,7 @@ def cmd_wizard(args: argparse.Namespace) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="IT Engine Lab Universal Multi-IDE & CLI Tool (v4.5.0)")
+    parser = argparse.ArgumentParser(description="IT Engine Lab Universal Multi-IDE & CLI Tool (v4.6.0)")
     sub = parser.add_subparsers(dest="subcmd", required=True)
 
     p_wizard = sub.add_parser("wizard", help="Interactive beginner-friendly Spanish menu")
@@ -713,6 +786,7 @@ def main(argv: list[str] | None = None) -> int:
     p_start = sub.add_parser("start", help="Zero-token SDD project bootstrap in harness/specs/projects/<slug>/")
     p_start.add_argument("slug", help="Project slug (e.g. billing-api)")
     p_start.add_argument("brief", nargs="*", help="Short project description")
+    p_start.add_argument("--template", default="default", choices=["default", "api", "web", "data", "iac"], help="Domain starter template")
     p_start.add_argument("--workspace", help="Workspace directory")
     p_start.add_argument("--force", action="store_true", help="Overwrite existing template files")
     p_start.add_argument("--resume", action="store_true", help="Keep existing G1..G7 gate statuses when resuming the same slug")

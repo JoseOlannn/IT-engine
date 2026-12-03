@@ -1,4 +1,4 @@
-# IT Engine Lab — Gemini CLI / Multi-IDE Instructions (v4.5.0)
+# IT Engine Lab — Gemini CLI / Multi-IDE Instructions (v4.6.0)
 
 Sigue la Constitución (`CONSTITUTION.md`) y el router principal (`AGENTS.md`).
 

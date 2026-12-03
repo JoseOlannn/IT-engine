@@ -22,10 +22,16 @@ function loop(now) {
   const dt = Math.min(0.05, (now - LAST_TICK) / 1000);
   LAST_TICK = now;
   const panSpeed = dt * 8.5;
-  if (KEYS["w"] || KEYS["arrowup"]) CAM.targetZ -= panSpeed;
-  if (KEYS["s"] || KEYS["arrowdown"]) CAM.targetZ += panSpeed;
-  if (KEYS["a"] || KEYS["arrowleft"]) CAM.targetX -= panSpeed;
-  if (KEYS["d"] || KEYS["arrowright"]) CAM.targetX += panSpeed;
+  let mx = 0, mz = 0;
+  if (KEYS["w"] || KEYS["arrowup"]) { mx -= panSpeed * 0.7; mz -= panSpeed * 0.7; }
+  if (KEYS["s"] || KEYS["arrowdown"]) { mx += panSpeed * 0.7; mz += panSpeed * 0.7; }
+  if (KEYS["a"] || KEYS["arrowleft"]) { mx -= panSpeed * 0.7; mz += panSpeed * 0.7; }
+  if (KEYS["d"] || KEYS["arrowright"]) { mx += panSpeed * 0.7; mz -= panSpeed * 0.7; }
+  if (mx || mz) {
+    const cosA = Math.cos(CAM.angle), sinA = Math.sin(CAM.angle);
+    CAM.targetX += mx * cosA + mz * sinA;
+    CAM.targetZ += -mx * sinA + mz * cosA;
+  }
   const camLerp = Math.min(1, dt * 7);
   CAM.x += (CAM.targetX - CAM.x) * camLerp;
   CAM.z += (CAM.targetZ - CAM.z) * camLerp;

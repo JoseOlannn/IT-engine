@@ -64,6 +64,8 @@ body.theme-night .bar-track { background: #2e3038; }
 .flow-card { padding: 9px 10px; border-radius: 8px; border: 1px solid #e4e4e7; background: #ffffff; cursor: pointer; }
 .flow-card.working { border-left: 3px solid #0f766e; background: #f0fdfa; }
 .flow-handoff { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 10px; border-radius: 7px; border: 1px solid #99f6e4; background: #f0fdfa; color: #115e59; font-size: 11px; margin-bottom: 8px; }
+.route-row { display: flex; align-items: center; gap: 6px; font-size: 11px; padding: 4px 0; border-top: 1px solid #f4f4f5; }
+body.theme-night .route-row { border-color: #2a2c32; }
 body.theme-night .flow-handoff { background: #132a28; border-color: #115e59; color: #2dd4bf; }
 body.theme-night .flow-sec, body.theme-night .flow-card { background: #202227; border-color: #2d3036; color: #e4e4e7; }
 body.theme-night .flow-gate, body.theme-night .effort-step { background: #1a1c20; border-color: #2d3036; color: #a1a1aa; }

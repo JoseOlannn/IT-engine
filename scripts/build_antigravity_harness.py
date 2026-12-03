@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds the native Antigravity + Multi-IDE/CLI harness v4.5.0 in the workspace root and plugin/it-engine-lab/
+"""Builds the native Antigravity + Multi-IDE/CLI harness v4.6.0 in the workspace root and plugin/it-engine-lab/
 from the cloned upstream repository at ./it-engine-lab/ and local source modules.
 """
 
@@ -76,7 +76,7 @@ AGENT_CONFIGS = {
 }
 
 
-AGENTS_MD_ROUTER = """# IT Engine Lab — Router (v4.5.0 · Gemini 4 & Multi-Runtime)
+AGENTS_MD_ROUTER = """# IT Engine Lab — Router (v4.6.0 · Gemini 4 & Multi-Runtime)
 
 You are the orchestrator of the **IT Engine Lab**: a system to plan, architect, build, test,
 deploy and document IT work (software, data, cloud, infrastructure, operations). You pick
@@ -396,7 +396,7 @@ Usa la herramienta nativa `run_workflow` apuntando a los scripts en `harness/wor
 """
 
 
-PLUGIN_README_MD = """# IT Engine Lab — Plugin Multi-Entorno para Antigravity, Gemini CLI, VS Code y Cursor (v4.5.0)
+PLUGIN_README_MD = """# IT Engine Lab — Plugin Multi-Entorno para Antigravity, Gemini CLI, VS Code y Cursor (v4.6.0)
 
 Port nativo multi-entorno del harness [IT Engine Lab](https://github.com/isaialejandro/it-engine-lab) usando Python 3 estándar.
 
@@ -1258,6 +1258,7 @@ def build_inventory_file() -> None:
         ".agents/scripts/harness_cli.py",
         ".agents/assets/office/index.html",
         ".agents/assets/office/js/renderer-details.js",
+        ".agents/assets/office/js/ui-finops.js",
         ".agents/assets/office/js/mcp-bridge.js",
         "harness/models/routing.yaml",
         "harness/restrictions/critical-actions.txt",
@@ -1300,7 +1301,7 @@ def build_plugin_bundle() -> None:
     plugin_json = {
         "name": "it-engine-lab",
         "displayName": "IT Engine Lab",
-        "version": "4.5.0",
+        "version": "4.6.0",
         "description": "Spec-first multi-runtime engineering harness (Gemini 4 Bajo->Muy Alto) with Architectural Studio Office (42 agents), 43 skills, 15 subagents, and 108 guardrails.",
         "logo": "assets/logo.svg",
         "suggestedPrompts": [
@@ -1358,7 +1359,7 @@ def build_plugin_bundle() -> None:
 def build_multi_ide_bridges(root: Path) -> None:
     """Generate native Gemini CLI, VS Code (MCP/Tasks/Copilot), Cursor, and universal CLI configs."""
     gemini_md = (
-        "# IT Engine Lab — Gemini CLI / Multi-IDE Instructions (v4.5.0)\n\n"
+        "# IT Engine Lab — Gemini CLI / Multi-IDE Instructions (v4.6.0)\n\n"
         "Sigue la Constitución (`CONSTITUTION.md`) y el router principal (`AGENTS.md`).\n\n"
         "## Niveles y Esfuerzos Gemini 4 (`harness/models/routing.yaml`)\n"
         "- `T0` -> **Gemini 4 Hydrogen** (`Bajo` · `gemini-2.5-flash-lite`): docs, releases, `/retro`.\n"
@@ -1489,7 +1490,7 @@ def build_multi_ide_bridges(root: Path) -> None:
     gh_dir = root / ".github"
     gh_dir.mkdir(parents=True, exist_ok=True)
     copilot_md = (
-        "# IT Engine Lab — VS Code Copilot & Multi-Agent Instructions (v4.5.0)\n\n"
+        "# IT Engine Lab — VS Code Copilot & Multi-Agent Instructions (v4.6.0)\n\n"
         "Aplica las reglas de `CONSTITUTION.md` y el flujo `spec.md -> plan.md -> tasks.md` (`AGENTS.md`).\n\n"
         "- **Evidencia obligatoria**: cita `path:line` o salida de comando; si no se verificó, marca `UNVERIFIED`.\n"
         "- **Secretos**: nunca leas `.env` ni imprimas credenciales; usa `.env.example`.\n"
@@ -1519,10 +1520,10 @@ def build_multi_ide_bridges(root: Path) -> None:
     cursor_rules.mkdir(parents=True, exist_ok=True)
     cursor_core = (
         "---\n"
-        "description: IT Engine Lab Core Governance & Gemini 4 Routing (v4.5.0)\n"
+        "description: IT Engine Lab Core Governance & Gemini 4 Routing (v4.6.0)\n"
         "alwaysApply: true\n"
         "---\n\n"
-        "# IT Engine Lab — Reglas Constitucionales (v4.5.0)\n\n"
+        "# IT Engine Lab — Reglas Constitucionales (v4.6.0)\n\n"
         "- Sigue `CONSTITUTION.md` (11 artículos) y `AGENTS.md`: `spec.md -> plan.md -> tasks.md` antes de implementar.\n"
         "- Evidencia obligatoria (`path:line` o comando + salida) o marca `UNVERIFIED`.\n"
         "- Nunca imprimas ni commits secretos; usa `python scripts/harness_cli.py install-git-hooks`.\n"
@@ -1614,7 +1615,7 @@ def main() -> int:
     build_templates(WORKSPACE_ROOT / "templates")
     build_plugin_bundle()
 
-    print("Done (IT Engine Lab Multi-Runtime v4.5.0).")
+    print("Done (IT Engine Lab Multi-Runtime v4.6.0).")
     return 0
 
 

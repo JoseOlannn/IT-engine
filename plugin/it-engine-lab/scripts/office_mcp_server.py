@@ -24,7 +24,7 @@ from render_office_snapshot import find_roots, render_office_html  # noqa: E402
 
 
 APP_URI = "ui://it-engine-lab/office.html"
-SERVER_INFO = {"name": "it-engine-lab-office", "version": "4.5.0"}
+SERVER_INFO = {"name": "it-engine-lab-office", "version": "4.6.0"}
 FRAMING_MODE: str | None = None  # "line" or "cl"
 
 
@@ -126,7 +126,7 @@ def handle_tool_call(name: str, args: dict[str, Any]) -> dict[str, Any]:
         proj = state["project"]
         m = state["metrics"]
         summary = (
-            f"IT Engine Office v4.5 ({state['mode']} mode) | Workspace: {state['workspace']} | "
+            f"IT Engine Office v4.6 ({state['mode']} mode) | Workspace: {state['workspace']} | "
             f"Project: {proj.get('display_name', proj['name'])} (phase {proj['phase']}/7, status={proj['phase_status']}) | "
             f"Skills: {m['skills_count']}, Subagents: {m['subagents_count']}, Guardrails: {m['policy_total']}"
         )

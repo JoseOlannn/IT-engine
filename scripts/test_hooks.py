@@ -799,6 +799,7 @@ def main() -> int:
         "js/renderer-details.js",
         "js/ui-panels.js",
         "js/ui-flow.js",
+        "js/ui-finops.js",
         "js/main.js",
     ]
     office_dir = ROOT / "assets" / "office"
@@ -810,8 +811,8 @@ def main() -> int:
         if len(p.read_text(encoding="utf-8").splitlines()) >= 220
     }
     check(
-        "Modular Virtual Office splits into 17 files under assets/office/ (< 220 lines each)",
-        len(modular_rel_files) == 17 and not missing_mod and len(all_office_files) == 17 and not over_220,
+        "Modular Virtual Office splits into 18 files under assets/office/ (< 220 lines each)",
+        len(modular_rel_files) == 18 and not missing_mod and len(all_office_files) == 18 and not over_220,
         f"missing={missing_mod} total_files={len(all_office_files)} over_220={over_220}",
     )
 
@@ -826,7 +827,7 @@ def main() -> int:
                     emoji_hits.append(f"{rel}:{ln_no}:U+{ord(ch):04X}")
                     break
     check(
-        "Zero emoji codepoints (>= 0x1F300) in any of the 17 assets/office/ files",
+        "Zero emoji codepoints (>= 0x1F300) in any of the 18 assets/office/ files",
         not emoji_hits,
         f"emoji_hits={emoji_hits[:10]}",
     )
@@ -1477,7 +1478,7 @@ def main() -> int:
     )
     check(
         "harness_cli wizard --show-menu outputs Spanish interactive guide",
-        p_wiz.returncode == 0 and "IT Engine Lab v4.5" in p_wiz.stdout and "[5]" in p_wiz.stdout,
+        p_wiz.returncode == 0 and "IT Engine Lab v4.6" in p_wiz.stdout and "[5]" in p_wiz.stdout,
         p_wiz.stderr.strip(),
     )
 
@@ -1793,8 +1794,8 @@ def main() -> int:
                     emoji_strict_hits.append(f"{fp.relative_to(office_dir).as_posix()}:{ln_no}:U+{oc:04X}")
                     break
     check(
-        "v4.5.0 360 3D rotation (pushPrism vx/vz faces, main.js targetAngle, stage.html Rot -45/+45/0 deg, 17 files <220 lines, 0 emojis)",
-        prism_rot_ok and ui_rot_ok and len(all_office_files) == 17 and not over_220 and not emoji_strict_hits,
+        "v4.5.0 360 3D rotation (pushPrism vx/vz faces, main.js targetAngle, stage.html Rot -45/+45/0 deg, 18 files <220 lines, 0 emojis)",
+        prism_rot_ok and ui_rot_ok and len(all_office_files) == 18 and not over_220 and not emoji_strict_hits,
         f"prism_rot_ok={prism_rot_ok} ui_rot_ok={ui_rot_ok} files={len(all_office_files)} over_220={over_220} emojis={emoji_strict_hits[:5]}",
     )
 
@@ -1893,6 +1894,163 @@ def main() -> int:
         bh_preserved,
         bh_detail,
     )
+
+    # --- 13. v4.6.0 Checks (--ide-into portability, Studio v4.6 UI & 3D walls, --template scaffolding, audit rotation & dedup) ---
+    with tempfile.TemporaryDirectory() as tmp_ide:
+        ide_dir = Path(tmp_ide)
+        p_ide = subprocess.run(
+            [sys.executable, str(INSTALLER), "--ide-into", str(ide_dir)],
+            capture_output=True,
+            text=True,
+            timeout=20,
+        )
+        ide_req_files = [
+            ide_dir / ".agents" / "scripts" / "harness_cli.py",
+            ide_dir / ".agents" / "scripts" / "agy_hooks.py",
+            ide_dir / ".agents" / "scripts" / "routing_engine.py",
+            ide_dir / ".agents" / "scripts" / "office_data.py",
+            ide_dir / ".agents" / "scripts" / "render_office_snapshot.py",
+            ide_dir / ".agents" / "scripts" / "office_mcp_server.py",
+            ide_dir / ".agents" / "assets" / "office" / "js" / "ui-finops.js",
+            ide_dir / "harness" / "restrictions" / "critical-actions.txt",
+            ide_dir / "harness" / "models" / "routing.yaml",
+            ide_dir / ".agents" / "skills" / "harness-doctor" / "scripts" / "validate.py",
+        ]
+        ide_missing = [str(f.relative_to(ide_dir)) for f in ide_req_files if not f.is_file()]
+        ide_health_ok = False
+        ide_guard_ok = False
+        ide_health_err = ""
+        if p_ide.returncode == 0 and not ide_missing:
+            p_ide_health = subprocess.run(
+                [sys.executable, str(ide_dir / ".agents" / "scripts" / "harness_cli.py"), "health", "--json"],
+                cwd=str(ide_dir),
+                capture_output=True,
+                text=True,
+                timeout=15,
+            )
+            if p_ide_health.returncode == 0:
+                try:
+                    ide_health_json = json.loads(p_ide_health.stdout)
+                    ide_health_ok = (
+                        isinstance(ide_health_json, dict)
+                        and isinstance(ide_health_json.get("hooks_alive"), bool)
+                        and isinstance(ide_health_json.get("route_counts"), dict)
+                    )
+                except Exception as exc:
+                    ide_health_err = f"json_err={exc}"
+            else:
+                ide_health_err = f"health_rc={p_ide_health.returncode} err={p_ide_health.stderr.strip()}"
+            p_ide_guard = subprocess.run(
+                [sys.executable, str(ide_dir / ".agents" / "scripts" / "harness_cli.py"), "guard", "rm -rf /"],
+                cwd=str(ide_dir),
+                capture_output=True,
+                text=True,
+                timeout=15,
+            )
+            ide_guard_ok = p_ide_guard.returncode == 2 and "DENY" in p_ide_guard.stdout
+        check(
+            "v4.6.0 --ide-into installs standalone .agents/scripts + guardrails + validate.py and health/guard work",
+            p_ide.returncode == 0 and not ide_missing and ide_health_ok and ide_guard_ok,
+            f"ide_rc={p_ide.returncode} missing={ide_missing} guard={ide_guard_ok} {ide_health_err} err={p_ide.stderr.strip()}",
+        )
+
+    topbar_html = (office_dir / "components" / "topbar.html").read_text(encoding="utf-8") if (office_dir / "components" / "topbar.html").is_file() else ""
+    ui_finops_js = (office_dir / "js" / "ui-finops.js").read_text(encoding="utf-8") if (office_dir / "js" / "ui-finops.js").is_file() else ""
+    loop_m = re.search(r"function\s+loop\b.*?^}", main_js_txt, flags=re.S | re.M)
+    loop_body = loop_m.group(0) if loop_m else ""
+    pan_rot_ok = "if (mx || mz)" in loop_body and "Math.cos(CAM.angle)" in loop_body and "Math.sin(CAM.angle)" in loop_body
+    north_wall_ok = all(
+        seg in rw_txt
+        for seg in (
+            "pushPrism(drawList, 0.4, 0, 0.3, 8.5,",
+            "pushPrism(drawList, 8.9, 0, 0.3, 6.3,",
+            "pushPrism(drawList, 15.2, 0, 0.3, 6.4,",
+        )
+    )
+    studio_v46_ok = (
+        "<svg" in topbar_html
+        and "tb-logo-svg" in topbar_html
+        and "zoomCam(-4)" in stage_html
+        and "zoomCam(4)" in stage_html
+        and pan_rot_ok
+        and north_wall_ok
+        and "function renderFinopsTab(" in ui_finops_js
+    )
+    check(
+        "v4.6.0 Studio UI & 3D wall polish (topbar inline SVG, zoomCam(-4/4), rotated WASD pan, 3-segment north wall, ui-finops.js)",
+        studio_v46_ok,
+        f"svg={'<svg' in topbar_html and 'tb-logo-svg' in topbar_html} zoom={'zoomCam(-4)' in stage_html and 'zoomCam(4)' in stage_html} "
+        f"pan_rot={pan_rot_ok} north_wall={north_wall_ok} finops={'function renderFinopsTab(' in ui_finops_js}",
+    )
+
+    with tempfile.TemporaryDirectory() as tmp_tpl:
+        tpl_ws = Path(tmp_tpl)
+        p_tpl = subprocess.run(
+            [sys.executable, str(harness_cli), "start", "api-demo", "--template", "api", "--workspace", str(tpl_ws)],
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+        api_spec_f = tpl_ws / "harness" / "specs" / "projects" / "api-demo" / "spec.md"
+        api_tasks_f = tpl_ws / "harness" / "specs" / "projects" / "api-demo" / "tasks.md"
+        api_spec_txt = api_spec_f.read_text(encoding="utf-8") if api_spec_f.is_file() else ""
+        api_tasks_txt = api_tasks_f.read_text(encoding="utf-8") if api_tasks_f.is_file() else ""
+        check(
+            "v4.6.0 harness_cli start api-demo --template api scaffolds API requirements in spec.md and T2 task in tasks.md",
+            p_tpl.returncode == 0
+            and "REST/OpenAPI" in api_spec_txt
+            and "BOLA/IDOR" in api_spec_txt
+            and "**T2**" in api_tasks_txt
+            and "role-backend-api" in api_tasks_txt,
+            f"rc={p_tpl.returncode} err={p_tpl.stderr.strip()}",
+        )
+
+    from datetime import datetime, timedelta, timezone  # noqa: E402
+
+    with tempfile.TemporaryDirectory() as tmp_aud:
+        aud_ws = Path(tmp_aud)
+        (aud_ws / "harness" / "state").mkdir(parents=True, exist_ok=True)
+        prev_aud_env = os.environ.get("IT_ENGINE_LAB_AUDIT")
+        os.environ["IT_ENGINE_LAB_AUDIT"] = "1"
+        try:
+            aud_ctx = agy_hooks.Context("pre-invocation", {"cwd": str(aud_ws)})
+            pad = "x" * 240
+            seed_lines = [
+                json.dumps({"ts": "2026-01-01T00:00:00Z", "event": "seed", "idx": idx, "pad": pad})
+                for idx in range(560)
+            ]
+            aud_ctx.audit_file.write_text("\n".join(seed_lines) + "\n", encoding="utf-8")
+            seed_bytes = aud_ctx.audit_file.stat().st_size
+            aud_ctx.write_audit({"ts": agy_hooks.utc_now(), "event": "tool", "summary": "rotation-check"})
+            rot_lines = aud_ctx.audit_file.read_text(encoding="utf-8").splitlines()
+            rot_ok = (
+                seed_bytes > 131072
+                and len(rot_lines) <= 501
+                and "rotation-check" in (rot_lines[-1] if rot_lines else "")
+            )
+
+            now_utc = datetime.now(timezone.utc)
+            fresh_ts = now_utc.strftime("%Y-%m-%dT%H:%M:%SZ")
+            aud_ctx.write_audit({"ts": fresh_ts, "event": "route", "tier": "T2", "summary": "audita seguridad"})
+            dedup_same = aud_ctx.is_duplicate_recent_route("T2", "audita seguridad", window_secs=30)
+            dedup_diff_tier = aud_ctx.is_duplicate_recent_route("T1", "audita seguridad", window_secs=30)
+            dedup_diff_sum = aud_ctx.is_duplicate_recent_route("T2", "otra tarea", window_secs=30)
+
+            old_ts = (now_utc - timedelta(seconds=45)).strftime("%Y-%m-%dT%H:%M:%SZ")
+            aud_ctx.write_audit({"ts": old_ts, "event": "route", "tier": "T2", "summary": "audita seguridad"})
+            dedup_expired = aud_ctx.is_duplicate_recent_route("T2", "audita seguridad", window_secs=30)
+        finally:
+            if prev_aud_env is None:
+                os.environ.pop("IT_ENGINE_LAB_AUDIT", None)
+            else:
+                os.environ["IT_ENGINE_LAB_AUDIT"] = prev_aud_env
+
+        check(
+            "v4.6.0 audit.jsonl rotates >128KB & >550 lines to <=501 lines and 30s route dedup works",
+            rot_ok and dedup_same is True and dedup_diff_tier is False and dedup_diff_sum is False and dedup_expired is False,
+            f"seed_bytes={seed_bytes} rot_lines={len(rot_lines)} same={dedup_same} diff_tier={dedup_diff_tier} "
+            f"diff_sum={dedup_diff_sum} expired={dedup_expired}",
+        )
 
     print(f"== hook, policy & MCP tests: {passed} passed, {failed} failed ==")
     return 1 if failed > 0 else 0

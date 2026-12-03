@@ -87,6 +87,7 @@ def bundle_office_template(harness_root: Path) -> str:
         "js/renderer-details.js",
         "js/renderer-world.js",
         "js/renderer-agents.js",
+        "js/ui-finops.js",
         "js/ui-panels.js",
         "js/ui-flow.js",
         "js/main.js",

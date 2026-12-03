@@ -1,12 +1,12 @@
 <div align="center">
 
 <a href="https://github.com/JoseOlannn/IT-engine">
-  <img src="assets/banner.svg" alt="IT Engine Lab v4.5.0 — Architectural Studio" width="100%" />
+  <img src="assets/banner.svg" alt="IT Engine Lab v4.6.0 — Architectural Studio" width="100%" />
 </a>
 
 <br /><br />
 
-[![Release](https://img.shields.io/badge/version-v4.5.0-0f766e?style=for-the-badge)](https://github.com/JoseOlannn/IT-engine)
+[![Release](https://img.shields.io/badge/version-v4.6.0-0f766e?style=for-the-badge)](https://github.com/JoseOlannn/IT-engine)
 [![CI](https://img.shields.io/github/actions/workflow/status/JoseOlannn/IT-engine/ci.yml?branch=main&style=for-the-badge&label=CI)](https://github.com/JoseOlannn/IT-engine/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-18181b?style=for-the-badge)](LICENSE)
 [![Python 3.11+ Stdlib](https://img.shields.io/badge/python-3.11%2B%20stdlib-334155?style=for-the-badge)](#requisitos-e-instalación)
@@ -19,11 +19,13 @@
 
 <p>
   <a href="#inicio-rápido-en-3-pasos">Inicio Rápido</a> ·
+  <a href="#compatibilidad-multi-ide">Multi-IDE</a> ·
   <a href="#requisitos-e-instalación">Instalación</a> ·
   <a href="#protocolo-de-7-fases-protocol">Protocolo 7 Fases</a> ·
-  <a href="#enrutamiento-adaptativo-gemini-4">Esfuerzo Gemini 4</a> ·
+  <a href="#enrutamiento-adaptativo-gemini-4">Esfuerzo y Modelos</a> ·
   <a href="#oficina-virtual-architectural-studio">Oficina Virtual</a> ·
-  <a href="#seguridad-constitución-y-ci">Seguridad y CI</a> ·
+  <a href="#cómo-comprobar-que-funciona-y-cambia-de-modelos">Diagnóstico Vivo</a> ·
+  <a href="#resolución-de-problemas-faq">FAQ</a> ·
   <a href="#licencia">Licencia</a>
 </p>
 
@@ -31,15 +33,34 @@
 
 ---
 
+## Tabla de Contenidos
+
+1. [Qué es IT Engine Lab](#qué-es-it-engine-lab)
+2. [Inicio Rápido en 3 pasos](#inicio-rápido-en-3-pasos)
+3. [Compatibilidad Multi-IDE](#compatibilidad-multi-ide)
+4. [Requisitos e Instalación](#requisitos-e-instalación)
+5. [Protocolo de 7 Fases (`/protocol`)](#protocolo-de-7-fases-protocol)
+6. [Enrutamiento Adaptativo Gemini 4](#enrutamiento-adaptativo-gemini-4)
+7. [Equipos y 42 Especialistas](#equipos-y-42-especialistas)
+8. [Oficina Virtual Architectural Studio](#oficina-virtual-architectural-studio)
+9. [Cómo Comprobar que Funciona y Cambia de Modelos](#cómo-comprobar-que-funciona-y-cambia-de-modelos)
+10. [Seguridad, Constitución y CI](#seguridad-constitución-y-ci)
+11. [Referencia CLI y Plantillas `start --template`](#referencia-cli-scriptsharness_clipy)
+12. [Cómo Extender el Harness y Changelog](#cómo-extender-el-harness)
+13. [Estructura del Repositorio y Documentación](#estructura-del-repositorio)
+14. [Resolución de Problemas (FAQ)](#resolución-de-problemas-faq)
+15. [Licencia](#licencia)
+
+---
+
 ## Qué es IT Engine Lab
 
-**IT Engine Lab** es un **harness multi-entorno** (cero dependencias externas de Python: **100% biblioteca estándar**) diseñado para orquestar desarrollo de software, datos, cloud, infraestructura, seguridad y documentación desde un único flujo determinista:
+**IT Engine Lab** es un **harness multi-entorno** (cero dependencias externas de Python: **100% biblioteca estándar**) diseñado para planificar, diseñar, implementar, probar, asegurar y documentar proyectos de ingeniería de forma determinista y trazable:
 
-- **42 especialistas activos** organizados en **6 departamentos** (Orquestador + **15 subagentes** reales + **26 roles** en **43 skills**).
-- **Motor único de esfuerzo y ruteo (`scripts/routing_engine.py`)** que escala el nivel de conocimiento **Gemini 4** de **Bajo (`T0`)** a **Muy Alto (`T3 · /boost`)** según la complejidad real de cada tarea.
-- **Oficina Virtual Architectural Studio en Vivo** (`17` módulos HTML/CSS/JS limpios, `< 220` líneas c/u, cero emojis) conectada por **MCP App (SEP-1865)** o servidor HTTP local (`--serve`).
-- **108 reglas de guardrail + 11 Artículos Constitucionales + Pre-Commit Secret Guard + GitHub Actions CI**.
-- **Compatible con múltiples IDEs y CLIs**: Google Antigravity IDE/App, Gemini CLI, VS Code, Cursor y cualquier terminal.
+- **42 especialistas activos** en **6 departamentos** (Orquestador + **15 subagentes** reales + **26 roles** distribuidos en **43 skills** y **11 reglas glob**).
+- **Motor único de esfuerzo y ruteo ([`scripts/routing_engine.py`](scripts/routing_engine.py))** que clasifica tareas desde **Bajo (`T0`)** hasta **Muy Alto (`T3 · /boost`)**, registrando transiciones `event: "route"` y persistiendo el esfuerzo durante todo el turno hasta `stop-gate`.
+- **Oficina Virtual Architectural Studio en Vivo** (**18 módulos** HTML/CSS/JS limpios, `< 220` líneas c/u, cero emojis, emblema SVG propio integrado, rotación 360° real con zoom `+`/`-` y teclado rotado) conectada mediante **MCP App (SEP-1865)** o servidor HTTP local (`--serve`).
+- **Gobernanza y Defensa en Profundidad**: **11 Artículos Constitucionales**, **108 guardrails** (`deny` / `force_ask`), filtro automático de logs de pruebas, rotación automática de `audit.jsonl` (límite de 500 eventos recientes), bloqueo `pre-commit` de secretos y pipeline de CI en GitHub Actions.
 
 <div align="center">
   <img src="assets/logo.svg" alt="IT Engine Lab Emblem" width="84" />
@@ -49,13 +70,14 @@
 
 ## Inicio Rápido en 3 pasos
 
-1. **Abre tu carpeta en Antigravity** *(o instala el plugin global con `install_antigravity.py --install-plugin`)*.
-2. **Pide lo que necesitas en lenguaje natural**:
-   - **Proyecto nuevo completo (7 fases):** `/protocol start mi-app "API de pagos con FastAPI y tests"`
-   - **Guía interactiva en 30s:** `/quickstart`
-   - **Especialista directo:** `/role-ux-ui mejora esta vista`, `/role-backend-api diseña el endpoint`, `/role-developer corrige este bug`
-   - **Subagentes puntuales:** `architect`, `debugger`, `refactorer`, `critic`, `security-reviewer`, `evaluator`.
-3. **Observa la ejecución en tiempo real:** escribe `/virtual-office` para abrir el panel MCP **`IT Engine Office`** (pulsa **`EN VIVO`** para sincronizar al instante) o ejecuta:
+1. **Abre tu carpeta en Antigravity** *(o instala el plugin global con `python scripts/install_antigravity.py --install-plugin`)*.
+2. **Elige cómo trabajar según tu necesidad:**
+   - **Proyecto completo guiado (7 fases):** `/protocol start mi-app "API de facturación con PostgreSQL"`
+   - **Con plantilla de arranque (0 tokens):** `python scripts/harness_cli.py start billing-api --template api "Servicio REST de pagos"` *(soporta `default`, `api`, `web`, `data`, `iac`)*
+   - **Asistente paso a paso en 30s:** `/quickstart`
+   - **Especialista directo:** `/role-ux-ui mejora esta vista`, `/role-backend-api diseña endpoints`, `/role-developer corrige este bug`
+   - **Subagentes especializados:** `architect`, `debugger`, `refactorer`, `critic`, `security-reviewer`, `evaluator`.
+3. **Supervisa todo en vivo:** escribe `/virtual-office` para abrir el panel **`IT Engine Office`** en Antigravity o ejecuta:
 
 ```powershell
 python scripts/harness_cli.py office --serve --open
@@ -63,15 +85,27 @@ python scripts/harness_cli.py office --serve --open
 
 ---
 
+## Compatibilidad Multi-IDE
+
+| Entorno | Integración Incluida | Archivo / Puente Principal | Comando de Sincronización |
+|---|---|---|---|
+| **Google Antigravity IDE / App** | Hooks nativos, 15 subagentes, 43 skills, 11 reglas glob y MCP App | `.agents/` · `AGENTS.md` · `plugin/it-engine-lab/` | `python scripts/install_antigravity.py --install-plugin` |
+| **VS Code (Copilot & MCP)** | Servidor MCP `it-engine-office`, 8 tareas integradas e instrucciones glob | `.vscode/mcp.json` · `.vscode/tasks.json` · `.github/` | `python scripts/install_antigravity.py --ide-into "<repo>"` |
+| **Cursor** | Regla core permanente + 11 reglas `.mdc` por extensión + MCP | `.cursor/mcp.json` · `.cursor/rules/*.mdc` | `python scripts/install_antigravity.py --ide-into "<repo>"` |
+| **Gemini CLI** | Instrucciones en español y hooks `BeforeTool`/`AfterTool` | `GEMINI.md` · `.gemini/settings.json` | `python scripts/install_antigravity.py --ide-into "<repo>"` |
+| **Terminal (Windows / Linux / macOS)** | CLI puro Python 3 stdlib sin dependencias externas | `scripts/harness_cli.py` | `python scripts/harness_cli.py wizard` |
+
+---
+
 ## Requisitos e Instalación
 
 | Requisito | Versión / Detalle | Obligatorio |
 |---|---|---|
-| **Python** | `3.11+` (100% stdlib, sin `pip install` ni venv requerido) | Sí |
-| **Git** | Para pre-commit secret guard, historial y `install-git-hooks` | Recomendado |
+| **Python** | `3.11+` (100% stdlib, sin `pip install` ni entorno virtual requerido) | Sí |
+| **Git** | Para historial, rama `main` y hook `pre-commit` anti-secretos | Recomendado |
 | **Node.js** | Para validación sintáctica `node --check` del JS embebido | Opcional (tests/CI) |
 
-### Clonar e instalar el plugin y hooks
+### Instalación completa desde GitHub
 
 ```powershell
 # 1. Clonar el repositorio
@@ -84,21 +118,27 @@ python scripts/install_antigravity.py --install-plugin
 # 3. Activar bloqueo automático de secretos antes de cada commit
 python scripts/harness_cli.py install-git-hooks
 
-# 4. Verificar salud completa, tests y evaluaciones offline
+# 4. Verificar salud completa, tests, evaluaciones y estado en vivo
 python scripts/install_antigravity.py --check
 python scripts/install_antigravity.py --test
 python scripts/run_evals_offline.py
+python scripts/harness_cli.py health
 ```
 
-### Llevar el harness a cualquier otro repositorio
+### Instalar en otro repositorio existente
 
 ```powershell
-# Solo las 11 reglas glob + CONSTITUTION.md
+# Opción A: solo las 11 reglas glob + CONSTITUTION.md
 python scripts/install_antigravity.py --rules-into "C:\ruta\a\tu\proyecto"
 
-# Puentes completos (Antigravity + VS Code + Cursor + Gemini CLI)
+# Opción B: puentes completos Multi-IDE + CLI + Oficina Virtual autocontenida
 python scripts/install_antigravity.py --ide-into "C:\ruta\a\tu\proyecto"
+
+# Opción C: copiar todo el harness SDD autónomo en otro proyecto
+python scripts/install_antigravity.py --into "C:\ruta\a\tu\proyecto"
 ```
+
+> `--ide-into` copia automáticamente `harness_cli.py`, `routing_engine.py`, `office_data.py`, `render_office_snapshot.py`, `office_mcp_server.py`, `agy_hooks.py`, `assets/office/`, `harness/restrictions/critical-actions.txt`, `harness/models/routing.yaml` y `.agents/skills/harness-doctor/scripts/validate.py` al repo destino para que funcione en modo autocontenido (usa `python .agents/scripts/harness_cli.py ...` desde ese repo).
 
 ---
 
@@ -108,22 +148,22 @@ Todo proyecto estructurado avanza secuencialmente por compuertas auditables en `
 
 ```mermaid
 flowchart LR
-  G1["F1 Framing<br/>spec.md"] --> G2["F2 Validación<br/>critic · G2"]
+  G1["F1 Framing<br/>spec.md · G1"] --> G2["F2 Validación<br/>critic · G2"]
   G2 --> G3["F3 Estructura<br/>plan.md + tasks.md · G3"]
-  G3 --> G4["F4 Credenciales<br/>solo lectura · G4"]
+  G3 --> G4["F4 Credenciales<br/>read-only · G4"]
   G4 --> G5["F5 Desarrollo<br/>1 tarea = 1 commit · G5"]
   G5 --> G6["F6 Test y Eval<br/>comité paralelo · G6"]
   G6 --> G7["F7 Cierre<br/>runbook + /retro · G7"]
 ```
 
-- **Reinicio limpio automático (`G1..G7`):** ejecuta `/protocol start <slug> "<brief>"` o `python scripts/harness_cli.py reset` para devolver las compuertas a `pending` y limpiar los pasos en vivo antes de empezar una nueva iniciativa.
-- **Tareas rápidas:** correcciones triviales de una línea omiten el protocolo completo manteniendo intactas las reglas de seguridad, secretos y verificación (`Art. III–V`).
+- **Reinicio limpio automático (`G1..G7`):** usa `/protocol start <slug> "<brief>"` o `python scripts/harness_cli.py reset` para devolver todas las compuertas a `pending` y limpiar los pasos en vivo antes de una nueva iniciativa (conserva `--resume` para retomar un proyecto existente sin perder compuertas).
+- **Tareas rápidas:** correcciones puntuales de bajo riesgo omiten el protocolo de 7 fases manteniendo las reglas de seguridad, secretos y verificación (`Art. III–V`).
 
 ---
 
 ## Enrutamiento Adaptativo Gemini 4
 
-El módulo unificado [`scripts/routing_engine.py`](scripts/routing_engine.py) evalúa el riesgo, fase y complejidad de cada solicitud con precedencia estricta (`T3 > T2 > Fases 1-3 > T0 > T1_fast > T1`) y **persiste el nivel del turno** a través de ediciones y comandos hasta `stop-gate`:
+El módulo unificado [`scripts/routing_engine.py`](scripts/routing_engine.py) evalúa el riesgo, fase y complejidad de cada solicitud con precedencia estricta (`T3 > T2 > Fases 1-3 > T0 > T1_fast > T1`) y **persiste el esfuerzo del turno** entre llamadas con `inherit` hasta `stop-gate`:
 
 | Tier | Modelo Google / UI | Esfuerzo | Slot API (`invoke_subagent`) | Gemini CLI / Claude / Codex | Cuándo se activa |
 |---|---|---|---|---|---|
@@ -132,6 +172,8 @@ El módulo unificado [`scripts/routing_engine.py`](scripts/routing_engine.py) ev
 | `T1` | **Gemini 4 Neon** | **Medio** (`medium`) | `flash` | `gemini-2.5-flash` · `sonnet` · `gpt-5-codex` | Implementación S/M, bugs estándar, UI/UX, tests, mobile |
 | `T2` | **Gemini 4 Carbon** | **Alto** (`high`) | `pro` | `gemini-2.5-pro` · `opus` · `gpt-5` | Orquestador, Fases 1–3, `architect`, seguridad, `debugger`, `critic`, `evaluator` |
 | `T3` | **Gemini 4 Carbon + `/boost`** | **Muy Alto** (`very_high`) | `pro` | `gemini-2.5-pro` · `fable` · `gpt-5` | `prod`, `iam`, `delete`, incidentes `SEV1`, rollback o escalado tras 2 fallos |
+
+> **Transparencia operativa:** En el chat principal, Antigravity usa el modelo elegido en el selector inferior del IDE mientras `PreInvocation` clasifica cada turno (`event: "route"`) y guía el nivel de razonamiento; el **cambio físico de modelo** ocurre al despachar subagentes con `invoke_subagent(..., Model="flash_lite" | "flash" | "pro")`.
 
 ---
 
@@ -146,81 +188,130 @@ El módulo unificado [`scripts/routing_engine.py`](scripts/routing_engine.py) ev
 | **5. Búnker DevSecOps, Cloud y SRE** | `security-reviewer`, `credential-checker` | `role-devsecops`, `role-api-security`, `role-devops`, `role-sre`, `role-observability`, `role-incident-commander`, `role-sysops`, `role-sysadmin` |
 | **6. Archivo de Runbooks y Retro** | `doc-writer`, `release-manager`, `retro` | — |
 
-Consulta el detalle de herramientas, modelos y prompts en [`docs/CATALOGO-AGENTES.md`](docs/CATALOGO-AGENTES.md).
+Detalle completo de herramientas, prompts y matrices en [`docs/CATALOGO-AGENTES.md`](docs/CATALOGO-AGENTES.md).
 
 ---
 
 ## Oficina Virtual Architectural Studio
 
-Diseñada sin ruido visual (**paleta Stone/Zinc + acento Forest Teal**, cero emojis) y modularizada en **17 archivos** bajo `assets/office/` (todos `< 220` líneas):
+Interfaz limpia sin saturación visual (**paleta Stone/Zinc + Forest Teal**, cero emojis) dividida en **18 módulos** bajo `assets/office/` (cada archivo estrictamente `< 220` líneas):
 
-- **Sincronización real multi-ruta (`plugin_data` + `plugin-data`)**: hooks y servidor MCP leen/escriben ambos punteros `active-workspace.json` de Antigravity, mientras `mcp-bridge.js` consulta `office_get_state` cada `1.5s` sin bloquearse en un workspace previo.
-- **Estudio Isométrico 3D con Rotación 360° Real (`renderer-world.js`, `renderer-details.js`, `renderer-agents.js`)**: `pushPrism` con *back-face culling* en los 4 cuadrantes y botones **`Rot -45` / `Rot +45` / `0 deg`** (o teclas `Q`/`E`), plano limpio con **Patio Jardín totalmente despejado** (Archivo movido al pasillo exterior y Café separado de racks), ventanas con haces de luz, sillas ergonómicas, barra de progreso y rayos de handoff (`caller -> callee`).
-- **Salud Viva y Cambios de Modelo (`STATE.health` y `harness_cli.py health`)**: muestra en el panel Resumen y en terminal el último pulso de hooks, sincronización de punteros, conteo de rutas (`T0..T3` sobre ventana móvil de 80 eventos en `audit.jsonl`) y despachos reales por subagente.
-- **Modo Enfoque + Auto-Sala + Vista Flujo 2D**: resalta al equipo activo ocultando etiquetas ociosas (`Todos (42)` opcional), enfoca la sala activa automáticamente (se libera al arrastrar el mapa) y alterna con **Flujo 2D** (`G1..G7`, matriz de esfuerzo, handoff y botón `Copiar reset CLI`).
+- **Identidad propia**: emblema SVG de IT Engine Lab integrado en la barra superior ([`topbar.html`](assets/office/components/topbar.html)) y en el encabezado de Flujo 2D ([`ui-flow.js`](assets/office/js/ui-flow.js)).
+- **Estudio Isométrico 3D con Rotación 360° Real**: `pushPrism()` realiza *back-face culling* en los 4 cuadrantes, muro norte segmentado sin cortes de ventanas, botones **`Rot -45` / `Rot +45` / `0 deg`**, zoom **`-` / `+`**, teclas `Q`/`E` y paneo `WASD`/flechas rotado al ángulo actual de cámara.
+- **Plano Arquitectónico Limpio**: **Patio Jardín** totalmente despejado de mesas (`x=9.0..12.4, z=5.0..8.6`), Archivo en el pasillo exterior, Café separado de los racks, ventanas con haces de luz, sillas ergonómicas, barra de progreso y handoffs animados (`caller -> callee`).
+- **Pestaña FinOps + Salud Viva (`ui-finops.js` y `STATE.health`)**: muestra despachos reales multi-modelo (`Hydrogen`, `Argon`, `Neon`, `Carbon`, `Orquestador`), los últimos cambios de esfuerzo (`T0..T3`), latido de hooks y ahorro de tokens.
+- **Sincronización Live MCP (`plugin_data` + `plugin-data`)**: `mcp-bridge.js` consulta `office_get_state` cada `1.5s` siguiendo dinámicamente el workspace más reciente sin bloqueos.
 
-Guía completa de la interfaz en [`docs/OFICINA-VIRTUAL.md`](docs/OFICINA-VIRTUAL.md).
+Manual completo de controles en [`docs/OFICINA-VIRTUAL.md`](docs/OFICINA-VIRTUAL.md).
+
+---
+
+## Cómo Comprobar que Funciona y Cambia de Modelos
+
+Ejecuta en cualquier terminal dentro del workspace:
+
+```powershell
+python scripts/harness_cli.py health
+```
+
+Ejemplo de salida real observada:
+
+```text
+# IT Engine Lab v4.6 — Salud Viva y Cambio de Modelos @ C:\...\herness antigravity
+- Proyecto: studio-polish-clean-v44 (Fase 7/7)
+- Pulso Hooks: ACTIVO (último evento: 2026-12-03T05:17:38Z, hace 12s)
+- Turno/Esfuerzo activo: role-developer · Gemini 4 Carbon · Alto (T2)
+- Punteros Live MCP (active-workspace.json):
+  - [OK] ...\plugin_data\it-engine-lab\active-workspace.json -> C:\...\herness antigravity
+  - [OK] ...\plugin-data\it-engine-lab\active-workspace.json -> C:\...\herness antigravity
+- Clasificaciones de esfuerzo por prompt: T0(Bajo)=1 · T1f(Bajo-Medio)=0 · T1(Medio)=1 · T2(Alto)=3 · T3(Muy Alto)=0
+- Despachos reales por slot: Hydrogen[flash_lite]=1 · Argon[flash]=0 · Neon[flash]=1 · Carbon[pro]=1 · Orquestador[inherit]=45
+- Guardrails: 2 deny / 1 force_ask
+```
 
 ---
 
 ## Seguridad, Constitución y CI
 
-- **11 Artículos Constitucionales ([`CONSTITUTION.md`](CONSTITUTION.md))**: evidencia obligatoria (`UNVERIFIED` si no se verificó), especificación antes de código, compuerta humana en acciones destructivas/producción y cero secretos en prompts o commits.
-- **108 Guardrails ([`harness/restrictions/critical-actions.txt`](harness/restrictions/critical-actions.txt))**: interceptan comandos peligrosos (`deny` / `force_ask`) en Antigravity, Gemini CLI y Claude Code; protegen `.env` e interceptan secretos antes de `git commit`.
-- **Pipeline continuo ([`.github/workflows/ci.yml`](.github/workflows/ci.yml))**: ejecuta automáticamente `--check`, `--test` y `run_evals_offline.py` en cada `push` y `pull_request` sobre `main`.
+- **11 Artículos Constitucionales ([`CONSTITUTION.md`](CONSTITUTION.md))**: evidencia obligatoria (`UNVERIFIED` cuando falta comprobación), especificación antes de implementación, compuerta humana en acciones destructivas o producción y cero secretos en chat o commits.
+- **108 Guardrails ([`harness/restrictions/critical-actions.txt`](harness/restrictions/critical-actions.txt))**: interceptan comandos destructivos/sensibles (`deny` / `force_ask`), bloquean lectura/edición de `.env` o llaves privadas e incluyen validación sintáctica post-edición y filtro de logs en `exec-test`.
+- **Pipeline Continuo ([`.github/workflows/ci.yml`](.github/workflows/ci.yml))**: ejecuta automáticamente `--check`, `--test` (`220+` pruebas incluyendo geometría anti-solapamiento y `node --check`) y `run_evals_offline.py` (`8/8`) en cada `push` y `pull_request` sobre `main`.
 
 ---
 
 ## Referencia CLI (`scripts/harness_cli.py`)
 
 ```powershell
-python scripts/harness_cli.py wizard                          # Asistente guiado en español
-python scripts/harness_cli.py health [--json]                 # Salud viva: hooks, punteros MCP y cambios T0..T3
-python scripts/harness_cli.py office --serve --open           # Oficina Virtual 3D/2D en vivo
-python scripts/harness_cli.py models                          # Tabla Gemini 4 y equivalencias multi-CLI
-python scripts/harness_cli.py route "auditar iam en prod"     # Calcular tier/modelo recomendado
-python scripts/harness_cli.py guard "terraform destroy"       # Evaluar comando vs 108 guardrails
-python scripts/harness_cli.py start mi-api "Servicio REST"    # Bootstrap SDD 0-tokens (reinicia G1..G7)
-python scripts/harness_cli.py reset [--idle]                  # Reiniciar gates o volver a standby
-python scripts/harness_cli.py cost-report                     # Mix FinOps y ahorro en logs de test
-python scripts/harness_cli.py install-git-hooks               # Instalar pre-commit bloqueador de secretos
+python scripts/harness_cli.py wizard                               # Asistente interactivo en español
+python scripts/harness_cli.py health [--json]                      # Pulso hooks, punteros MCP y cambios T0..T3
+python scripts/harness_cli.py office --serve --open                # Oficina Virtual 3D/2D en vivo
+python scripts/harness_cli.py models                               # Tabla Gemini 4 y equivalencias multi-CLI
+python scripts/harness_cli.py route "auditar iam en prod"          # Calcular tier y modelo recomendado
+python scripts/harness_cli.py guard "terraform destroy"            # Evaluar comando vs 108 guardrails
+python scripts/harness_cli.py start api-pagos --template api       # Bootstrap SDD 0-tokens (default|api|web|data|iac)
+python scripts/harness_cli.py reset [--idle]                       # Reiniciar compuertas G1..G7 o volver a espera
+python scripts/harness_cli.py cost-report [--json]                 # Reporte FinOps y ahorro en logs de pruebas
+python scripts/harness_cli.py install-git-hooks                    # Instalar pre-commit bloqueador de secretos
 ```
+
+---
+
+## Cómo Extender el Harness
+
+1. **Añadir o editar una regla por lenguaje (`glob`):** agrega un `.md` en `.agents/rules/` con `trigger: glob` y ejecuta `python scripts/build_antigravity_harness.py` (o actualiza `build_antigravity_harness.py` para regenerar también el paquete del plugin).
+2. **Añadir un rol o skill nuevo:** crea `.agents/skills/<nombre>/SKILL.md` (o registra en `scripts/extra_pack_v4.py`), añádelo al roster de `scripts/office_data.py` + `assets/office/js/roster.js` + `assets/office/js/config.js`, y ejecuta `python scripts/install_antigravity.py --test` para comprobar paridad 1-a-1 y distancia `>= 1.1`.
+3. **Añadir reglas a `scripts/routing_engine.py`:** todas las interfaces (`agy_hooks_src.py`, `harness_cli.py`, `office_data.py`) heredan automáticamente cualquier ajuste al estar centralizado.
+
+### Changelog Resumido (`v4.1` → `v4.6`)
+- **`v4.6.0`**: logo SVG propio en topbar/Flujo 2D, controles zoom `+`/`-`, `WASD` rotado, muro norte segmentado, pestaña `ui-finops.js` (`18` módulos `< 220` líneas), `--ide-into` autocontenido con scripts/assets completos, rotación automática de `audit.jsonl`, deduplicación de `route` y `--template <api|web|data|iac>`.
+- **`v4.5.0`**: rotación 3D real 360° en `pushPrism()`, Patio Jardín despejado, comando `harness_cli.py health`, eventos `event: "route"` y preservación de telemetría en rebuilds.
+- **`v4.4.0`**: corrección live sync `plugin_data`/`plugin-data`, motor unificado `routing_engine.py`, Git + pre-commit secret guard + CI, `eval_model = "pro"` y Studio Craft (`renderer-details.js`).
+- **`v4.1`–`v4.3`**: arquitectura modular de Oficina Virtual sin demos, escala `Bajo -> Muy Alto`, 42 especialistas y reinicio real de `G1..G7`.
 
 ---
 
 ## Estructura del Repositorio
 
 ```text
-├── .agents/                    # Configuración nativa Antigravity (15 agentes, 43 skills, 11 reglas, hooks)
+├── .agents/                        # Configuración nativa Antigravity (15 agentes, 43 skills, 11 reglas, hooks)
 ├── .cursor/ · .gemini/ · .vscode/ · .github/   # Puentes Multi-IDE, MCP y workflow CI
 ├── assets/
-│   ├── logo.svg                # Emblema Architectural Studio (usado también en plugin.json)
-│   ├── banner.svg              # Banner hero del repositorio
-│   └── office/                 # Oficina Virtual modular (17 archivos < 220 líneas, 0 emojis)
-├── docs/                       # Guías detalladas en español
+│   ├── logo.svg                    # Emblema Architectural Studio (256x256, usado también en plugin.json)
+│   ├── banner.svg                  # Banner hero del repositorio (1200x320)
+│   └── office/                     # Oficina Virtual modular (18 archivos < 220 líneas, 0 emojis)
+├── docs/                           # Guías detalladas en español
 │   ├── GUIA-RAPIDA.md
 │   ├── CATALOGO-AGENTES.md
 │   ├── OFICINA-VIRTUAL.md
 │   └── ARQUITECTURA-Y-CUSTOMIZACION.md
-├── harness/                    # Protocolo SDD, routing.yaml, guardrails, workflows y estado
-├── plugin/it-engine-lab/       # Paquete autocontenido distribuible para Antigravity Plugin Manager
+├── harness/                        # Protocolo SDD, routing.yaml, guardrails, workflows y estado
+├── plugin/it-engine-lab/           # Paquete autocontenido distribuible para Antigravity Plugin Manager
 ├── scripts/
-│   ├── routing_engine.py       # Motor único de esfuerzo Gemini 4 y resolvedor plugin_data
-│   ├── agy_hooks_src.py        # Motor de lifecycle hooks (UTF-8 seguro)
-│   ├── office_mcp_server.py    # Servidor MCP App SEP-1865 (stdio JSON-RPC)
-│   ├── office_data.py          # Colector de telemetría viva y métricas FinOps
-│   ├── render_office_snapshot.py # Compilador en memoria de los 17 módulos
-│   ├── harness_cli.py          # CLI universal + servidor HTTP --serve
+│   ├── routing_engine.py           # Motor único de esfuerzo Gemini 4 y resolvedor plugin_data
+│   ├── agy_hooks_src.py            # Motor de hooks UTF-8 seguro + rotación de audit.jsonl
+│   ├── office_mcp_server.py        # Servidor MCP App SEP-1865 (stdio JSON-RPC)
+│   ├── office_data.py              # Colector de telemetría viva, salud FinOps y rutas recientes
+│   ├── render_office_snapshot.py   # Compilador en memoria de los 18 módulos de oficina
+│   ├── harness_cli.py              # CLI universal (wizard, health, start --template, office --serve)
 │   ├── build_antigravity_harness.py # Constructor workspace + plugin + multi-IDE
-│   ├── install_antigravity.py  # Doctor (--check), batería (--test) e instalador
-│   ├── run_evals_offline.py    # 8 evaluaciones constitucionales offline
-│   └── test_hooks.py           # Suite de pruebas unitarias e integración
-├── AGENTS.md                   # Router principal (< 24 KB)
-├── CONSTITUTION.md             # 11 Artículos Constitucionales vinculantes
-├── GEMINI.md                   # Instrucciones para Gemini CLI
-├── LICENSE                     # Licencia MIT (JoseOlannn)
-└── README.md                   # Este documento
+│   ├── install_antigravity.py      # Doctor (--check), batería (--test) e instalador (--ide-into / --into)
+│   ├── run_evals_offline.py        # 8 evaluaciones constitucionales offline idempotentes
+│   └── test_hooks.py               # Suite completa (unitaria, MCP, geométrica anti-solapamiento y JS)
+├── AGENTS.md                       # Router principal (< 24 KB)
+├── CONSTITUTION.md                 # 11 Artículos Constitucionales vinculantes
+├── GEMINI.md                       # Instrucciones para Gemini CLI
+├── LICENSE                         # Licencia MIT (JoseOlannn)
+└── README.md                       # Este documento
 ```
+
+---
+
+## Resolución de Problemas (FAQ)
+
+- **La Oficina dice `Snapshot estatico · abre IT Engine Office o --serve`:** estás mirando la vista congelada dentro del chat (`<agent-embed>`). Abre el panel lateral **`IT Engine Office`** en Antigravity (o pulsa **`EN VIVO`**) o corre `python scripts/harness_cli.py office --serve --open`.
+- **`pre-commit` bloqueó mi commit por un patrón tipo `AKIA...` en un test:** nunca uses `--no-verify`; arma literales de prueba concatenando cadenas (`"AKIA" + "IOSFODNN7EXAMPLE"`), igual que en [`scripts/test_hooks.py`](scripts/test_hooks.py).
+- **Quiero reiniciar el protocolo desde Fase 1 sin borrar historial:** ejecuta `python scripts/harness_cli.py reset` (o `start <nuevo-slug> "<brief>"`) para devolver `G1..G7` a `pending`.
+- **Error de conexión Chrome DevTools en pruebas visuales E2E:** abre Chrome y activa `chrome://inspect/#remote-debugging` si deseas inspeccionar la UI web con el subagente `browser`.
 
 ---
 
@@ -228,10 +319,10 @@ python scripts/harness_cli.py install-git-hooks               # Instalar pre-com
 
 | Documento | Contenido |
 |---|---|
-| [`docs/GUIA-RAPIDA.md`](docs/GUIA-RAPIDA.md) | Puesta en marcha en 2 minutos y prompts listos para copiar y pegar |
+| [`docs/GUIA-RAPIDA.md`](docs/GUIA-RAPIDA.md) | Puesta en marcha en 2 minutos, `--template` y comandos rápidos |
 | [`docs/CATALOGO-AGENTES.md`](docs/CATALOGO-AGENTES.md) | Detalle de los 42 especialistas, 15 subagentes, 43 skills y matriz Gemini 4 |
-| [`docs/OFICINA-VIRTUAL.md`](docs/OFICINA-VIRTUAL.md) | Arquitectura de los 17 módulos, sincronización en vivo y modos 3D/2D |
-| [`docs/ARQUITECTURA-Y-CUSTOMIZACION.md`](docs/ARQUITECTURA-Y-CUSTOMIZACION.md) | Extensión de reglas, skills, `routing_engine.py`, Git hooks y CI |
+| [`docs/OFICINA-VIRTUAL.md`](docs/OFICINA-VIRTUAL.md) | Arquitectura de los 18 módulos, rotación 360°, zoom, `ui-finops.js` y sincronización en vivo |
+| [`docs/ARQUITECTURA-Y-CUSTOMIZACION.md`](docs/ARQUITECTURA-Y-CUSTOMIZACION.md) | Extensión de reglas, skills, `routing_engine.py`, `--ide-into`, rotación y CI |
 
 ---
 

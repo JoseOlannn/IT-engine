@@ -1,4 +1,4 @@
-# Catálogo Completo de Especialistas (42 en Oficina · 43 Skills · v4.5.0)
+# Catálogo Completo de Especialistas (42 en Oficina · 43 Skills · v4.6.0)
 
 El equipo combina **1 Orquestador**, **15 Subagentes ejecutores** y **26 Roles especialistas**, organizados con control preciso de niveles de esfuerzo adaptativo y conocimiento con **Gemini 4** unificados mediante `scripts/routing_engine.py`.
 
@@ -48,4 +48,13 @@ Un mismo rol (p. ej. `/role-developer` o `/role-ux-ui`) ajusta su nivel de conoc
 
 ---
 
-## 3. Skills Transversales (43 en total)
+## 3. Skills Transversales (43 en total = 26 Roles + 17 Transversales)
+
+| Skill | Categoría | Uso Principal |
+|---|---|---|
+| `/protocol` · `/quickstart` | Flujo y Onboarding | Máquina de estados de 7 fases y guía guiada de arranque en español |
+| `/sdd-spec` · `/sdd-plan` · `/sdd-tasks` | SDD Autocontenido | Redacción de `spec.md`, `plan.md` y contratos `tasks.md` con tiers |
+| `/stack-advisor` · `/repo-strategy` · `/deploy-advisor` | Arquitectura | Selección de stack, estrategia mono/poly-repo y plataforma de despliegue |
+| `/git-workflow` · `/testing-strategy` · `/parallel-workflows` | Ingeniería | GitFlow/Conventional Commits, profundidad de tests y abanico `[P]` en paralelo |
+| `/route` · `/harness-credentials` · `/harness-doctor` | Operación y Control | Consulta/override de Gemini 4, inventario de secretos y autodiagnóstico |
+| `/virtual-office` · `/runbook` · `/retro` | Observabilidad y Cierre | Oficina Virtual 3D/2D, generación de manual operativo y lecciones en `LESSONS.md` |

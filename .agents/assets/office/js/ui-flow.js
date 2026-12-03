@@ -70,11 +70,14 @@ function renderFlowView() {
     ? `<div class="flow-handoff"><span><b>En curso:</b> ${escHtml(activePartner)} · ${escHtml(live.active_summary || live.current_focus || "Ejecutando")}</span><span class="chip chip-model">${escHtml(live.model_name || "Gemini 4 Carbon")} · ${escHtml(activeEff)}</span></div>`
     : "";
 
+  const hooksOk = STATE.health && STATE.health.hooks_alive;
+  const miniLogo = '<svg viewBox="0 0 256 256" width="16" height="16" style="border-radius:4px;vertical-align:middle;"><rect x="8" y="8" width="240" height="240" rx="52" fill="#18181b"/><polygon points="128,48 198,88 128,128 58,88" fill="#27272a" stroke="#e7e5e0" stroke-width="10"/><circle cx="128" cy="128" r="24" fill="#2dd4bf"/></svg>';
   el.innerHTML = `
     <div class="flow-sec">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
-        <div class="card-title" style="margin:0;">Pipeline /protocol (G1 -> G7)</div>
-        <div style="display:flex;align-items:center;gap:6px;">
+        <div class="card-title" style="margin:0;display:flex;align-items:center;gap:6px;">${miniLogo}<span>Pipeline /protocol (G1 -> G7)</span></div>
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          <span class="chip ${hooksOk ? "chip-model" : ""}">Hooks ${hooksOk ? "ACTIVO" : "EN ESPERA"}</span>
           <span class="chip">${escHtml(proj.display_name || "Workspace activo")} · ${proj.is_protocol_active ? ("Fase " + pNum + "/7") : "Tarea Rapida"}</span>
           <button id="btn-copy-reset" class="tb-btn" onclick="copyResetCli()" title="Copiar comando para reiniciar protocolo">Copiar reset CLI</button>
         </div>
