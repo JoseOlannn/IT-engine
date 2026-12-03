@@ -1,7 +1,7 @@
 {
   "name": "it-engine-lab",
   "displayName": "IT Engine Lab",
-  "version": "4.4.0",
+  "version": "4.5.0",
   "description": "Spec-first multi-runtime engineering harness (Gemini 4 Bajo->Muy Alto) with Architectural Studio Office (42 agents), 43 skills, 15 subagents, and 108 guardrails.",
   "logo": "assets/logo.svg",
   "suggestedPrompts": [

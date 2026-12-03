@@ -1,4 +1,4 @@
-# Oficina Virtual — Architectural Studio (`v4.4.0`)
+# Oficina Virtual — Architectural Studio (`v4.5.0`)
 
 Visualiza en tiempo real a los **42 especialistas del equipo**, en qué sala trabajan, qué archivo o skill acaban de ejecutar, su colaboración física autónoma y los niveles de esfuerzo de Gemini 4.
 
@@ -22,10 +22,12 @@ Puedes utilizar la Oficina Virtual de 3 formas distintas según tus necesidades:
 
 ---
 
-## Características de Architectural Studio (`v4.4.0`)
+## Características de Architectural Studio (`v4.5.0`)
 
 1. **Rediseño Anti-IA / Anti-Slop & Oficina Limpia sin Saturación (17 módulos bajo `assets/office/`):** Paleta arquitectónica calmada en Neutros Stone/Zinc con un único acento **Forest Teal** (`#0f766e` en modo día / `#2dd4bf` en modo noche), tipografía limpia y **cero emojis** en toda la interfaz.
-2. **Módulo Detallado `renderer-details.js`:** Renderiza ventanas con haces de luz diurna, escritorios con patas estilizadas y sillas ergonómicas, alfombras de área, plantas en capas con macetas y halos cálidos en las salas.
+2. **Rotación 3D Real 360° y Plano sin Colisiones (`renderer-world.js`, `renderer-details.js`, `main.js`):** `pushPrism()` calcula las 4 caras laterales con *back-face culling* según `CAM.angle` e interpolación suave `CAM.targetAngle`, con botones **`Rot -45` / `Rot +45` / `0 deg`** (o `Q`/`E`). El **Patio Jardín** queda completamente despejado (mesa de Archivo reubicada al corredor exterior y barra de Café separada de racks).
+3. **Tarjeta de Salud Viva (`STATE.health`) en Resumen:** Muestra el último pulso de hooks (`ACTIVO` / `EN ESPERA`), despachos reales de subagentes y clasificación de rutas `T0..T3` (sobre ventana móvil de los últimos 80 eventos de `audit.jsonl`).
+4. **Módulo Detallado `renderer-details.js`:** Renderiza ventanas con haces de luz diurna conscientes del ángulo de cámara, escritorios con patas estilizadas y sillas ergonómicas, alfombras de área, plantas en capas con macetas y halos cálidos en las salas.
 3. **Posturas en `renderer-agents.js` y Animaciones:** Soporte para estados sentado y de pie con typing animado, además de una barra de progreso integrada.
 4. **Modo Enfoque por Defecto:** Oculta las 42 etiquetas fijas del mapa para evitar saturación visual; muestra etiquetas únicamente en agentes activos o en hover, y atenúa los inactivos. Incluye un botón superior **`Enfoque / Todos (42)`** para alternar el modo.
 5. **Auto-Sala:** Centra automáticamente la cámara en la sala del agente que se encuentre trabajando activamente (se libera en cuanto mueves el mapa manualmente).

@@ -1,12 +1,12 @@
-# Arquitectura, Multi-IDE y Cómo Extender el Harness (`v4.4.0`)
+# Arquitectura, Multi-IDE y Cómo Extender el Harness (`v4.5.0`)
 
 ## Estructura del repositorio y Componentes Clave
 
 - **`AGENTS.md` / `GEMINI.md` / `CONSTITUTION.md`** — reglas siempre activas (11 Artículos), router y tabla de roles.
 - **`harness/models/routing.yaml` y `scripts/routing_engine.py`** — motor único y unificado de enrutamiento adaptativo multi-runtime y niveles de esfuerzo Gemini 4 (`Bajo` → `Muy Alto`), gestionando sincronización y persistencia por turno.
-- **`scripts/agy_hooks_src.py`** — guardrails (`108` reglas deny/ask), filtro de tests y auditoría en vivo (`audit.jsonl`).
-- **`scripts/office_data.py`, `scripts/render_office_snapshot.py`, `scripts/office_mcp_server.py`** — soporte de datos y servidor MCP de la Oficina Virtual con sincronización robusta `plugin_data` / `active-workspace.json`.
-- **`scripts/harness_cli.py`** — CLI multi-entorno con soporte de reinicio real de protocolos (`wizard`, `start`, `reset`, `cost-report`, `install-git-hooks`, `models`, `route`, `guard`, `status`, `office`).
+- **`scripts/agy_hooks_src.py`** — guardrails (`108` reglas deny/ask), filtro de tests y auditoría en vivo (`audit.jsonl`, incluyendo eventos `event: "route"` por cada cambio de prompt).
+- **`scripts/office_data.py`, `scripts/render_office_snapshot.py`, `scripts/office_mcp_server.py`** — soporte de datos (`health`, `finops` sobre ventana móvil de 80 eventos en `audit.jsonl`) y servidor MCP de la Oficina Virtual con sincronización robusta `plugin_data` / `active-workspace.json`.
+- **`scripts/harness_cli.py`** — CLI multi-entorno con diagnóstico en vivo y reinicio real de protocolos (`wizard`, `health [--json]`, `start`, `reset`, `cost-report`, `install-git-hooks`, `models`, `route`, `guard`, `status`, `office`).
 - **`assets/office/`** — código fuente modular de la Oficina Virtual (Architectural Studio) en **17 módulos** (`<220` líneas c/u, sin emojis, paleta Neutros Stone/Zinc + Forest Teal, incluyendo `renderer-details.js` para luces, escritorios con patas y alfombras, y `renderer-agents.js` con posturas y barras de progreso), ensamblados en memoria, con **Modo Enfoque**, **Auto-Sala** y **Vista Dual 3D/2D**.
 - **Control de Versiones y CI**: Repositorio Git local (`main`), hook `pre-commit` de protección de secretos y pipeline de CI en `.github/workflows/ci.yml`.
 
@@ -27,8 +27,9 @@ python scripts/harness_cli.py install-git-hooks --workspace "C:\ruta\a\tu\repo"
 
 ---
 
-## Características clave de v4.4.0 (Architectural Studio & Unified Routing)
-1. **Motor Único de Ruteo (`scripts/routing_engine.py`):** Centraliza la clasificación de esfuerzo, tablas de tiers y compatibilidad de hooks y subagentes con declaración explícita de `model:` y `eval_model = "pro"`.
+## Características clave de v4.5.0 (Oficina 3D Real, Salud Viva & Ruteo Unificado)
+1. **Oficina Virtual 360° Real y Plano Limpio:** `pushPrism()` realiza culling dinámico en los 4 cuadrantes (`Rot -45`/`Rot +45`/`0 deg` y `Q`/`E`), con el Patio Jardín completamente libre de escritorios y sillas.
+2. **Salud Viva y Preservación de Telemetría (`harness_cli.py health`):** Consulta en tiempo real el latido de hooks, sincronización `plugin_data`/`plugin-data`, transiciones `T0..T3` (`event: "route"`) y despachos por modelo. Además, `build_antigravity_harness.py` (`preserve_user_state=True`) conserva `audit.jsonl`, `live-activity.json` y `last-test-output.log` entre reconstrucciones, mientras `validate.py` corre simulaciones con `IT_ENGINE_LAB_AUDIT=0`.
 2. **Sincronización en Vivo Robusta (`plugin_data` + `mcp-bridge.js`):** Lectura/escritura unificada de `active-workspace.json` con polling cada 1.5s sin bloqueo de workspace y persistencia de esfuerzo adaptativo por turno.
 3. **Reinicio real de protocolos (`python scripts/harness_cli.py reset` / `start`):** Restablece el proyecto actual a Fase 1 con todas las compuertas `G1..G7` en estado `pending` y limpia la actividad en vivo.
 4. **Oficina Virtual Limpia sin Saturación (17 módulos `< 220` líneas):**

@@ -1,12 +1,12 @@
 <div align="center">
 
 <a href="https://github.com/JoseOlannn/IT-engine">
-  <img src="assets/banner.svg" alt="IT Engine Lab v4.4.0 — Architectural Studio" width="100%" />
+  <img src="assets/banner.svg" alt="IT Engine Lab v4.5.0 — Architectural Studio" width="100%" />
 </a>
 
 <br /><br />
 
-[![Release](https://img.shields.io/badge/version-v4.4.0-0f766e?style=for-the-badge)](https://github.com/JoseOlannn/IT-engine)
+[![Release](https://img.shields.io/badge/version-v4.5.0-0f766e?style=for-the-badge)](https://github.com/JoseOlannn/IT-engine)
 [![CI](https://img.shields.io/github/actions/workflow/status/JoseOlannn/IT-engine/ci.yml?branch=main&style=for-the-badge&label=CI)](https://github.com/JoseOlannn/IT-engine/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-18181b?style=for-the-badge)](LICENSE)
 [![Python 3.11+ Stdlib](https://img.shields.io/badge/python-3.11%2B%20stdlib-334155?style=for-the-badge)](#requisitos-e-instalación)
@@ -155,7 +155,8 @@ Consulta el detalle de herramientas, modelos y prompts en [`docs/CATALOGO-AGENTE
 Diseñada sin ruido visual (**paleta Stone/Zinc + acento Forest Teal**, cero emojis) y modularizada en **17 archivos** bajo `assets/office/` (todos `< 220` líneas):
 
 - **Sincronización real multi-ruta (`plugin_data` + `plugin-data`)**: hooks y servidor MCP leen/escriben ambos punteros `active-workspace.json` de Antigravity, mientras `mcp-bridge.js` consulta `office_get_state` cada `1.5s` sin bloquearse en un workspace previo.
-- **Estudio Isométrico 3D (`renderer-details.js`, `renderer-world.js`, `renderer-agents.js`)**: ventanas traseras con haces de luz, escritorios con patas metálicas y silla ergonómica, alfombras, plantas en capas, taburetes de café, halos cálidos (`Dia`/`Tarde`/`Noche`), posturas sentado/caminando, barra de progreso en activos y rayos de handoff (`caller -> callee`).
+- **Estudio Isométrico 3D con Rotación 360° Real (`renderer-world.js`, `renderer-details.js`, `renderer-agents.js`)**: `pushPrism` con *back-face culling* en los 4 cuadrantes y botones **`Rot -45` / `Rot +45` / `0 deg`** (o teclas `Q`/`E`), plano limpio con **Patio Jardín totalmente despejado** (Archivo movido al pasillo exterior y Café separado de racks), ventanas con haces de luz, sillas ergonómicas, barra de progreso y rayos de handoff (`caller -> callee`).
+- **Salud Viva y Cambios de Modelo (`STATE.health` y `harness_cli.py health`)**: muestra en el panel Resumen y en terminal el último pulso de hooks, sincronización de punteros, conteo de rutas (`T0..T3` sobre ventana móvil de 80 eventos en `audit.jsonl`) y despachos reales por subagente.
 - **Modo Enfoque + Auto-Sala + Vista Flujo 2D**: resalta al equipo activo ocultando etiquetas ociosas (`Todos (42)` opcional), enfoca la sala activa automáticamente (se libera al arrastrar el mapa) y alterna con **Flujo 2D** (`G1..G7`, matriz de esfuerzo, handoff y botón `Copiar reset CLI`).
 
 Guía completa de la interfaz en [`docs/OFICINA-VIRTUAL.md`](docs/OFICINA-VIRTUAL.md).
@@ -174,6 +175,7 @@ Guía completa de la interfaz en [`docs/OFICINA-VIRTUAL.md`](docs/OFICINA-VIRTUA
 
 ```powershell
 python scripts/harness_cli.py wizard                          # Asistente guiado en español
+python scripts/harness_cli.py health [--json]                 # Salud viva: hooks, punteros MCP y cambios T0..T3
 python scripts/harness_cli.py office --serve --open           # Oficina Virtual 3D/2D en vivo
 python scripts/harness_cli.py models                          # Tabla Gemini 4 y equivalencias multi-CLI
 python scripts/harness_cli.py route "auditar iam en prod"     # Calcular tier/modelo recomendado

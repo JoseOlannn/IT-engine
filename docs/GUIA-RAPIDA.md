@@ -1,4 +1,4 @@
-# Guía Rápida — IT Engine Lab v4.4.0 (en 2 minutos)
+# Guía Rápida — IT Engine Lab v4.5.0 (en 2 minutos)
 
 No necesitas aprender decenas de comandos para usar todo el sistema. Aquí tienes el camino más rápido para aprovechar los **42 especialistas**, los **niveles de esfuerzo adaptativo Gemini 4** (gestionados unificadamente por `scripts/routing_engine.py`) y la **Oficina Virtual limpia**.
 
@@ -19,7 +19,8 @@ No necesitas aprender decenas de comandos para usar todo el sistema. Aquí tiene
 | **Desarrollar apps móviles** | `Usa /role-mobile para configurar la app en Kotlin/Compose o Flutter` |
 | **Optimizar costes cloud / FinOps** | `Usa /role-cloud-finops para revisar presupuestos y rightsizing` |
 | **Encontrar un bug difícil (causa raíz)** | `Usa el subagente debugger para aislar la causa raíz del error` |
-| **Ver la Oficina Virtual en Vivo** | Haz clic en `EN VIVO` en el panel `IT Engine Office` (Antigravity IDE) o ejecuta `python scripts/harness_cli.py office --serve --open` (con polling de `active-workspace.json` cada 1.5s sin bloqueo de workspace, Modo Enfoque, Auto-Sala y Vista Dual) |
+| **Comprobar salud viva y cambios de modelo (`T0..T3`)** | Ejecuta `python scripts/harness_cli.py health` (muestra pulso de hooks, punteros `plugin_data` y despachos reales por modelo) |
+| **Ver la Oficina Virtual en Vivo** | Haz clic en `EN VIVO` en el panel `IT Engine Office` (Antigravity IDE) o ejecuta `python scripts/harness_cli.py office --serve --open` (rotación 3D `Rot -45`/`+45`/`0 deg`, Modo Enfoque, Auto-Sala y Vista Dual) |
 
 ---
 

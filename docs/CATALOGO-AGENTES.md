@@ -1,4 +1,4 @@
-# Catálogo Completo de Especialistas (42 en Oficina · 43 Skills · v4.4.0)
+# Catálogo Completo de Especialistas (42 en Oficina · 43 Skills · v4.5.0)
 
 El equipo combina **1 Orquestador**, **15 Subagentes ejecutores** y **26 Roles especialistas**, organizados con control preciso de niveles de esfuerzo adaptativo y conocimiento con **Gemini 4** unificados mediante `scripts/routing_engine.py`.
 
@@ -12,7 +12,7 @@ Un mismo rol (p. ej. `/role-developer` o `/role-ux-ui`) ajusta su nivel de conoc
 - **`T1` (`flash` / Medio / `medium`)** — **Gemini 4 Neon**: implementación estándar (`S/M`), pruebas, módulos IaC, pipelines, refactors, móvil, UX y accesibilidad.
 - **`T2` (`pro` / Alto / `high`)** — **Gemini 4 Carbon**: Orquestador, Fases 1–3 (`G1..G3`), arquitectura, seguridad, depuración de causa raíz, API security (`eval_model = "pro"` en comités).
 - **`T3` (`pro` + `/boost` / Muy Alto / `very_high`)** — **Gemini 4 Carbon + `/boost`**: acciones críticas (`prod`/`iam`/`secret`/`delete`), incidentes SEV1, rollbacks y decisiones irreversibles.
-- *Nota sobre persistencia por turno*: El esfuerzo adaptativo se preserva mediante `inherit` en llamadas consecutivas del mismo turno hasta que el `stop-gate` devuelve el estado a `idle`.
+- *Nota sobre persistencia y verificación por turno*: El esfuerzo adaptativo se preserva mediante `inherit` en llamadas consecutivas del mismo turno hasta que el `stop-gate` devuelve el estado a `idle`, cada cambio de prompt registra `event: "route"` en `audit.jsonl`, y los despachos reales con cambio de modelo ocurren al delegar `invoke_subagent(..., Model="flash_lite" | "flash" | "pro")` (comprobable con `python scripts/harness_cli.py health`).
 
 ---
 

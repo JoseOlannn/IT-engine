@@ -26,7 +26,8 @@ function toggleAutoFollow() {
   if (AUTO_FOLLOW) LAST_AUTO_ROOM = "";
 }
 
-function rotateCam(dir) { CAM.angle += dir * (Math.PI / 6); }
+function rotateCam(dir) { CAM.targetAngle = (CAM.targetAngle || 0) + dir * (Math.PI / 4); }
+function resetCamAngle() { CAM.targetAngle = 0; }
 
 function focusRoom(roomKey) {
   ACTIVE_ROOM = roomKey || "all";
@@ -151,7 +152,9 @@ function renderDrawer() {
         ${stepsHtml || '<div style="font-size:10px;color:#71717a;">Los pasos en vivo se muestran aqui al ejecutarse.</div>'}
       </div>
       <div class="card">
-        <div class="card-title">Metricas y Artefactos</div>
+        <div class="card-title">Salud, Modelos y Artefactos</div>
+        <div style="font-size:11px;margin-bottom:5px;">Hooks: <b>${STATE.health?.hooks_alive ? "ACTIVO" : "EN ESPERA"}</b>${STATE.health?.stale_seconds != null ? (" (" + STATE.health.stale_seconds + "s)") : ""} · Subagentes reales: <b>${STATE.health?.real_subagent_runs || 0}</b></div>
+        <div style="font-size:10px;color:#52525b;margin-bottom:5px;">Rutas T0/T1f/T1/T2/T3: <b>${(STATE.health?.route_counts?.T0 || 0)}/${(STATE.health?.route_counts?.T1_fast || 0)}/${(STATE.health?.route_counts?.T1 || 0)}/${(STATE.health?.route_counts?.T2 || 0)}/${(STATE.health?.route_counts?.T3 || 0)}</b></div>
         <div style="font-size:11px;margin-bottom:6px;">Skills: <b>${m.skills_count || 43}</b> · Roles: <b>${m.roles_count || 26}</b> · Agentes: <b>${m.subagents_count || 15}</b> · Tareas: <b>${tasksDone}/${tasksTotal}</b> · Guardrails: <b>${m.policy_total || 108}</b></div>
         ${(STATE.artifacts || []).map(a => '<div style="display:flex;justify-content:space-between;padding:2px 0;font-size:11px;border-top:1px solid #f4f4f5;"><span>' + escHtml(a.name) + '</span><span>' + (a.exists ? 'OK' : '--') + '</span></div>').join("")}
         <div style="margin-top:6px;padding-top:6px;border-top:1px solid #e4e4e7;font-size:10px;color:#52525b;display:flex;gap:8px;flex-wrap:wrap;"><span><i class="leg-dot" style="background:#0f766e;"></i>Activo</span><span><i class="leg-dot" style="background:#0284c7;"></i>Handoff</span><span><i class="leg-dot" style="background:#b45309;"></i>Pausa</span><span>Controles: WASD · Q/E · Rueda</span></div>

@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import ast
 import json
+import os
 import py_compile
 import re
 import subprocess
@@ -110,11 +111,14 @@ def parse_frontmatter(text: str) -> tuple[dict[str, object], str] | None:
 
 
 def run_hook(hook_script: Path, event: str, payload: dict[str, object]) -> dict[str, object]:
+    env = os.environ.copy()
+    env["IT_ENGINE_LAB_AUDIT"] = "0"
     proc = subprocess.run(
         [sys.executable, str(hook_script), event],
         input=json.dumps(payload),
         capture_output=True,
         text=True,
+        env=env,
         timeout=10,
     )
     if proc.returncode != 0:

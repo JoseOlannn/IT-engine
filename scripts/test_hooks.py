@@ -1477,7 +1477,7 @@ def main() -> int:
     )
     check(
         "harness_cli wizard --show-menu outputs Spanish interactive guide",
-        p_wiz.returncode == 0 and "IT Engine Lab v4.4" in p_wiz.stdout and "[5]" in p_wiz.stdout,
+        p_wiz.returncode == 0 and "IT Engine Lab v4.5" in p_wiz.stdout and "[5]" in p_wiz.stdout,
         p_wiz.stderr.strip(),
     )
 
@@ -1696,6 +1696,202 @@ def main() -> int:
         "v4.4.0 .gitignore and .github/workflows/ci.yml exist with all 3 CI verification commands",
         gitignore_f.is_file() and ci_yml_f.is_file() and not missing_ci_cmds,
         f"gitignore={gitignore_f.is_file()} ci_yml={ci_yml_f.is_file()} missing_cmds={missing_ci_cmds}",
+    )
+
+    # --- 12. v4.5.0 Checks (geometry anti-overlap, 360 rotation/UI, live route telemetry, health CLI, audit isolation) ---
+    rw_txt = (office_dir / "js" / "renderer-world.js").read_text(encoding="utf-8")
+    desk_rects: list[tuple[str, float, float, float, float]] = []
+    suite_m = re.search(
+        r"for\s*\(\s*let\s+i\s*=\s*0;\s*i\s*<\s*4;\s*i\+\+\s*\)\s*\{[^}]*?const\s+sx\s*=\s*([0-9.]+)\s*\+\s*i\s*\*\s*([0-9.]+)[^}]*?"
+        r"drawDeskStation\(\s*drawList\s*,\s*sx\s*\+\s*([0-9.]+)\s*,\s*([0-9.]+)\s*,\s*([0-9.]+)\s*,\s*([0-9.]+)",
+        rw_txt,
+        flags=re.S,
+    )
+    if suite_m:
+        sx0, sx_step, sx_off, sz, sw, sd = (float(suite_m.group(k)) for k in range(1, 7))
+        for i in range(4):
+            desk_rects.append((f"suite-desk-{i + 1}", sx0 + i * sx_step + sx_off, sz, sw, sd))
+
+    for arr_m in re.finditer(
+        r"(\[\s*\[[^\]]+(?:\]\s*,\s*\[[^\]]+)*\]\s*\])\.forEach\(\s*\(\s*pos[^)]*\)\s*=>\s*\{\s*"
+        r"drawDeskStation\(\s*drawList\s*,\s*pos\[0\]\s*,\s*pos\[1\]\s*,\s*([0-9.]+)\s*,\s*([0-9.]+)",
+        rw_txt,
+        flags=re.S,
+    ):
+        sw, sd = float(arr_m.group(2)), float(arr_m.group(3))
+        for px_s, pz_s in re.findall(r"\[\s*([0-9.+-]+)\s*,\s*([0-9.+-]+)\s*\]", arr_m.group(1)):
+            desk_rects.append(("batch-desk", float(px_s), float(pz_s), sw, sd))
+
+    for dm in re.finditer(
+        r"drawDeskStation\(\s*drawList\s*,\s*([0-9.+-]+)\s*,\s*([0-9.+-]+)\s*,\s*([0-9.]+)\s*,\s*([0-9.]+)",
+        rw_txt,
+    ):
+        desk_rects.append(("literal-desk", float(dm.group(1)), float(dm.group(2)), float(dm.group(3)), float(dm.group(4))))
+
+    furniture_rects: list[tuple[str, float, float, float, float]] = []
+    for pm in re.finditer(
+        r"pushPrism\(\s*drawList\s*,\s*([0-9.+-]+)\s*,\s*([0-9.+-]+)\s*,\s*([0-9.+-]+)\s*,\s*([0-9.]+)\s*,\s*([0-9.]+)\s*,\s*([0-9.]+)",
+        rw_txt,
+    ):
+        px, _py, pz, pw, _ph, pd = (float(pm.group(k)) for k in range(1, 7))
+        # Exclude perimeter walls (x < 0.4 or z < 0.4) and the Patio tree trunk (9.7, 6.1, 0.32, 0.32)
+        if px < 0.4 or pz < 0.4:
+            continue
+        if abs(px - 9.7) < 1e-6 and abs(pz - 6.1) < 1e-6 and abs(pw - 0.32) < 1e-6 and abs(pd - 0.32) < 1e-6:
+            continue
+        furniture_rects.append(("furniture-prism", px, pz, pw, pd))
+
+    for rm in re.finditer(
+        r"\[([^\]]+)\]\.forEach\(\s*\(\s*rx[^)]*\)\s*=>\s*\{\s*pushPrism\(\s*drawList\s*,\s*rx\s*,\s*[0-9.+-]+\s*,\s*([0-9.+-]+)\s*,\s*([0-9.]+)\s*,\s*[0-9.]+\s*,\s*([0-9.]+)",
+        rw_txt,
+        flags=re.S,
+    ):
+        pz, pw, pd = float(rm.group(2)), float(rm.group(3)), float(rm.group(4))
+        for rx_s in re.findall(r"[0-9.+-]+", rm.group(1)):
+            furniture_rects.append(("rack-prism", float(rx_s), pz, pw, pd))
+
+    patio_overlaps: list[str] = []
+    for lbl, rx, rz, rw, rd in desk_rects + furniture_rects:
+        x1, z1, x2, z2 = rx, rz, rx + rw, rz + rd
+        if 9.0 <= x2 and x1 <= 12.4 and 5.0 <= z2 and z1 <= 8.6:
+            patio_overlaps.append(f"{lbl}@({x1:.2f},{z1:.2f})..({x2:.2f},{z2:.2f})")
+
+    oob_desks: list[str] = []
+    for lbl, rx, rz, rw, rd in desk_rects:
+        if not (rx >= 0.4 and rx + rw <= 21.6 and rz >= 0.4 and rz + rd <= 15.5):
+            oob_desks.append(f"{lbl}@({rx:.2f},{rz:.2f})+({rw:.2f},{rd:.2f})")
+
+    patio_seats = [(sid, sx, sz) for sid, sx, sz in seat_coords if 9.0 <= sx <= 12.4 and 5.0 <= sz <= 8.6]
+    oob_seats = [(sid, sx, sz) for sid, sx, sz in seat_coords if not (0.4 <= sx <= 21.6 and 0.4 <= sz <= 15.5)]
+    check(
+        "v4.5.0 floor-plan anti-overlap: 22 desks + furniture + 42 SEAT_SPOTS stay inside bounds and clear Patio Jardin",
+        len(desk_rects) == 22
+        and len(furniture_rects) >= 8
+        and len(seat_coords) == 42
+        and not patio_overlaps
+        and not patio_seats
+        and not oob_desks
+        and not oob_seats,
+        f"desks={len(desk_rects)} furn={len(furniture_rects)} seats={len(seat_coords)} "
+        f"patio_overlaps={patio_overlaps} patio_seats={patio_seats} oob_desks={oob_desks} oob_seats={oob_seats}",
+    )
+
+    prism_m = re.search(r"function\s+pushPrism\b.*?\nfunction\s+", rw_txt, flags=re.S)
+    prism_body = prism_m.group(0) if prism_m else ""
+    prism_rot_ok = all(
+        tok in prism_body
+        for tok in ("vx >= 0", "vz >= 0", "[t2, t3, b3, b2", "[t4, t1, b1, b4", "[t4, t3, b3, b4", "[t1, t2, b2, b1")
+    )
+    main_js_txt = (office_dir / "js" / "main.js").read_text(encoding="utf-8") if (office_dir / "js" / "main.js").is_file() else ""
+    ui_rot_ok = "targetAngle" in main_js_txt and all(b in stage_html for b in ("Rot -45", "Rot +45", "0 deg"))
+    emoji_strict_hits: list[str] = []
+    for fp in all_office_files:
+        for ln_no, ln in enumerate(fp.read_text(encoding="utf-8").splitlines(), 1):
+            for ch in ln:
+                oc = ord(ch)
+                if oc >= 0x1F300 or (0x2600 <= oc <= 0x27BF) or oc == 0xFE0F:
+                    emoji_strict_hits.append(f"{fp.relative_to(office_dir).as_posix()}:{ln_no}:U+{oc:04X}")
+                    break
+    check(
+        "v4.5.0 360 3D rotation (pushPrism vx/vz faces, main.js targetAngle, stage.html Rot -45/+45/0 deg, 17 files <220 lines, 0 emojis)",
+        prism_rot_ok and ui_rot_ok and len(all_office_files) == 17 and not over_220 and not emoji_strict_hits,
+        f"prism_rot_ok={prism_rot_ok} ui_rot_ok={ui_rot_ok} files={len(all_office_files)} over_220={over_220} emojis={emoji_strict_hits[:5]}",
+    )
+
+    with tempfile.TemporaryDirectory() as tmp_rt:
+        rt_ws = Path(tmp_rt)
+        (rt_ws / "harness" / "state").mkdir(parents=True, exist_ok=True)
+        (rt_ws / "harness" / "state" / "PROGRESS.md").write_text(
+            "---\nproject: none\nslug: none\nphase: 5\nphase_status: idle\n"
+            "gates: {G1: pending, G2: pending, G3: pending, G4: pending, G5: pending, G6: pending, G7: pending}\n---\n",
+            encoding="utf-8",
+        )
+        rt_env = {"IT_ENGINE_LAB_AUDIT": "1", "PLUGIN_DATA": str(rt_ws / "_plugin_data")}
+        for p_txt in ("corrige typo", "audita seguridad", "rollback produccion sev1"):
+            run_hook(
+                WS_HOOK,
+                "pre-invocation",
+                {"cwd": str(rt_ws), "conversationId": "route-v45", "lastUserInput": p_txt},
+                rt_env,
+            )
+        rt_audit_f = rt_ws / "harness" / "state" / "audit.jsonl"
+        rt_events = [
+            json.loads(ln)
+            for ln in (rt_audit_f.read_text(encoding="utf-8").splitlines() if rt_audit_f.is_file() else [])
+            if ln.strip()
+        ]
+        route_pairs = [(ev.get("tier"), ev.get("effort_es")) for ev in rt_events if ev.get("event") == "route"]
+        check(
+            "v4.5.0 PreInvocation logs event='route' with tier & effort_es across T0 -> T2 -> T3 prompt switches",
+            route_pairs == [("T0", "Bajo"), ("T2", "Alto"), ("T3", "Muy Alto")],
+            f"route_pairs={route_pairs}",
+        )
+
+    p_health = subprocess.run(
+        [sys.executable, str(harness_cli), "health", "--json"],
+        capture_output=True,
+        text=True,
+        timeout=15,
+    )
+    health_data: dict = {}
+    if p_health.returncode == 0:
+        try:
+            health_data = json.loads(p_health.stdout)
+        except Exception:
+            health_data = {}
+    health_ok = (
+        p_health.returncode == 0
+        and isinstance(health_data.get("hooks_alive"), bool)
+        and isinstance(health_data.get("route_counts"), dict)
+        and isinstance(health_data.get("real_model_runs"), dict)
+        and isinstance(health_data.get("pointers"), list)
+    )
+    check(
+        "v4.5.0 harness_cli health --json exits 0 with hooks_alive, route_counts, real_model_runs, and pointers",
+        health_ok,
+        f"rc={p_health.returncode} keys={sorted(health_data.keys())} err={p_health.stderr.strip()}",
+    )
+
+    ws_audit_f = ROOT / "harness" / "state" / "audit.jsonl"
+    audit_before = ws_audit_f.read_text(encoding="utf-8") if ws_audit_f.is_file() else None
+    p_val_dot = subprocess.run(
+        [sys.executable, str(ws_validate), "."],
+        cwd=str(ROOT),
+        capture_output=True,
+        text=True,
+        timeout=20,
+    )
+    audit_after = ws_audit_f.read_text(encoding="utf-8") if ws_audit_f.is_file() else None
+    audit_diff_tail = ""
+    if audit_after is not None and audit_before != audit_after:
+        audit_diff_tail = audit_after[len(audit_before or ""):]
+    check(
+        "v4.5.0 validate.py does NOT append simulated rm -rf / guard events to harness/state/audit.jsonl",
+        p_val_dot.returncode == 0 and audit_before == audit_after and "rm -rf /" not in audit_diff_tail,
+        f"rc={p_val_dot.returncode} len_before={len(audit_before or '')} len_after={len(audit_after or '')} diff={audit_diff_tail[:200]!r}",
+    )
+
+    bh_path = ROOT / "scripts" / "build_antigravity_harness.py"
+    bh_spec = importlib.util.spec_from_file_location("build_antigravity_harness_test", str(bh_path))
+    bh_preserved = False
+    bh_detail = ""
+    if bh_spec and bh_spec.loader:
+        bh_mod = importlib.util.module_from_spec(bh_spec)
+        bh_spec.loader.exec_module(bh_mod)
+        with tempfile.TemporaryDirectory() as tmp_bh:
+            dst_h = Path(tmp_bh) / "harness"
+            (dst_h / "state").mkdir(parents=True, exist_ok=True)
+            sentinel = '{"ts":"2026-01-01T00:00:00Z","event":"sentinel_preserve","tier":"T2"}\n'
+            (dst_h / "state" / "audit.jsonl").write_text(sentinel, encoding="utf-8")
+            bh_mod.build_harness_tree(dst_h, preserve_user_state=True)
+            preserved_f = dst_h / "state" / "audit.jsonl"
+            preserved_txt = preserved_f.read_text(encoding="utf-8") if preserved_f.is_file() else ""
+            bh_preserved = preserved_f.is_file() and sentinel in preserved_txt
+            bh_detail = f"exists={preserved_f.is_file()} content={preserved_txt!r}"
+    check(
+        "v4.5.0 build_antigravity_harness.build_harness_tree(dst, preserve_user_state=True) preserves state/audit.jsonl",
+        bh_preserved,
+        bh_detail,
     )
 
     print(f"== hook, policy & MCP tests: {passed} passed, {failed} failed ==")

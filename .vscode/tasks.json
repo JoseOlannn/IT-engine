@@ -36,6 +36,16 @@
       "problemMatcher": []
     },
     {
+      "label": "IT Engine: Salud y Modelos en Vivo (health)",
+      "type": "shell",
+      "command": "python",
+      "args": [
+        ".agents/scripts/harness_cli.py",
+        "health"
+      ],
+      "problemMatcher": []
+    },
+    {
       "label": "IT Engine: Reporte FinOps (cost-report)",
       "type": "shell",
       "command": "python",

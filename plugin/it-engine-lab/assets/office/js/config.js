@@ -32,28 +32,28 @@ const EFFORT_MATRIX = [
 ];
 
 const SEAT_SPOTS = {
-  "orquestador":{x:10.0,z:2.3}, "planner":{x:12.6,z:2.3}, "architect":{x:14.2,z:2.3}, "critic":{x:16.8,z:2.3}, "security-reviewer":{x:19.8,z:2.3},
-  "doc-writer":{x:11.6,z:6.1}, "release-manager":{x:13.0,z:6.1}, "retro":{x:14.4,z:6.1}, "credential-checker":{x:20.4,z:10.4},
+  "orquestador":{x:9.8,z:2.1}, "planner":{x:12.8,z:2.1}, "architect":{x:14.2,z:2.1}, "critic":{x:16.8,z:2.1}, "security-reviewer":{x:19.8,z:2.1},
+  "doc-writer":{x:13.3,z:7.6}, "release-manager":{x:14.5,z:7.6}, "retro":{x:15.7,z:7.6}, "credential-checker":{x:19.8,z:12.8},
   "researcher":{x:1.7,z:2.1}, "role-solutions-architect":{x:3.3,z:2.1}, "role-product-owner":{x:4.9,z:2.1}, "role-data-engineer":{x:6.5,z:2.1},
   "role-project-manager":{x:1.7,z:4.4}, "role-ux-ui":{x:3.3,z:4.4}, "role-frontend":{x:4.9,z:4.4}, "role-accessibility":{x:6.5,z:4.4},
-  "role-mobile":{x:3.3,z:6.7}, "role-data-analyst":{x:5.1,z:6.7}, "role-data-scientist":{x:6.8,z:6.7},
+  "role-mobile":{x:4.4,z:7.0}, "role-data-analyst":{x:5.6,z:7.0}, "role-data-scientist":{x:6.8,z:7.0},
   "role-ai-engineer":{x:1.8,z:11.4}, "role-automation":{x:3.7,z:11.4}, "role-dba":{x:5.6,z:11.4}, "role-cloud-finops":{x:7.4,z:11.4},
   "implementer":{x:9.8,z:10.1}, "refactorer":{x:11.3,z:10.1}, "tester":{x:12.8,z:10.1}, "evaluator":{x:14.3,z:10.1}, "role-qa-automation":{x:15.8,z:10.1}, "role-devsecops":{x:17.3,z:10.1},
-  "role-software-engineer":{x:9.8,z:12.2}, "role-developer":{x:11.3,z:12.2}, "role-backend-api":{x:12.8,z:12.2}, "role-api-security":{x:14.3,z:12.2}, "role-devops":{x:15.8,z:12.2}, "role-sre":{x:17.3,z:12.2},
-  "debugger":{x:9.8,z:14.2}, "performance-profiler":{x:11.6,z:14.2}, "role-observability":{x:13.4,z:14.2}, "role-incident-commander":{x:15.2,z:14.2},
-  "role-sysops":{x:19.0,z:12.0}, "role-sysadmin":{x:19.0,z:14.0}
+  "role-software-engineer":{x:9.8,z:12.1}, "role-developer":{x:11.3,z:12.1}, "role-backend-api":{x:12.8,z:12.1}, "role-api-security":{x:14.3,z:12.1}, "role-devops":{x:15.8,z:12.1}, "role-sre":{x:17.3,z:12.1},
+  "debugger":{x:9.8,z:14.1}, "performance-profiler":{x:11.6,z:14.1}, "role-observability":{x:13.4,z:14.1}, "role-incident-commander":{x:15.2,z:14.1},
+  "role-sysops":{x:18.8,z:14.2}, "role-sysadmin":{x:20.2,z:14.2}
 };
 
 const ROOM_VIEWS = {
-  "all":        {x:11.0, z:7.8, zoom:26}, "suites": {x:15.0, z:2.6, zoom:33}, "cowork": {x:4.4, z:4.4, zoom:32},
-  "ai-hub":     {x:4.5,  z:11.6, zoom:34}, "purple-lab": {x:14.2, z:12.2, zoom:30}, "garden": {x:12.5, z:7.5, zoom:34}
+  "all":        {x:11.0, z:7.9, zoom:25}, "suites": {x:15.0, z:2.6, zoom:33}, "cowork": {x:4.4, z:4.4, zoom:32},
+  "ai-hub":     {x:4.5,  z:11.6, zoom:34}, "purple-lab": {x:14.5, z:12.2, zoom:29}, "garden": {x:11.2, z:7.0, zoom:34}
 };
 
 const ACTIVITY_SPOTS = {
-  coffee: [{x:17.6,z:8.6},{x:18.5,z:8.8},{x:16.9,z:8.5}],
-  lounge: [{x:1.4,z:7.5},{x:2.2,z:7.5}],
+  coffee: [{x:18.0,z:7.1},{x:19.0,z:7.1},{x:19.9,z:7.1}],
+  lounge: [{x:1.9,z:7.4},{x:2.3,z:8.1}],
   whiteboard: [{x:2.4,z:1.5},{x:3.4,z:1.5},{x:4.4,z:1.5}],
-  racks: [{x:17.2,z:9.7},{x:18.5,z:9.7}],
-  chat: [{x:14.2,z:5.5,partnerX:15.1,partnerZ:5.5},{x:7.3,z:7.6,partnerX:8.2,partnerZ:7.6}],
-  garden: [{x:8.8,z:8.8},{x:11.2,z:8.9},{x:8.4,z:6.2}]
+  racks: [{x:18.3,z:10.6},{x:19.5,z:11.1}],
+  chat: [{x:13.6,z:6.5,partnerX:14.6,partnerZ:6.5},{x:7.3,z:7.8,partnerX:8.3,partnerZ:7.8}],
+  garden: [{x:9.6,z:8.1},{x:11.6,z:8.1},{x:11.6,z:5.7}]
 };

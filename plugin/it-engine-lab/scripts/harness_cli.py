@@ -1,15 +1,18 @@
 #!/usr/bin/env python3
-"""IT Engine Lab — Universal Cross-IDE / Multi-CLI Utility CLI (v4.4.0).
+"""IT Engine Lab — Universal Cross-IDE / Multi-CLI Utility CLI (v4.5.0).
 
 Works standalone in any terminal, VS Code Tasks, Cursor, Gemini CLI, Antigravity CLI (agy),
 Claude Code, Codex, or CI pipelines using pure Python 3 stdlib.
 
 Subcommands:
+  wizard                          Interactive beginner-friendly Spanish menu
   models                          Show Gemini 4 hierarchy (Hydrogen/Argon/Neon/Carbon) & multi-runtime table
   route [description]             Resolve deterministic model tier & runtime alias from routing.yaml
   guard "<command>"               Evaluate a shell command against 108 policy rules & secrets hygiene
   status                          Show current workspace project phase, gates, metrics & unverified state
+  health [--json]                 Verify live hook heartbeat, pointer sync, and Gemini 4 model/effort switches
   start <slug> <brief...>         Zero-token SDD bootstrap (projects/<slug>/ + PROGRESS.md)
+  reset [--idle]                  Reset /protocol gates to pending or return to idle state
   cost-report                     FinOps report: Gemini 4 tier mix & test-log context savings
   install-git-hooks               Install pure-Python pre-commit secret scanner in .git/hooks
   office [--serve] [--open]       Render or live-serve the 3D Isometric Virtual Office
@@ -36,7 +39,7 @@ if str(SCRIPT_DIR) not in sys.path:
 
 from office_data import STAFF_DEFS, collect_office_state  # noqa: E402
 from render_office_snapshot import find_roots, render_office_html  # noqa: E402
-from routing_engine import CRITICAL_TOUCHES, TIER_BY_KEY, TIER_TABLE, classify_work  # noqa: E402
+from routing_engine import CRITICAL_TOUCHES, TIER_BY_KEY, TIER_TABLE, classify_work, plugin_data_read_dirs  # noqa: E402
 
 
 def resolve_routing_path(project_root: Path, harness_root: Path) -> Path:
@@ -389,6 +392,83 @@ def cmd_cost_report(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_health(args: argparse.Namespace) -> int:
+    project_root, harness_root = find_roots(args.workspace)
+    st = collect_office_state(project_root, harness_root)
+    health = st.get("health", {})
+    fin = st.get("finops", {})
+    live = st.get("live", {})
+    proj = st.get("project", {})
+
+    pointers: list[dict[str, Any]] = []
+    for pdir in plugin_data_read_dirs():
+        pf = pdir / "active-workspace.json"
+        if pf.is_file():
+            try:
+                pdata = json.loads(pf.read_text(encoding="utf-8", errors="replace"))
+                ws = str(pdata.get("workspace") or "")
+                pointers.append(
+                    {
+                        "path": str(pf),
+                        "workspace": ws,
+                        "updated_at": str(pdata.get("updated_at") or ""),
+                        "matches_current": Path(ws).resolve() == project_root.resolve() if ws else False,
+                    }
+                )
+            except Exception:
+                pointers.append({"path": str(pf), "workspace": "", "updated_at": "", "matches_current": False})
+        else:
+            pointers.append({"path": str(pf), "workspace": "", "updated_at": "", "matches_current": False})
+
+    payload = {
+        "workspace": st["workspace"],
+        "project": proj.get("display_name", proj.get("name", "none")),
+        "phase": proj.get("phase", 0),
+        "hooks_alive": bool(health.get("hooks_alive")),
+        "stale_seconds": health.get("stale_seconds", 999),
+        "last_event_ts": health.get("last_event_ts", ""),
+        "live": {
+            "status": live.get("status", "idle"),
+            "active_agent": live.get("active_agent", "orquestador"),
+            "tier": live.get("tier", "T2"),
+            "effort_es": live.get("effort_es", "Alto"),
+            "model_name": live.get("model_name", "Gemini 4 Carbon"),
+        },
+        "route_counts": health.get("route_counts", {}),
+        "recent_routes": health.get("recent_routes", []),
+        "real_model_runs": fin.get("real_model_runs", {}),
+        "real_subagent_runs": health.get("real_subagent_runs", 0),
+        "guardrails": {
+            "blocks": st.get("metrics", {}).get("guard_blocks", 0),
+            "asks": st.get("metrics", {}).get("guard_asks", 0),
+        },
+        "pointers": pointers,
+    }
+    if args.json:
+        print(json.dumps(payload, indent=2, ensure_ascii=False))
+        return 0
+
+    status_lbl = "ACTIVO" if payload["hooks_alive"] else "EN ESPERA"
+    print(f"# IT Engine Lab v4.5 — Salud Viva y Cambio de Modelos @ {payload['workspace']}")
+    print(f"- Proyecto: {payload['project']} (Fase {payload['phase']}/7)")
+    print(f"- Pulso Hooks: **{status_lbl}** (último evento: {payload['last_event_ts'] or 'N/A'}, hace {payload['stale_seconds']}s)")
+    print(f"- Turno/Esfuerzo activo: `{payload['live']['active_agent']}` · **{payload['live']['model_name']}** · {payload['live']['effort_es']} ({payload['live']['tier']})")
+    print("- Punteros Live MCP (`active-workspace.json`):")
+    for ptr in pointers:
+        mark = "OK" if ptr["matches_current"] else "DESFASADO/AUSENTE"
+        print(f"  - [{mark}] {ptr['path']} -> {ptr['workspace'] or '(vacío)'}")
+    rc = payload["route_counts"]
+    print(f"- Clasificaciones de esfuerzo por prompt: T0(Bajo)={rc.get('T0',0)} · T1f(Bajo-Medio)={rc.get('T1_fast',0)} · T1(Medio)={rc.get('T1',0)} · T2(Alto)={rc.get('T2',0)} · T3(Muy Alto)={rc.get('T3',0)}")
+    if payload["recent_routes"]:
+        print("- Últimos cambios de razonamiento detectados:")
+        for rt in payload["recent_routes"][:5]:
+            print(f"  - [{rt['tier']} · {rt['effort']} · {rt['model']}] {rt['summary']}")
+    runs = payload["real_model_runs"]
+    print(f"- Despachos reales por slot: Hydrogen[flash_lite]={runs.get('Gemini 4 Hydrogen [flash_lite]',0)} · Argon[flash]={runs.get('Gemini 4 Argon [flash]',0)} · Neon[flash]={runs.get('Gemini 4 Neon [flash]',0)} · Carbon[pro]={runs.get('Gemini 4 Carbon [pro]',0)} · Orquestador[inherit]={runs.get('Orquestador [inherit]',0)}")
+    print(f"- Guardrails: {payload['guardrails']['blocks']} deny / {payload['guardrails']['asks']} force_ask")
+    return 0
+
+
 PRE_COMMIT_PY = r'''#!/usr/bin/env python3
 """IT Engine Lab — Pure-Python pre-commit secret scanner (Article 4)."""
 import re
@@ -511,7 +591,7 @@ def cmd_office(args: argparse.Namespace) -> int:
 
         server = ThreadingHTTPServer(("127.0.0.1", port), OfficeHandler)
         url = f"http://127.0.0.1:{port}/"
-        print(f"Serving Live 3D Virtual Office v4.4 @ {url} (polling /api/state every 1.5s) [Ctrl+C to stop]")
+        print(f"Serving Live 3D Virtual Office v4.5 @ {url} (polling /api/state every 1.5s) [Ctrl+C to stop]")
         if args.open:
             webbrowser.open(url)
         try:
@@ -537,7 +617,7 @@ def cmd_wizard(args: argparse.Namespace) -> int:
     project_root, harness_root = find_roots(args.workspace)
     menu = (
         "\n=====================================================\n"
-        "  IT Engine Lab v4.4 — Asistente Rápido en Español\n"
+        "  IT Engine Lab v4.5 — Asistente Rápido en Español\n"
         "=====================================================\n"
         "  [1] Iniciar proyecto nuevo (0 tokens -> harness/specs/projects/)\n"
         "  [2] Abrir Oficina Virtual 3D en vivo (--serve --open)\n"
@@ -592,7 +672,7 @@ def cmd_wizard(args: argparse.Namespace) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="IT Engine Lab Universal Multi-IDE & CLI Tool (v4.4.0)")
+    parser = argparse.ArgumentParser(description="IT Engine Lab Universal Multi-IDE & CLI Tool (v4.5.0)")
     sub = parser.add_subparsers(dest="subcmd", required=True)
 
     p_wizard = sub.add_parser("wizard", help="Interactive beginner-friendly Spanish menu")
@@ -624,6 +704,11 @@ def main(argv: list[str] | None = None) -> int:
     p_status = sub.add_parser("status", help="Show active project phase, metrics, and guardrail counts")
     p_status.add_argument("--workspace", help="Workspace directory")
     p_status.set_defaults(func=cmd_status)
+
+    p_health = sub.add_parser("health", help="Show live hook heartbeat, pointer sync, and Gemini 4 model/effort changes")
+    p_health.add_argument("--workspace", help="Workspace directory")
+    p_health.add_argument("--json", action="store_true", help="Emit JSON output")
+    p_health.set_defaults(func=cmd_health)
 
     p_start = sub.add_parser("start", help="Zero-token SDD project bootstrap in harness/specs/projects/<slug>/")
     p_start.add_argument("slug", help="Project slug (e.g. billing-api)")

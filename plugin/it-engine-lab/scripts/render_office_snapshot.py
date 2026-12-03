@@ -116,6 +116,7 @@ def render_office_html(workspace_arg: str | None = None, compact: bool = False) 
             "tasks": state["tasks"],
             "metrics": state["metrics"],
             "finops": state.get("finops", {}),
+            "health": state.get("health", {}),
             "audit": state.get("audit", [])[:10],
             "activity_feed": state.get("activity_feed", [])[:15],
             "policy_rules": state.get("policy_rules", [])[:20],

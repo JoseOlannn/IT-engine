@@ -775,6 +775,23 @@ def handle_pre_invocation(ctx: Context) -> dict[str, Any]:
             primary = matched_roles[0] if matched_roles else "orquestador"
             c_tier, c_slot, c_model, c_eff_en, c_eff_es = classify_task_effort(last_input, primary, cur_phase_int)
             summary_txt = re.sub(r"\s+", " ", last_input.strip())[:90]
+            if cache.get("lastRouteHash") != prompt_hash:
+                ctx.write_audit(
+                    {
+                        "ts": utc_now(),
+                        "event": "route",
+                        "session": conv_id,
+                        "type": primary,
+                        "tier": c_tier,
+                        "model_slot": c_slot,
+                        "model_name": c_model,
+                        "effort": c_eff_en,
+                        "effort_es": c_eff_es,
+                        "summary": summary_txt or "Solicitud en chat",
+                    }
+                )
+                cache["lastRouteHash"] = prompt_hash
+                cache_dirty = True
             if matched_roles and cache.get("lastSkillPromptHash") != prompt_hash:
                 for rid in matched_roles[:3]:
                     r_tier, r_slot, r_model, r_eff_en, r_eff_es = classify_task_effort(last_input, rid, cur_phase_int)

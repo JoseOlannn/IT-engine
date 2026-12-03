@@ -659,6 +659,8 @@ def collect_office_state(project_root: Path, harness_root: Path) -> dict[str, An
     }
     activity_feed: list[dict[str, str]] = []
     recent_agents: list[str] = []
+    route_counts: dict[str, int] = {"T0": 0, "T1_fast": 0, "T1": 0, "T2": 0, "T3": 0}
+    recent_routes: list[dict[str, str]] = []
     guard_blocks = 0
     guard_asks = 0
     commands_ok = 0
@@ -718,7 +720,23 @@ def collect_office_state(project_root: Path, harness_root: Path) -> dict[str, An
         ev_effort = str(ev.get("effort_es") or tier_effort_es.get(ev_tier, ""))
         ev_caller = str(ev.get("caller") or "")
         ev_callee = str(ev.get("callee") or "")
-        if kind in ("agent", "skill", "edit"):
+        if kind == "route":
+            t_key = ev_tier if ev_tier in route_counts else "T2"
+            route_counts[t_key] = route_counts.get(t_key, 0) + 1
+            rt_summary = str(ev.get("summary") or "")
+            recent_routes.append(
+                {
+                    "ts": ts_val,
+                    "tier": t_key,
+                    "effort": ev_effort or tier_effort_es.get(t_key, "Alto"),
+                    "model": ev_model or "Gemini 4 Carbon",
+                    "slot": ev_slot or "pro",
+                    "role": str(ev.get("type") or "orquestador"),
+                    "summary": rt_summary[:85],
+                }
+            )
+            record_action(str(ev.get("type") or "orquestador"), ts_val, "route", f"Esfuerzo {ev_effort or tier_effort_es.get(t_key, 'Alto')} ({t_key}): {rt_summary[:65]}", "", "Audit en vivo", ev_model, effort_label=ev_effort)
+        elif kind in ("agent", "skill", "edit"):
             at = str(ev.get("type") or "")
             summary = str(ev.get("summary") or ev.get("path") or (f"Ejecutó {at}" if at else kind))
             if kind == "agent" or ev_slot or ev_model:
@@ -841,6 +859,30 @@ def collect_office_state(project_root: Path, harness_root: Path) -> dict[str, An
         "est_saved_tokens": saved_test_bytes // 4,
     }
 
+    last_audit_ts = str(audit_events[-1].get("ts") or "") if audit_events else ""
+    last_live_ts = str(live_info.get("updated_at") or "")
+    live_stale = int(live_info.get("stale_seconds")) if last_live_ts else 999
+    audit_stale = 999
+    if last_audit_ts:
+        try:
+            dt_a = datetime.strptime(last_audit_ts, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+            audit_stale = max(0, int((datetime.now(timezone.utc) - dt_a).total_seconds()))
+        except Exception:
+            audit_stale = 999
+    stale_secs = min(live_stale, audit_stale)
+    last_ev_ts = last_audit_ts if (last_audit_ts and audit_stale <= live_stale) else (last_live_ts or last_audit_ts)
+    real_subagent_runs = sum(
+        v for k, v in real_model_runs.items() if k != "Orquestador [inherit]"
+    )
+    health_info = {
+        "hooks_alive": bool(live_info.get("updated_at") or audit_events) and stale_secs <= 300,
+        "stale_seconds": stale_secs,
+        "last_event_ts": last_ev_ts,
+        "route_counts": route_counts,
+        "recent_routes": list(reversed(recent_routes[-6:])),
+        "real_subagent_runs": real_subagent_runs,
+    }
+
     return {
         "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "workspace": str(project_root),
@@ -882,6 +924,7 @@ def collect_office_state(project_root: Path, harness_root: Path) -> dict[str, An
             "unverified": unverified,
         },
         "finops": finops,
+        "health": health_info,
         "policy_rules": policy.get("rules", []),
         "decisions": decisions,
         "lessons": lessons,

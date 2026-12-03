@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320" role="img" aria-label="IT Engine Lab Banner">
-  <title>IT Engine Lab — Architectural Studio v4.4.0</title>
+  <title>IT Engine Lab — Architectural Studio v4.5.0</title>
   <defs>
     <linearGradient id="bgCard" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#141518"/>
@@ -40,7 +40,7 @@
 
   <!-- Title & Metadata -->
   <rect x="404" y="42" width="124" height="26" rx="13" fill="#132a28" stroke="#115e59" stroke-width="1"/>
-  <text x="466" y="59" text-anchor="middle" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#2dd4bf">RELEASE v4.4.0</text>
+  <text x="466" y="59" text-anchor="middle" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#2dd4bf">RELEASE v4.5.0</text>
 
   <text x="404" y="136" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="48" font-weight="800" letter-spacing="-0.8" fill="#fafaf9">IT Engine Lab</text>
   <text x="404" y="176" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="20" font-weight="500" fill="#a1a1aa">Architectural Studio &amp; Multi-Runtime Engineering Harness</text>

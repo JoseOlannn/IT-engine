@@ -7,6 +7,8 @@ function drawWindowAndLight(drawList, x, z, w, theme) {
   drawList.push({
     depth: isoProject(x + w * 0.5, 0.5, z).depth - 0.1,
     draw: () => {
+      const vz = Math.cos(CAM.angle) - Math.sin(CAM.angle);
+      if (vz < -0.15) return;
       const colPane = CURRENT_THEME === "night" ? "rgba(56,189,248,0.16)" : (CURRENT_THEME === "sunset" ? "rgba(251,191,36,0.28)" : "rgba(224,242,254,0.45)");
       const colBeam = CURRENT_THEME === "night" ? "rgba(56,189,248,0.05)" : (CURRENT_THEME === "sunset" ? "rgba(245,158,11,0.10)" : "rgba(255,255,255,0.22)");
       const f1 = isoProject(x + 0.1, 0.01, z + 0.18), f2 = isoProject(x + w - 0.1, 0.01, z + 0.18);

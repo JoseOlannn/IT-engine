@@ -1,4 +1,4 @@
-let CAM = { x: 11.0, z: 7.8, zoom: 26, angle: 0, targetX: 11.0, targetZ: 7.8, targetZoom: 26 };
+let CAM = { x: 11.0, z: 7.9, zoom: 25, angle: 0, targetX: 11.0, targetZ: 7.9, targetZoom: 25, targetAngle: 0 };
 const KEYS = {}, HIT_BOXES = [];
 let DRAG = null, ROTATING_SPEAKERS = [], LAST_SPEAKER_SWAP = 0;
 
@@ -30,6 +30,7 @@ function loop(now) {
   CAM.x += (CAM.targetX - CAM.x) * camLerp;
   CAM.z += (CAM.targetZ - CAM.z) * camLerp;
   CAM.zoom += (CAM.targetZoom - CAM.zoom) * camLerp;
+  CAM.angle += ((CAM.targetAngle || 0) - CAM.angle) * camLerp;
   stepLife(now, dt);
   drawScene(now / 1000);
   requestAnimationFrame(loop);
