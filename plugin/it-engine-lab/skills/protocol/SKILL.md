@@ -1,6 +1,6 @@
 ---
 name: protocol
-description: "Drive the IT Engine Lab 7-phase protocol for a project (framing → validation → structuring → credentials → development → test → finalization). Use whenever the user starts, resumes, advances, blocks or asks the status of a project, or mentions phases/gates/plan/spec/handover — even if they don't say \\\"protocol\\\"."
+description: "Drive the IT Engine Lab 7-phase protocol for a project (framing → validation → structuring → credentials → development → test →..."
 ---
 
 # /protocol — phase driver

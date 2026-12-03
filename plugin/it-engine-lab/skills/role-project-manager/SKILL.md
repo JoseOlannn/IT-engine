@@ -1,6 +1,6 @@
 ---
 name: role-project-manager
-description: "Project manager role — scope and objectives, work breakdown and sequencing, Definition of Ready/Done, kanban/sprint mechanics, risk register, stakeholders and communication, status reporting, JIRA/Confluence/Trello structures, estimation and dependency tracking. Use for planning questions, prioritization, roadmaps, status updates, risk reviews, or organizing work in a tracker."
+description: "Project manager role — scope and objectives, work breakdown and sequencing, Definition of Ready/Done, kanban/sprint mechanics, risk..."
 ---
 
 # Role: Project Manager

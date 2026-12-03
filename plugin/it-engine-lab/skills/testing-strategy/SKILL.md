@@ -1,6 +1,6 @@
 ---
 name: testing-strategy
-description: "Decide test depth (quick, unit, deep) per component from criticality and complexity, design the test plan, and define efficiency checks for code that runs at scale — for applications, IaC, Kubernetes, pipelines, scripts and data. Use when planning phase 6, when asked \\\"how should we test this\\\", or whenever tests must be written or a verification command chosen."
+description: "Decide test depth (quick, unit, deep) per component from criticality and complexity, design the test plan, and define efficiency..."
 ---
 
 # testing-strategy

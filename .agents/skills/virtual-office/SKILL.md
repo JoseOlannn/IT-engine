@@ -1,10 +1,6 @@
 ---
 name: virtual-office
-description: >-
-  Open or render the IT Engine Lab Virtual Agent Office ("La Oficina Virtual de Agentes")
-  showing all 6 engineering departments, 15 subagents, 26 specialist roles, 7-phase pipeline,
-  live steps & model/effort telemetry, task board, and 108 security guardrails. Use whenever the user asks to see the agents,
-  office view, dashboard, visual status, or invokes /virtual-office.
+description: "Open or render the IT Engine Lab Virtual Agent Office (\"La Oficina Virtual de Agentes\") showing all 6 engineering departments, 15..."
 ---
 
 # /virtual-office — Centro Visual y Oficina de Agentes

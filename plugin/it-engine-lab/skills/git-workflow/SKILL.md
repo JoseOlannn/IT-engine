@@ -1,6 +1,6 @@
 ---
 name: git-workflow
-description: "Apply git best practices — GitFlow branching (standard for every repo and PR), branch naming, Conventional Commits, PR size and description, semantic versioning, annotated tags, releases and changelogs, expand→contract migrations, safe rebase/reset — for the active repository. Use whenever committing, branching, tagging, releasing, opening PRs or cleaning history."
+description: "Apply git best practices — GitFlow branching (standard for every repo and PR), branch naming, Conventional Commits, PR size and..."
 ---
 
 # git-workflow

@@ -1,6 +1,6 @@
 ---
 name: role-ux-ui
-description: "UX/UI engineer role (optional 13th role) — user flows, information architecture, accessible and consistent interfaces, frontend conventions (TypeScript strict, React with TanStack Query, Tailwind/shadcn, Vite), design tokens and component states, usability review. Use for UI screens, flows, frontend code conventions, accessibility checks or design critiques."
+description: "UX/UI engineer role (optional 13th role) — user flows, information architecture, accessible and consistent interfaces, frontend..."
 ---
 
 # Role: UX/UI Engineer

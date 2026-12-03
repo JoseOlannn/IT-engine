@@ -1,6 +1,6 @@
 ---
 name: role-cloud-finops
-description: "Cloud & AI FinOps role — AWS/Azure/GCP cost optimization, budgets, idle resource cleanup, Kubernetes rightsizing, and Gemini 4 token tiering (Hydrogen/Argon/Neon/Carbon)."
+description: "Cloud & AI FinOps role — AWS/Azure/GCP cost optimization, budgets, idle resource cleanup, Kubernetes rightsizing, and Gemini 4..."
 ---
 
 # Cloud & AI FinOps Specialist

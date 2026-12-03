@@ -493,6 +493,14 @@ def cmd_health(args: argparse.Namespace) -> int:
         else:
             pointers.append({"path": str(pf), "workspace": "", "updated_at": "", "matches_current": False})
 
+    global_plugin_skills = Path.home() / ".gemini" / "config" / "plugins" / "it-engine-lab" / "skills"
+    ws_skills = project_root / ".agents" / "skills"
+    duplicate_plugin_active = (
+        ws_skills.is_dir()
+        and global_plugin_skills.is_dir()
+        and ws_skills.resolve() != global_plugin_skills.resolve()
+    )
+
     payload = {
         "workspace": st["workspace"],
         "project": proj.get("display_name", proj.get("name", "none")),
@@ -516,6 +524,7 @@ def cmd_health(args: argparse.Namespace) -> int:
             "asks": st.get("metrics", {}).get("guard_asks", 0),
         },
         "pointers": pointers,
+        "duplicate_plugin_active": duplicate_plugin_active,
     }
     if args.json:
         print(json.dumps(payload, indent=2, ensure_ascii=False))
@@ -539,6 +548,8 @@ def cmd_health(args: argparse.Namespace) -> int:
     runs = payload["real_model_runs"]
     print(f"- Despachos reales por slot: Hydrogen[flash_lite]={runs.get('Gemini 4 Hydrogen [flash_lite]',0)} · Argon[flash]={runs.get('Gemini 4 Argon [flash]',0)} · Neon[flash]={runs.get('Gemini 4 Neon [flash]',0)} · Carbon[pro]={runs.get('Gemini 4 Carbon [pro]',0)} · Orquestador[inherit]={runs.get('Orquestador [inherit]',0)}")
     print(f"- Guardrails: {payload['guardrails']['blocks']} deny / {payload['guardrails']['asks']} force_ask")
+    if duplicate_plugin_active:
+        print("- [AVISO Tokens] Plugin global + .agents/ activos a la vez (skills duplicadas); al editar este repo puedes pausar el plugin o usar /compact.")
     return 0
 
 

@@ -1,6 +1,6 @@
 ---
 name: sdd-spec
-description: "Write or amend a spec.md (what and why, no implementation details) from a brief using the IT Engine Lab template, with [NEEDS CLARIFICATION] markers and a criticality assessment. Use for any new feature, system, migration or project before planning, including quick specs outside the full protocol."
+description: "Write or amend a spec.md (what and why, no implementation details) from a brief using the IT Engine Lab template, with [NEEDS..."
 ---
 
 # /sdd-spec — specification

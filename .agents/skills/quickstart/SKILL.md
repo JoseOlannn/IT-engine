@@ -1,6 +1,6 @@
 ---
 name: quickstart
-description: "Interactive beginner guide in Spanish — helps any user start using IT Engine Lab in 30 seconds by choosing between /protocol, a direct specialist role, or /virtual-office. Trigger on 'como empiezo', 'guia rapida', 'ayuda herness', or /quickstart."
+description: "Interactive beginner guide in Spanish — helps any user start using IT Engine Lab in 30 seconds by choosing between /protocol, a..."
 ---
 
 # /quickstart — Guía Express en 30 segundos

@@ -1,6 +1,6 @@
 ---
 name: role-devsecops
-description: "DevSecOps role — security gates in pipelines, secrets management, IAM least privilege, supply-chain security (SBOM, pinning, signing), container/IaC/application scanning, threat modelling, hardening and compliance evidence. Use for any security review, \\\"is this safe\\\", vulnerability triage, secret handling, IAM policies, network exposure, or before production deployments."
+description: "DevSecOps role — security gates in pipelines, secrets management, IAM least privilege, supply-chain security (SBOM, pinning..."
 ---
 
 # Role: DevSecOps

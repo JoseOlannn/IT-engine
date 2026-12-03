@@ -1,6 +1,6 @@
 ---
 name: role-devops
-description: "DevOps role — CI/CD pipelines (GitHub Actions, GitLab CI, Azure Pipelines), containers (Docker/Podman) and registries, infrastructure as code (Terraform/OpenTofu, CloudFormation/CDK, Bicep), environments and release automation, GitOps (Argo CD/Flux), Kubernetes deployment manifests and Helm charts. Use for building or fixing pipelines, Dockerfiles, IaC modules, deployment automation, environment promotion or release mechanics."
+description: "DevOps role — CI/CD pipelines (GitHub Actions, GitLab CI, Azure Pipelines), containers (Docker/Podman) and registries..."
 ---
 
 # Role: DevOps

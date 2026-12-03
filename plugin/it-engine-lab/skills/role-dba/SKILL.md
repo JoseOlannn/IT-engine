@@ -1,6 +1,6 @@
 ---
 name: role-dba
-description: "Database Administrator & Architect role — PostgreSQL, MySQL, SQL Server, SQLite, indexing, EXPLAIN ANALYZE query tuning, expand-contract zero-downtime migrations, locking analysis, and backup/restore drills."
+description: "Database Administrator & Architect role — PostgreSQL, MySQL, SQL Server, SQLite, indexing, EXPLAIN ANALYZE query tuning..."
 ---
 
 # DBA & Database Tuning Specialist

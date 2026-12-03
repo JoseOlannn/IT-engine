@@ -1,6 +1,6 @@
 ---
 name: role-data-scientist
-description: "Data scientist role — framing predictive or statistical problems, experiment design, feature engineering, model training/evaluation/selection, baselines, leakage checks, MLOps basics (tracking, versioning, deployment, monitoring, drift). Use for ML models, forecasting, A/B tests, anomaly detection, scoring, or when the user asks \\\"can we predict/classify/optimize this\\\"."
+description: "Data scientist role — framing predictive or statistical problems, experiment design, feature engineering, model..."
 ---
 
 # Role: Data Scientist

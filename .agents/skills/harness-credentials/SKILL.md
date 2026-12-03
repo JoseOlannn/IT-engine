@@ -1,6 +1,6 @@
 ---
 name: harness-credentials
-description: "Phase 4 procedure — inventory every external system the plan touches, request credentials out of band (never in chat), validate each connection read-only with the credential-checker sub-agent, and loop until all are green. User-invoked only."
+description: "Phase 4 procedure — inventory every external system the plan touches, request credentials out of band (never in chat), validate..."
 ---
 
 # /harness-credentials — permissions, credentials and connections

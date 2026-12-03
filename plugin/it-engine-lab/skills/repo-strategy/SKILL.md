@@ -1,6 +1,6 @@
 ---
 name: repo-strategy
-description: "Propose how to split a project into repositories (single repo, IaC + app, platform + services, data platform, monorepo), with git model, protected branches, conventions and cross-repo contracts. Use when starting a project, when the user asks \\\"one repo or several\\\", or when IaC, web app and architecture artifacts need homes."
+description: "Propose how to split a project into repositories (single repo, IaC + app, platform + services, data platform, monorepo), with git..."
 ---
 
 # /repo-strategy — repository layout

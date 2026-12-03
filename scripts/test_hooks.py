@@ -2062,6 +2062,44 @@ def main() -> int:
         f"agents_bytes={agents_bytes} gemini_bytes={gemini_bytes}",
     )
 
+    skill_mds = sorted((ROOT / ".agents" / "skills").glob("*/SKILL.md"))
+    long_descs: list[str] = []
+    for smd in skill_mds:
+        s_lines = smd.read_text(encoding="utf-8", errors="replace").splitlines()
+        end_i = next((i for i in range(1, len(s_lines)) if s_lines[i].strip() == "---"), 0)
+        d_val = ""
+        for fl in s_lines[1:end_i]:
+            if fl.startswith("description:"):
+                raw_v = fl.split(":", 1)[1].strip()
+                if raw_v.startswith('"') and raw_v.endswith('"'):
+                    try:
+                        d_val = str(json.loads(raw_v))
+                    except Exception:
+                        d_val = raw_v[1:-1]
+                else:
+                    d_val = raw_v.strip("'\"")
+                break
+        if not (0 < len(d_val) <= 140):
+            long_descs.append(f"{smd.parent.name}:{len(d_val)}")
+    p_dup_health = subprocess.run(
+        [sys.executable, str(ROOT / "scripts" / "harness_cli.py"), "health", "--json"],
+        cwd=str(ROOT),
+        capture_output=True,
+        text=True,
+        timeout=15,
+    )
+    dup_flag_ok = False
+    if p_dup_health.returncode == 0:
+        try:
+            dup_flag_ok = isinstance(json.loads(p_dup_health.stdout).get("duplicate_plugin_active"), bool)
+        except Exception:
+            dup_flag_ok = False
+    check(
+        "v4.6.0 >=43 skill descriptions compacted <= 140 chars & health --json reports duplicate_plugin_active",
+        len(skill_mds) >= 43 and not long_descs and dup_flag_ok,
+        f"skills={len(skill_mds)} long_descs={long_descs} dup_flag_ok={dup_flag_ok}",
+    )
+
     print(f"== hook, policy & MCP tests: {passed} passed, {failed} failed ==")
     return 1 if failed > 0 else 0
 

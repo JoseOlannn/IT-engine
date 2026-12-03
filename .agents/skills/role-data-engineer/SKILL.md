@@ -1,6 +1,6 @@
 ---
 name: role-data-engineer
-description: "Data engineer role — production-grade pipelines (batch and streaming), ETL/ELT architecture, orchestration (Airflow/Dagster/Prefect/ADF), lakehouse and warehouse modelling (Postgres, Redshift, Synapse, Snowflake, BigQuery, Databricks), dbt, data quality, idempotency, backfills, cost and performance of data workloads. Use for anything that moves, transforms, models or validates data at scale, including Python pipeline design."
+description: "Data engineer role — production-grade pipelines (batch and streaming), ETL/ELT architecture, orchestration..."
 ---
 
 # Role: Data Engineer

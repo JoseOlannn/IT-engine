@@ -1,6 +1,6 @@
 ---
 name: role-sre
-description: "Site reliability engineer role — SLIs/SLOs and error budgets, observability design, alerting that pages on symptoms, incident response and blameless postmortems, capacity planning, Kubernetes autoscaling (HPA/VPA/KEDA/Cluster Autoscaler/Karpenter) realities, resilience testing and toil reduction. Use for reliability questions, \\\"why is it slow/down\\\", autoscaling, alerts, on-call, incidents, capacity or performance under load."
+description: "Site reliability engineer role — SLIs/SLOs and error budgets, observability design, alerting that pages on symptoms, incident..."
 ---
 
 # Role: SRE

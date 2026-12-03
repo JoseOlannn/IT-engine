@@ -1,6 +1,6 @@
 ---
 name: role-sysops
-description: "SysOps role — day-2 operations of cloud and platform resources on AWS/Azure: monitoring and alert handling, patching and maintenance windows, backups/restores, access requests, cost operations (budgets, rightsizing, idle resources), capacity and quota management, routine runbook execution and change tickets. Use for operating existing systems, \\\"keep it running\\\" tasks, cost reviews, housekeeping or scheduled maintenance."
+description: "SysOps role — day-2 operations of cloud and platform resources on AWS/Azure: monitoring and alert handling, patching and..."
 ---
 
 # Role: SysOps

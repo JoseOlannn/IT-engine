@@ -1,6 +1,6 @@
 ---
 name: role-sysadmin
-description: "System administrator role — Linux (any distribution), Windows Server and macOS administration, server provisioning and hardening, users/access/sudo, networking and firewalls, storage and backups, services (systemd), patching, MicroK8s/k3s on hosts, troubleshooting broken packages and services, and step-by-step installation manuals. Use for anything on a host/VM/bare metal, OS configuration, local clusters, or \\\"install/configure/fix X on the server\\\"."
+description: "System administrator role — Linux (any distribution), Windows Server and macOS administration, server provisioning and hardening..."
 ---
 
 # Role: SysAdmin

@@ -1,6 +1,6 @@
 ---
 name: role-software-engineer
-description: "Senior software engineer role — system and code design, interfaces and contracts, maintainability, code review, refactoring strategy, performance and reliability of application code in any language. Use for designing modules/services/APIs, reviewing code quality, deciding patterns, planning refactors or when a task says \\\"software engineer\\\"; pair with role-developer for the implementation itself."
+description: "Senior software engineer role — system and code design, interfaces and contracts, maintainability, code review, refactoring..."
 ---
 
 # Role: Software Engineer

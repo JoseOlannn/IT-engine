@@ -1,6 +1,6 @@
 ---
 name: runbook
-description: "Generate a step-by-step operations manual (runbook) or user manual from what was actually executed — PROGRESS.md, audit.jsonl commands, test results, configs — using the harness template; Markdown by default, HTML on request. Use when the user asks for a manual, runbook, how-to, installation guide or hand-over document."
+description: "Generate a step-by-step operations manual (runbook) or user manual from what was actually executed"
 ---
 
 # /runbook — manuals built from evidence

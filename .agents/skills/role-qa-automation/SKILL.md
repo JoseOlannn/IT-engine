@@ -1,6 +1,6 @@
 ---
 name: role-qa-automation
-description: "QA & Test Automation role — Playwright, Cypress, pytest E2E, API contract tests, visual regression, test fixtures, flaky-test isolation, and CI quality gates. Use when designing end-to-end test suites, browser automation, or release QA."
+description: "QA & Test Automation role — Playwright, Cypress, pytest E2E, API contract tests, visual regression, test fixtures, flaky-test..."
 ---
 
 # QA & Test Automation Specialist

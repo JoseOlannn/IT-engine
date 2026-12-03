@@ -1,6 +1,6 @@
 ---
 name: retro
-description: "Run the end-of-project retrospective that feeds the harness back — lessons appended to harness/feedback/LESSONS.md and concrete one-file patch proposals (AGENTS.md line, skill reference, hook pattern, routing rule). Use at phase 7, after an incident, or whenever the user says \\\"what should we learn / improve the harness\\\"."
+description: "Run the end-of-project retrospective that feeds the harness back"
 ---
 
 # /retro — feedback loop

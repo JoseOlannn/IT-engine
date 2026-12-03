@@ -1,6 +1,6 @@
 ---
 name: deploy-advisor
-description: "Decide and design how each component is deployed and released: platform (serverless, managed containers, Kubernetes, VMs, PaaS/edge, app stores), delivery mechanism (CI push, GitOps, immutable images) and release strategy (rolling, blue/green, canary, rings, A/B, shadow, feature flags), with migrations and rollback; asks, researches and scores by criticality, downtime tolerance, traffic, data coupling, cost and team. Use when a plan needs a deploy approach or the user asks \\\"how should we deploy this\\\", \\\"which release strategy?\\\", \\\"ECS or EKS?\\\", \\\"AKS, Container Apps or App Service?\\\", \\\"blue-green or canary?\\\", zero-downtime, progressive rollout, or after a bad release."
+description: "Decide and design how each component is deployed and released: platform (serverless, managed containers, Kubernetes, VMs..."
 ---
 
 # /deploy-advisor — platform, mechanism and release strategy

@@ -1187,6 +1187,68 @@ def add_custom_skills(skills_dst: Path) -> None:
     (pw_dir / "SKILL.md").write_text(PARALLEL_WORKFLOWS_SKILL_MD, encoding="utf-8")
 
 
+def compact_skill_descriptions(skills_dst: Path, max_len: int = 135) -> tuple[int, int]:
+    """Compact every SKILL.md YAML description to <= max_len chars while preserving body & frontmatter."""
+    before_bytes = 0
+    after_bytes = 0
+    for skill_md in sorted(skills_dst.glob("*/SKILL.md")):
+        raw = skill_md.read_text(encoding="utf-8", errors="replace")
+        lines = raw.splitlines()
+        if not lines or lines[0].strip() != "---":
+            continue
+        end_idx = next((i for i in range(1, len(lines)) if lines[i].strip() == "---"), None)
+        if end_idx is None:
+            continue
+        fm_lines = lines[1:end_idx]
+        body = "\n".join(lines[end_idx + 1 :])
+
+        new_fm: list[str] = []
+        i = 0
+        while i < len(fm_lines):
+            line = fm_lines[i]
+            if line.startswith("description:"):
+                val = line.split(":", 1)[1].strip()
+                if val in (">-", ">", "|-", "|"):
+                    block: list[str] = []
+                    i += 1
+                    while i < len(fm_lines) and (fm_lines[i].startswith("  ") or not fm_lines[i].strip()):
+                        block.append(fm_lines[i].strip())
+                        i += 1
+                    desc = " ".join(b for b in block if b)
+                else:
+                    if val.startswith('"') and val.endswith('"'):
+                        try:
+                            desc = str(json.loads(val))
+                        except Exception:
+                            desc = val[1:-1]
+                    elif val.startswith("'") and val.endswith("'"):
+                        desc = val[1:-1]
+                    else:
+                        desc = val
+                    i += 1
+                before_bytes += len(desc.encode("utf-8"))
+                desc = " ".join(desc.split())
+                if len(desc) > max_len:
+                    first_s = desc.split(". ", 1)[0].rstrip(".")
+                    first_d = desc.split(" — ", 1)[0].strip()
+                    if 45 <= len(first_s) <= max_len:
+                        desc = first_s + ("." if len(first_s) + 1 <= max_len else "")
+                    elif 45 <= len(first_d) <= max_len:
+                        desc = first_d
+                    else:
+                        cut = desc[: max_len - 3].rsplit(" ", 1)[0].rstrip(",;:-")
+                        desc = (cut if len(cut) >= 30 else desc[: max_len - 3].rstrip()) + "..."
+                after_bytes += len(desc.encode("utf-8"))
+                new_fm.append(f"description: {json.dumps(desc, ensure_ascii=False)}")
+                continue
+            new_fm.append(line)
+            i += 1
+
+        out = "\n".join(["---", *new_fm, "---"]) + "\n" + body.rstrip() + "\n"
+        skill_md.write_text(out, encoding="utf-8")
+    return before_bytes, after_bytes
+
+
 def build_inventory_file() -> None:
     entries: list[str] = [
         "AGENTS.md",
@@ -1536,6 +1598,8 @@ def main() -> int:
     from extra_pack_v4 import add_extra_v4_pack
 
     add_extra_v4_pack(agents_dst, skills_dst)
+    before_b, after_b = compact_skill_descriptions(skills_dst)
+    print(f"   Compacted skill descriptions: {before_b}B -> {after_b}B")
     build_inventory_file()
 
     print("6/7 Building Multi-IDE/CLI bridges (GEMINI.md, .gemini/, .vscode/, .github/, .cursor/)...")

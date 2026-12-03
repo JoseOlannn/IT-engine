@@ -1,6 +1,6 @@
 ---
 name: role-frontend
-description: "Frontend Engineer role — React, Next.js, Vue, Vite, TypeScript strict, state management, TanStack Query, Core Web Vitals, keyboard accessibility, component testing, and responsive UI architecture."
+description: "Frontend Engineer role — React, Next.js, Vue, Vite, TypeScript strict, state management, TanStack Query, Core Web Vitals, keyboard..."
 ---
 
 # Frontend Engineer Specialist

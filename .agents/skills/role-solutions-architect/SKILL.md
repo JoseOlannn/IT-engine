@@ -1,6 +1,6 @@
 ---
 name: role-solutions-architect
-description: "Solutions architect role for AWS and Azure — target architectures, Well-Architected trade-offs (security, reliability, performance, cost, operations), landing zones, networking, identity, service selection and equivalents across clouds, migration paths, cost estimates and architecture diagrams/ADRs. Use for any design-level cloud question, \\\"how should we architect X\\\", service comparisons, HA/DR, or cost sizing. Not for choosing where a component runs or how it is released: deploy-advisor."
+description: "Solutions architect role for AWS and Azure — target architectures, Well-Architected trade-offs (security, reliability, performance..."
 ---
 
 # Role: Solutions Architect (AWS & Azure)

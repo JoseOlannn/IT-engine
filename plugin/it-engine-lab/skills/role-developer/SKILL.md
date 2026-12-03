@@ -1,6 +1,6 @@
 ---
 name: role-developer
-description: "Hands-on developer role — implements features, fixes bugs, writes tests and scripts in Python, Go, Java/Kotlin, TypeScript and Bash following the project's conventions, framework idioms (FastAPI, Django, Spring, Gin…) and the path-scoped language rules. Use for any coding task, bug fix, script, CLI, API endpoint, library integration or test writing."
+description: "Hands-on developer role — implements features, fixes bugs, writes tests and scripts in Python, Go, Java/Kotlin, TypeScript and Bash..."
 ---
 
 # Role: Developer

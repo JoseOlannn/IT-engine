@@ -1,6 +1,6 @@
 ---
 name: role-mobile
-description: "Mobile Engineer role — Android (Kotlin, Jetpack Compose), iOS (Swift, SwiftUI), Flutter, React Native, offline-first sync, deep links, push notifications, and mobile release stores."
+description: "Mobile Engineer role — Android (Kotlin, Jetpack Compose), iOS (Swift, SwiftUI), Flutter, React Native, offline-first sync, deep..."
 ---
 
 # Mobile Engineer Specialist

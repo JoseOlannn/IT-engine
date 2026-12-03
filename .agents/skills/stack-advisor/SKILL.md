@@ -1,6 +1,6 @@
 ---
 name: stack-advisor
-description: "Recommend the best technology stack for a project or component (languages, container tooling, Terraform vs CloudFormation vs Bicep, AWS vs Azure services, databases, CI/CD, observability like Grafana/Kibana/Datadog/Splunk/Site24x7, tracking like JIRA/Confluence/Trello) scored by criticality, cost, team skills, integration and lock-in. Use whenever the user asks \\\"which tool/stack/service should we use\\\" or picks between named options (e.g. \\\"Terraform or Bicep?\\\", \\\"Postgres or DynamoDB?\\\", \\\"Datadog or Grafana?\\\"), compares technologies, or a plan needs a stack decision — even when the answer seems obvious. Not for where it runs or how it is released: deploy-advisor."
+description: "Recommend the best technology stack for a project or component (languages, container tooling, Terraform vs CloudFormation vs Bicep..."
 ---
 
 # /stack-advisor — stack selection

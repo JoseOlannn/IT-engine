@@ -1,6 +1,6 @@
 ---
 name: sdd-plan
-description: "Produce plan.md (architecture, stack, repositories, environments, delivery order, constitution gates) from a validated spec using the IT Engine Lab template and the stack/repo advisors. Use when a spec exists and the user asks how to build it, for architecture proposals, or in phase 3."
+description: "Produce plan.md (architecture, stack, repositories, environments, delivery order, constitution gates) from a validated spec using..."
 ---
 
 # /sdd-plan — implementation plan

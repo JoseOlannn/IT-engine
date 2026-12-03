@@ -1,9 +1,6 @@
 ---
 name: harness-doctor
-description: >-
-  Self-check of the IT Engine Lab Antigravity installation — validates AGENTS.md,
-  CONSTITUTION.md, hooks.json, agy_hooks.py, 11 glob rules, 15 subagents, 43 skills,
-  workflows, modular Virtual Office MCP App, critical-actions.txt regexes, and simulated guardrail decisions.
+description: "Self-check of the IT Engine Lab Antigravity installation"
 ---
 
 # /harness-doctor — Antigravity installation self-check

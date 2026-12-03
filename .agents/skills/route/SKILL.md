@@ -1,6 +1,6 @@
 ---
 name: route
-description: "Show or override the model tier (T0 Gemini 4 Hydrogen / T1_fast Argon / T1 Neon / T2-T3 Carbon) and effort for a task or a kind of work using harness/models/routing.yaml; explains the rule that matched and records manual overrides. Use when the user asks which model to use, says a task is too slow/expensive/weak, or wants to change routing."
+description: "Show or override the model tier (T0 Gemini 4 Hydrogen / T1_fast Argon / T1 Neon / T2-T3 Carbon) and effort for a task or a kind of..."
 ---
 
 # /route — model tier lookup and override
