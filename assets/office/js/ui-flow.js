@@ -60,8 +60,8 @@ function renderFlowView() {
         <b style="font-size:12px;">${escHtml(s.name)}</b>
         <span class="chip ${working ? "chip-model" : ""}">${escHtml((MODEL_COLORS[mod] || {}).short || mod)} · ${escHtml(eff)}</span>
       </div>
-      <div style="font-size:11px;color:#52525b;line-height:1.35;">${escHtml(note.length > 78 ? note.slice(0, 76) + "..." : note)}</div>
-      <div style="font-size:10px;color:#0f766e;margin-top:5px;font-weight:600;">${working ? "Activo ahora" : ("Despachos: " + (s.dispatches || 0))}</div>
+      <div style="font-size:11px;color:#6F5A45;line-height:1.35;">${escHtml(note.length > 78 ? note.slice(0, 76) + "..." : note)}</div>
+      <div style="font-size:10px;color:#4A7C3A;margin-top:5px;font-weight:700;">${working ? "Activo ahora" : ("Despachos: " + (s.dispatches || 0))}</div>
     </div>`;
   }).join("");
 
@@ -71,7 +71,7 @@ function renderFlowView() {
     : "";
 
   const hooksOk = STATE.health && STATE.health.hooks_alive;
-  const miniLogo = '<svg viewBox="0 0 256 256" width="16" height="16" style="border-radius:4px;vertical-align:middle;"><rect x="8" y="8" width="240" height="240" rx="52" fill="#18181b"/><polygon points="128,48 198,88 128,128 58,88" fill="#27272a" stroke="#e7e5e0" stroke-width="10"/><circle cx="128" cy="128" r="24" fill="#2dd4bf"/></svg>';
+  const miniLogo = '<svg viewBox="0 0 256 256" width="16" height="16" style="border-radius:4px;vertical-align:middle;"><rect x="8" y="8" width="240" height="240" rx="52" fill="#3B2818"/><polygon points="128,48 198,88 128,128 58,88" fill="#F6CE55" stroke="#3B2818" stroke-width="8"/><circle cx="128" cy="128" r="24" fill="#5B9CE6"/></svg>';
   el.innerHTML = `
     <div class="flow-sec">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">

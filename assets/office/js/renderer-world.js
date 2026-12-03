@@ -68,8 +68,8 @@ function drawScreenPixels(px, py, pw, ph, kind, t, theme) {
       ctx.fillStyle = col; ctx.fillRect(px - pw * 0.32 + i * (pw * 0.22), py - 2 - bh, pw * 0.16, bh);
     });
   } else {
-    const colA = (kind === "test" || kind === "server") ? theme.accent : "#cbd5e1";
-    const colB = (kind === "diff" || kind === "vault") ? "#d97706" : "#64748b";
+    const colA = (kind === "test" || kind === "server") ? "#7EC068" : "#F6CE55";
+    const colB = (kind === "diff" || kind === "vault") ? "#EE921D" : "#5B9CE6";
     for (let l = 0; l < 3; l++) { ctx.fillStyle = l === step % 3 ? colA : colB; ctx.fillRect(px - pw * 0.36, py - ph + 2 + l * 3, pw * (0.45 + ((l + step) % 2) * 0.25), 1.5); }
   }
 }
@@ -91,33 +91,37 @@ function pushMonitor(drawList, x, y, z, screenKind, t, theme) {
 }
 
 function drawRoomBanner(wx, wz, label, theme) {
-  const p = isoProject(wx, 1.55, wz);
-  ctx.font = "600 10px ui-sans-serif, system-ui, sans-serif";
-  const bw = ctx.measureText(label).width + 14;
-  roundRectPath(ctx, p.sx - bw * 0.5, p.sy - 8, bw, 16, 5);
+  const p = isoProject(wx, 1.55, wz), ink = CURRENT_THEME === "night" ? "#8C7055" : "#3B2818";
+  ctx.font = "800 10px ui-sans-serif, system-ui, sans-serif";
+  const bw = ctx.measureText(label).width + 16;
+  roundRectPath(ctx, p.sx - bw * 0.5, p.sy - 6.5, bw, 17, 7);
+  ctx.fillStyle = ink; ctx.fill();
+  roundRectPath(ctx, p.sx - bw * 0.5, p.sy - 8.5, bw, 17, 7);
   ctx.fillStyle = theme.labelBg; ctx.fill();
-  ctx.strokeStyle = "rgba(113,113,122,0.35)"; ctx.lineWidth = 1; ctx.stroke();
-  ctx.fillStyle = theme.labelFg; ctx.textBaseline = "middle"; ctx.fillText(label, p.sx - bw * 0.5 + 7, p.sy);
+  ctx.strokeStyle = ink; ctx.lineWidth = 1.3; ctx.stroke();
+  ctx.fillStyle = theme.labelFg; ctx.textBaseline = "middle"; ctx.fillText(label, p.sx - bw * 0.5 + 8, p.sy);
 }
 
 function buildWorldDrawList(drawList, t, theme) {
-  pushFloorPoly(-0.6, -0.6, 22.6, 16.2, -0.05, theme.slab, theme.slabSide);
-  pushFloorPoly(0.4, 0.4, 8.8, 9.4, 0, theme.woodFloor, "rgba(120,83,45,0.16)");
-  drawFloorGrid(0.4, 0.4, 8.8, 9.4, 8.4, 0.9, "rgba(120,83,45,0.08)");
-  pushFloorPoly(0.4, 9.5, 8.8, 12.5, 0, theme.aiFloor, "rgba(15,118,110,0.20)");
-  pushFloorPoly(0.4, 12.55, 8.8, 15.5, 0, theme.bizFloor || theme.tileFloor, "rgba(180,83,9,0.18)");
-  pushFloorPoly(8.9, 4.2, 21.6, 9.4, 0, theme.tileFloor, "rgba(113,113,122,0.16)");
-  drawFloorGrid(8.9, 4.2, 21.6, 9.4, 1.6, 1.3, "rgba(113,113,122,0.08)");
-  pushFloorPoly(8.9, 0.4, 21.6, 4.2, 0, theme.suiteFloor, "rgba(82,82,91,0.16)");
-  pushFloorPoly(8.9, 9.5, 21.6, 15.5, 0, theme.labFloor, "rgba(255,255,255,0.08)");
-  drawFloorGrid(8.9, 9.5, 21.6, 15.5, 2.0, 2.0, "rgba(255,255,255,0.05)");
+  const ink = CURRENT_THEME === "night" ? "rgba(140,112,85,0.45)" : "rgba(59,40,24,0.42)";
+  pushFloorPoly(-0.35, -0.35, 22.9, 16.5, -0.09, "rgba(59,40,24,0.12)", null);
+  pushFloorPoly(-0.6, -0.6, 22.6, 16.2, -0.05, theme.slab, ink);
+  pushFloorPoly(0.4, 0.4, 8.8, 9.4, 0, theme.woodFloor, ink);
+  drawFloorGrid(0.4, 0.4, 8.8, 9.4, 8.4, 0.9, "rgba(59,40,24,0.10)");
+  pushFloorPoly(0.4, 9.5, 8.8, 12.5, 0, theme.aiFloor, ink);
+  pushFloorPoly(0.4, 12.55, 8.8, 15.5, 0, theme.bizFloor || theme.tileFloor, ink);
+  pushFloorPoly(8.9, 4.2, 21.6, 9.4, 0, theme.tileFloor, ink);
+  drawFloorGrid(8.9, 4.2, 21.6, 9.4, 1.6, 1.3, "rgba(59,40,24,0.08)");
+  pushFloorPoly(8.9, 0.4, 21.6, 4.2, 0, theme.suiteFloor, ink);
+  pushFloorPoly(8.9, 9.5, 21.6, 15.5, 0, theme.labFloor, "rgba(255,255,255,0.10)");
+  drawFloorGrid(8.9, 9.5, 21.6, 15.5, 2.0, 2.0, "rgba(255,255,255,0.06)");
   pushFloorPoly(9.0, 5.0, 12.4, 8.6, 0.03, theme.grass, theme.grassEdge);
 
-  drawRug(0.7, 6.8, 2.9, 8.7, "rgba(15,118,110,0.12)", "rgba(15,118,110,0.25)");
-  pushPrism(drawList, 0.4, 0, 0.3, 8.5, 1.35, 0.14, theme.wallTop, theme.wallLeft, theme.wallRight);
-  pushPrism(drawList, 8.9, 0, 0.3, 6.3, 1.35, 0.14, theme.wallTop, theme.wallLeft, theme.wallRight);
-  pushPrism(drawList, 15.2, 0, 0.3, 6.4, 1.35, 0.14, theme.wallTop, theme.wallLeft, theme.wallRight);
-  pushPrism(drawList, 0.3, 0, 0.3, 0.14, 1.35, 15.2, theme.wallTop, theme.wallLeft, theme.wallRight);
+  drawRug(0.7, 6.8, 2.9, 8.7, "rgba(238,146,29,0.16)", ink);
+  pushPrism(drawList, 0.4, 0, 0.3, 8.5, 1.35, 0.14, theme.wallTop, theme.wallLeft, theme.wallRight, ink);
+  pushPrism(drawList, 8.9, 0, 0.3, 6.3, 1.35, 0.14, theme.wallTop, theme.wallLeft, theme.wallRight, ink);
+  pushPrism(drawList, 15.2, 0, 0.3, 6.4, 1.35, 0.14, theme.wallTop, theme.wallLeft, theme.wallRight, ink);
+  pushPrism(drawList, 0.3, 0, 0.3, 0.14, 1.35, 15.2, theme.wallTop, theme.wallLeft, theme.wallRight, ink);
   [2.2, 6.2, 10.2, 14.0, 17.8].forEach(wx => drawWindowAndLight(drawList, wx, 0.44, 2.1, theme));
 
   for (let i = 0; i < 4; i++) {
@@ -189,21 +193,22 @@ function buildWorldDrawList(drawList, t, theme) {
     depth: isoProject(10.7, 0.05, 7.2).depth,
     draw: () => {
       const p = isoProject(10.7, 0.05, 7.2), rx = CAM.zoom * 0.85, ry = CAM.zoom * 0.42;
-      ctx.fillStyle = CURRENT_THEME === "night" ? "#1e3a3a" : "#0e7490"; ctx.beginPath(); ctx.ellipse(p.sx, p.sy, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = "#a8a29e"; ctx.lineWidth = 1.6; ctx.stroke();
+      ctx.fillStyle = CURRENT_THEME === "night" ? "#26486B" : "#5B9CE6"; ctx.beginPath(); ctx.ellipse(p.sx, p.sy, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#3B2818"; ctx.lineWidth = 1.6; ctx.stroke();
       for (let k = 0; k < 2; k++) {
         const ang = t * (0.7 + k * 0.35) + k * Math.PI;
-        ctx.fillStyle = k === 0 ? "#ea580c" : "#f5f5f4"; ctx.beginPath(); ctx.ellipse(p.sx + Math.cos(ang) * rx * 0.5, p.sy + Math.sin(ang) * ry * 0.5, 3.6, 1.8, ang + 1.2, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = k === 0 ? "#EE921D" : "#FFFDF8"; ctx.beginPath(); ctx.ellipse(p.sx + Math.cos(ang) * rx * 0.5, p.sy + Math.sin(ang) * ry * 0.5, 3.6, 1.8, ang + 1.2, 0, Math.PI * 2); ctx.fill();
       }
     }
   });
-  pushPrism(drawList, 9.7, 0.03, 6.1, 0.32, 0.9, 0.32, "#78350f", "#5c2b0e", "#451a03");
+  pushPrism(drawList, 9.7, 0.03, 6.1, 0.32, 0.9, 0.32, "#78350F", "#5C3C20", "#3B2818", "#3B2818");
   drawList.push({
     depth: isoProject(9.86, 1.3, 6.26).depth + 0.1,
     draw: () => {
       const sway = Math.sin(t * 1.2) * 1.6, c = isoProject(9.86, 1.25, 6.26), r = CAM.zoom * 0.78;
-      ctx.fillStyle = "#3f6212"; ctx.beginPath(); ctx.arc(c.sx + sway, c.sy, r, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "#4d7c0f"; ctx.beginPath(); ctx.arc(c.sx - r * 0.3 + sway, c.sy - r * 0.22, r * 0.6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#4A7C3A"; ctx.beginPath(); ctx.arc(c.sx + sway, c.sy, r, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#3B2818"; ctx.lineWidth = 1.2; ctx.stroke();
+      ctx.fillStyle = "#6BA353"; ctx.beginPath(); ctx.arc(c.sx - r * 0.3 + sway, c.sy - r * 0.22, r * 0.6, 0, Math.PI * 2); ctx.fill();
     }
   });
 }

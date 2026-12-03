@@ -16,13 +16,13 @@ function cycleTheme() {
 function toggleFocusMode() {
   FOCUS_MODE = !FOCUS_MODE;
   const b = document.getElementById("btn-focus");
-  if (b) { b.classList.toggle("active", FOCUS_MODE); b.textContent = FOCUS_MODE ? "Enfoque" : "Todos (51)"; }
+  if (b) { b.classList.toggle("active", FOCUS_MODE); b.setAttribute("aria-pressed", String(FOCUS_MODE)); b.textContent = FOCUS_MODE ? "Enfoque" : "Todos (51)"; }
 }
 
 function toggleAutoFollow() {
   AUTO_FOLLOW = !AUTO_FOLLOW;
   const b = document.getElementById("btn-follow");
-  if (b) b.classList.toggle("active", AUTO_FOLLOW);
+  if (b) { b.classList.toggle("active", AUTO_FOLLOW); b.setAttribute("aria-pressed", String(AUTO_FOLLOW)); }
   if (AUTO_FOLLOW) LAST_AUTO_ROOM = "";
 }
 
@@ -142,15 +142,15 @@ function renderDrawer() {
       <div class="card">
         <div class="card-title">Proyecto y Workspace</div>
         <div style="font-weight:700;font-size:13px;margin-bottom:3px;">${escHtml(proj.display_name || "Workspace activo")}</div>
-        <div style="font-size:11px;color:#52525b;">${proj.is_protocol_active ? ("Fase " + (proj.phase || 1) + "/7 · " + escHtml(proj.phase_status || "in_progress")) : "Modo Tarea Rapida"} ${proj.branch ? ("· Rama <code>" + escHtml(proj.branch) + "</code>") : ""}</div>
-        ${proj.next ? '<div style="margin-top:6px;font-size:11px;padding-top:6px;border-top:1px solid #e4e4e7;"><b>Siguiente:</b> ' + escHtml(proj.next) + '</div>' : ''}
+        <div style="font-size:11px;color:#6F5A45;">${proj.is_protocol_active ? ("Fase " + (proj.phase || 1) + "/7 · " + escHtml(proj.phase_status || "in_progress")) : "Modo Tarea Rapida"} ${proj.branch ? ("· Rama <code>" + escHtml(proj.branch) + "</code>") : ""}</div>
+        ${proj.next ? '<div style="margin-top:6px;font-size:11px;padding-top:6px;border-top:1px solid #EFE9DC;"><b>Siguiente:</b> ' + escHtml(proj.next) + '</div>' : ''}
       </div>
       <div class="card card-live">
-        <div class="card-title" style="color:#0f766e;">Ejecucion y Esfuerzo en Vivo</div>
+        <div class="card-title" style="color:#4A7C3A;">Ejecucion y Esfuerzo en Vivo</div>
         <div style="font-size:11px;margin-bottom:4px;"><b>Agente:</b> ${escHtml(live.active_agent || "orquestador")} ${live.caller && live.callee && live.caller !== live.callee ? ('(' + escHtml(live.caller) + ' -> ' + escHtml(live.callee) + ')') : ''}</div>
         <div style="margin-bottom:5px;"><span class="chip chip-model">${escHtml(live.model_name || "Gemini 4 Carbon")} · Esfuerzo ${escHtml(live.effort_es || "Alto")}</span></div>
         <div style="font-size:11px;margin-bottom:4px;">${escHtml(live.current_focus || live.active_summary || "Equipo en espera autonoma")}</div>
-        ${stepsHtml || '<div style="font-size:10px;color:#71717a;">Los pasos en vivo se muestran aqui al ejecutarse.</div>'}
+        ${stepsHtml || '<div style="font-size:10px;color:#6F5A45;">Los pasos en vivo se muestran aqui al ejecutarse.</div>'}
       </div>
       <div class="card">
         <div class="card-title">Salud, Modelos y Artefactos</div>

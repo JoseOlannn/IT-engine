@@ -2,12 +2,12 @@
     <div class="tb-group">
       <div class="tb-logo">
         <svg class="tb-logo-svg" viewBox="0 0 256 256" width="22" height="22" aria-label="IT Engine Lab">
-          <rect x="8" y="8" width="240" height="240" rx="52" fill="#18181b" stroke="#3f3f46" stroke-width="8"/>
-          <polygon points="128,48 198,88 128,128 58,88" fill="#27272a" stroke="#e7e5e0" stroke-width="6" stroke-linejoin="round"/>
-          <polygon points="58,88 128,128 128,206 58,166" fill="#202227" stroke="#a1a1aa" stroke-width="5" stroke-linejoin="round"/>
-          <polygon points="198,88 128,128 128,206 198,166" fill="#18191c" stroke="#0f766e" stroke-width="6" stroke-linejoin="round"/>
-          <circle cx="128" cy="128" r="22" fill="#18181b" stroke="#2dd4bf" stroke-width="8"/>
-          <circle cx="128" cy="128" r="9" fill="#2dd4bf"/>
+          <rect x="8" y="8" width="240" height="240" rx="56" fill="#3B2818" stroke="#FFFDF8" stroke-width="8"/>
+          <polygon points="128,48 198,88 128,128 58,88" fill="#F6CE55" stroke="#3B2818" stroke-width="6" stroke-linejoin="round"/>
+          <polygon points="58,88 128,128 128,206 58,166" fill="#FFFDF8" stroke="#3B2818" stroke-width="6" stroke-linejoin="round"/>
+          <polygon points="198,88 128,128 128,206 198,166" fill="#5A9446" stroke="#3B2818" stroke-width="6" stroke-linejoin="round"/>
+          <circle cx="128" cy="128" r="22" fill="#FFFDF8" stroke="#3B2818" stroke-width="8"/>
+          <circle cx="128" cy="128" r="9" fill="#5B9CE6"/>
         </svg>
         <span>IT Engine Lab</span>
         <span class="tb-ver">5.0</span>
@@ -19,9 +19,9 @@
     </div>
     <div class="tb-group">
       <button id="btn-theme" class="tb-btn" onclick="cycleTheme()" title="Cambiar iluminacion: Dia / Tarde / Noche">Dia</button>
-      <button id="btn-focus" class="tb-btn active" onclick="toggleFocusMode()" title="Mostrar solo activos o los 51 especialistas">Enfoque</button>
-      <button id="btn-follow" class="tb-btn active" onclick="toggleAutoFollow()" title="Enfocar automaticamente la sala activa">Auto-Sala</button>
-      <button id="btn-view" class="tb-btn" onclick="toggleViewMode()" title="Alternar entre Estudio 3D y Mapa de Flujo 2D">Flujo 2D</button>
-      <button id="btn-inspector" class="tb-btn" onclick="toggleInspector()">Panel</button>
+      <button id="btn-focus" class="tb-btn active" aria-pressed="true" onclick="toggleFocusMode()" title="Mostrar solo activos o los 51 especialistas">Enfoque</button>
+      <button id="btn-follow" class="tb-btn active" aria-pressed="true" onclick="toggleAutoFollow()" title="Enfocar automaticamente la sala activa">Auto-Sala</button>
+      <button id="btn-view" class="tb-btn" aria-pressed="false" onclick="toggleViewMode()" title="Alternar entre Estudio 3D y Mapa de Flujo 2D">Flujo 2D</button>
+      <button id="btn-inspector" class="tb-btn" aria-pressed="false" onclick="toggleInspector()">Panel</button>
     </div>
   </header>

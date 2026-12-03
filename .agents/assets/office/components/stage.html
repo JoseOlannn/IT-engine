@@ -9,7 +9,7 @@
         </div>
         <span id="live-model-pill" class="chip chip-model">Carbon · Alto</span>
       </div>
-      <div id="room-bar">
+      <div id="room-bar" role="tablist" aria-label="Salas de oficina">
         <button class="room-pill active" data-room="all" onclick="focusRoom('all')">Todo</button>
         <button class="room-pill" data-room="suites" onclick="focusRoom('suites')">Suites</button>
         <button class="room-pill" data-room="cowork" onclick="focusRoom('cowork')">Estudio &amp; UX</button>
@@ -17,11 +17,14 @@
         <button class="room-pill" data-room="business" onclick="focusRoom('business')">Negocio &amp; GTM</button>
         <button class="room-pill" data-room="purple-lab" onclick="focusRoom('purple-lab')">Ingenieria &amp; QA</button>
         <button class="room-pill" data-room="garden" onclick="focusRoom('garden')">Patio</button>
-        <button class="room-pill" onclick="rotateCam(-1)" title="Rotar -45 grados (Q)">Rot -45</button>
-        <button class="room-pill" onclick="rotateCam(1)" title="Rotar +45 grados (E)">Rot +45</button>
-        <button class="room-pill" onclick="resetCamAngle()" title="Restaurar angulo frontal">0 deg</button>
-        <button class="room-pill" onclick="zoomCam(-4)" title="Alejar zoom (-)">-</button>
-        <button class="room-pill" onclick="zoomCam(4)" title="Acercar zoom (+)">+</button>
+      </div>
+      <div id="cam-dock" aria-label="Controles de camara">
+        <button class="cam-btn" onclick="rotateCam(-1)" title="Rot -45 grados (Q)" aria-label="Rot -45"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button>
+        <button class="cam-btn" onclick="resetCamAngle()" title="0 deg vista frontal" aria-label="0 deg"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/></svg></button>
+        <button class="cam-btn" onclick="rotateCam(1)" title="Rot +45 grados (E)" aria-label="Rot +45"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></button>
+        <span class="cam-sep"></span>
+        <button class="cam-btn" onclick="zoomCam(-4)" title="Alejar zoom (-)" aria-label="Alejar zoom">-</button>
+        <button class="cam-btn" onclick="zoomCam(4)" title="Acercar zoom (+)" aria-label="Acercar zoom">+</button>
       </div>
       <div id="hud-bottom">
         <div class="hud-card" id="hud-phases"></div>

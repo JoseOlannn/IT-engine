@@ -9,18 +9,18 @@ const DEFAULT_PHASES = [
 ];
 
 const THEMES = {
-  day: { sky:["#e7e5e0","#efede8"], slab:"#dcd9d0", slabSide:"#c4c0b5", woodFloor:"#dfd1be", aiFloor:"#dde4e2", bizFloor:"#ece7dc", labFloor:"#3f444d", tileFloor:"#eae7e0", suiteFloor:"#e2e5ea", grass:"#c5d1bc", grassEdge:"#9eb092", wallTop:"#f5f4f0", wallLeft:"#d4d1c8", wallRight:"#b6b2a7", glass:"rgba(15,118,110,0.16)", accent:"#0f766e", lampGlow:0.0, screenGlow:0.2, labelBg:"rgba(250,250,249,0.94)", labelFg:"#18181b" },
-  sunset: { sky:["#e9dfd1","#f4ece0"], slab:"#d6cab9", slabSide:"#bba992", woodFloor:"#d8c0a2", aiFloor:"#e2dad0", bizFloor:"#ece2d4", labFloor:"#433e3c", tileFloor:"#efe8dc", suiteFloor:"#e5ddd1", grass:"#bcc9ad", grassEdge:"#95a685", wallTop:"#f7f2e9", wallLeft:"#d6cab9", wallRight:"#b5a590", glass:"rgba(180,83,9,0.16)", accent:"#0f766e", lampGlow:0.55, screenGlow:0.45, labelBg:"rgba(250,246,240,0.95)", labelFg:"#292524" },
-  night: { sky:["#111214","#18191c"], slab:"#202226", slabSide:"#141518", woodFloor:"#463a2e", aiFloor:"#1d2829", bizFloor:"#272421", labFloor:"#23262c", tileFloor:"#25272d", suiteFloor:"#1f2228", grass:"#28362c", grassEdge:"#344739", wallTop:"#32353d", wallLeft:"#23252b", wallRight:"#17181c", glass:"rgba(45,212,191,0.14)", accent:"#2dd4bf", lampGlow:0.9, screenGlow:0.75, labelBg:"rgba(24,25,28,0.94)", labelFg:"#f4f4f5" }
+  day: { sky:["#F6F4EE","#EFE9DC"], slab:"#E8DFC9", slabSide:"#C7B79A", woodFloor:"#EAD8B9", aiFloor:"#DCEBF9", bizFloor:"#FAE8BE", labFloor:"#3B2D22", tileFloor:"#F5EFE2", suiteFloor:"#EFE9DE", grass:"#78AB5A", grassEdge:"#4A7C3A", wallTop:"#FFFDF8", wallLeft:"#E5DBC8", wallRight:"#C7B89E", glass:"rgba(91,156,230,0.22)", accent:"#4A7C3A", lampGlow:0.0, screenGlow:0.2, labelBg:"#FFFDF8", labelFg:"#3B2818" },
+  sunset: { sky:["#F5E7CE","#FBEEDB"], slab:"#DFC9A6", slabSide:"#BA9B6E", woodFloor:"#DFC092", aiFloor:"#D9E3ED", bizFloor:"#F7DFA0", labFloor:"#433124", tileFloor:"#F3E4CB", suiteFloor:"#EADBC0", grass:"#82AB53", grassEdge:"#507834", wallTop:"#FFF7E8", wallLeft:"#DFC9A6", wallRight:"#BA9B6E", glass:"rgba(238,146,29,0.20)", accent:"#EE921D", lampGlow:0.55, screenGlow:0.45, labelBg:"#FFF8EB", labelFg:"#3B2818" },
+  night: { sky:["#1C1510","#241B14"], slab:"#2E2219", slabSide:"#1A120C", woodFloor:"#4A3727", aiFloor:"#1E3145", bizFloor:"#46351A", labFloor:"#261C15", tileFloor:"#32251B", suiteFloor:"#2B2017", grass:"#345229", grassEdge:"#5A9446", wallTop:"#403024", wallLeft:"#2E2219", wallRight:"#1F1610", glass:"rgba(107,169,232,0.18)", accent:"#7EC068", lampGlow:0.9, screenGlow:0.75, labelBg:"#281E17", labelFg:"#FFFDF8" }
 };
 
 const MODEL_COLORS = {
-  "Gemini 4 Carbon": { bg: "#18181b", fg: "#fafaf9", short: "Carbon" },
-  "Gemini 4 Carbon (+ /boost)": { bg: "#7f1d1d", fg: "#fef2f2", short: "Carbon+" },
-  "Gemini 4 Neon": { bg: "#0f766e", fg: "#f0fdfa", short: "Neon" },
-  "Gemini 4 Argon": { bg: "#334155", fg: "#f8fafc", short: "Argon" },
-  "Gemini 4 Hydrogen": { bg: "#52525b", fg: "#f4f4f5", short: "Hydrogen" },
-  "Orquestador (Sesión)": { bg: "#27272a", fg: "#f4f4f5", short: "Sesión" }
+  "Gemini 4 Carbon": { bg: "#3B2818", fg: "#FFFDF8", short: "Carbon" },
+  "Gemini 4 Carbon (+ /boost)": { bg: "#9F2B1C", fg: "#FFFDF8", short: "Carbon+" },
+  "Gemini 4 Neon": { bg: "#4A7C3A", fg: "#FFFDF8", short: "Neon" },
+  "Gemini 4 Argon": { bg: "#3B76BA", fg: "#FFFDF8", short: "Argon" },
+  "Gemini 4 Hydrogen": { bg: "#B4690E", fg: "#FFFDF8", short: "Hydrogen" },
+  "Orquestador (Sesión)": { bg: "#5C432C", fg: "#FFFDF8", short: "Sesión" }
 };
 
 const EFFORT_MATRIX = [

@@ -72,26 +72,26 @@ function pushPerson(drawList, staff, rt, t, theme) {
       ctx.beginPath(); ctx.ellipse(base.sx, base.sy + 2 * sc, 9 * sc, 4.5 * sc, 0, 0, Math.PI * 2); ctx.fill();
       if (isWorking) {
         const pulse = 0.55 + 0.45 * Math.sin(t * 3.8);
-        ctx.strokeStyle = rt.mode === "handoff" ? ("rgba(2,132,199," + pulse + ")") : ("rgba(15,118,110," + pulse + ")");
+        ctx.strokeStyle = rt.mode === "handoff" ? ("rgba(91,156,230," + pulse + ")") : ("rgba(90,148,70," + pulse + ")");
         ctx.lineWidth = 2.2;
         ctx.beginPath(); ctx.ellipse(base.sx, base.sy + 2 * sc, (11 + pulse * 2.5) * sc, (5.5 + pulse * 1.2) * sc, 0, 0, Math.PI * 2); ctx.stroke();
       }
       if (isSelected || isHovered) {
-        ctx.strokeStyle = isSelected ? "#0f766e" : "#52525b"; ctx.lineWidth = isSelected ? 2.4 : 1.5;
+        ctx.strokeStyle = isSelected ? "#3E7EC7" : "#3B2818"; ctx.lineWidth = isSelected ? 2.4 : 1.5;
         ctx.beginPath(); ctx.ellipse(base.sx, base.sy + 2 * sc, 13.5 * sc, 6.8 * sc, 0, 0, Math.PI * 2); ctx.stroke();
       }
 
-      const statusCol = rt.mode === "handoff" ? "#0284c7" : (isWorking ? "#0f766e" : (rt.mode === "coffee" || rt.mode === "whiteboard" || rt.mode === "racks" ? "#b45309" : (rt.mode === "lounge" || rt.mode === "chat" ? "#64748b" : "#3f3f46")));
+      const statusCol = rt.mode === "handoff" ? "#3E7EC7" : (isWorking ? "#4A7C3A" : (rt.mode === "coffee" || rt.mode === "whiteboard" || rt.mode === "racks" ? "#D97706" : (rt.mode === "lounge" || rt.mode === "chat" ? "#6F5A45" : "#5C432C")));
       const legSwing = moving ? Math.sin(t * 9.5) * 3 * sc : 0;
-      ctx.strokeStyle = "#27272a"; ctx.lineWidth = 3.1 * sc; ctx.lineCap = "round";
+      ctx.strokeStyle = "#3B2818"; ctx.lineWidth = 3.1 * sc; ctx.lineCap = "round";
       ctx.beginPath(); ctx.moveTo(base.sx - 2.5 * sc, base.sy - (6 - seatLift) * sc); ctx.lineTo(base.sx - 2.5 * sc + legSwing, base.sy + (1 - seatLift * 0.4) * sc); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(base.sx + 2.5 * sc, base.sy - (6 - seatLift) * sc); ctx.lineTo(base.sx + 2.5 * sc - legSwing, base.sy + (1 - seatLift * 0.4) * sc); ctx.stroke();
 
       const torsoTop = base.sy - 17 * sc - bob * 16, torsoW = 12 * sc, torsoH = 12 * sc;
       roundRectPath(ctx, base.sx - torsoW * 0.5, torsoTop, torsoW, torsoH, 3.5 * sc);
       ctx.fillStyle = staff.shirt || "#3f3f46"; ctx.fill();
-      ctx.strokeStyle = hexShade(staff.shirt || "#3f3f46", -28); ctx.lineWidth = 1; ctx.stroke();
-      ctx.fillStyle = "#fafaf9"; ctx.fillRect(base.sx - 1.5 * sc, torsoTop + 1 * sc, 3 * sc, 4 * sc);
+      ctx.strokeStyle = "#3B2818"; ctx.lineWidth = 1.1; ctx.stroke();
+      ctx.fillStyle = "#FFFDF8"; ctx.fillRect(base.sx - 1.5 * sc, torsoTop + 1 * sc, 3 * sc, 4 * sc);
 
       const armWave = isWorking ? Math.sin(t * 14 + staff.name.length) * 2.5 * sc : (rt.mode === "chat" ? Math.sin(t * 4.5) * 2 * sc : 0);
       ctx.strokeStyle = staff.shirt || "#3f3f46"; ctx.lineWidth = 2.5 * sc;
@@ -104,26 +104,27 @@ function pushPerson(drawList, staff, rt, t, theme) {
 
       const hx = head.sx, hy = head.sy;
       ctx.fillStyle = staff.skin || "#f1c27d"; ctx.beginPath(); ctx.arc(hx, hy, 6.2 * sc, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = staff.hair || "#27272a"; ctx.beginPath(); ctx.arc(hx, hy - 1.5 * sc, 6.3 * sc, Math.PI * 0.95, Math.PI * 2.05); ctx.fill();
-      ctx.fillStyle = "#18181b"; ctx.fillRect(hx - 2.3 * sc, hy - 0.5 * sc, 1.3 * sc, 1.6 * sc); ctx.fillRect(hx + 1.0 * sc, hy - 0.5 * sc, 1.3 * sc, 1.6 * sc);
+      ctx.strokeStyle = "#3B2818"; ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = staff.hair || "#3B2818"; ctx.beginPath(); ctx.arc(hx, hy - 1.5 * sc, 6.3 * sc, Math.PI * 0.95, Math.PI * 2.05); ctx.fill();
+      ctx.fillStyle = "#3B2818"; ctx.fillRect(hx - 2.3 * sc, hy - 0.5 * sc, 1.3 * sc, 1.6 * sc); ctx.fillRect(hx + 1.0 * sc, hy - 0.5 * sc, 1.3 * sc, 1.6 * sc);
       pushAccessory(hx, hy, base.sx, torsoTop, sc, staff);
 
       const labelTxt = staff.name + (staff.dispatches > 0 ? (" · " + staff.dispatches) : "");
-      ctx.font = "600 " + Math.max(9, Math.round(10 * Math.min(sc, 1.15))) + "px ui-sans-serif, system-ui, sans-serif";
+      ctx.font = "700 " + Math.max(9, Math.round(10 * Math.min(sc, 1.15))) + "px ui-sans-serif, system-ui, sans-serif";
       const tw = ctx.measureText(labelTxt).width + 18, px = hx - tw * 0.5, py = hy - 23 * sc;
       const showLabel = isWorking || isSelected || isHovered || (typeof FOCUS_MODE !== "undefined" && !FOCUS_MODE && (rt.inPhase || rt.hot));
       if (showLabel) {
-        roundRectPath(ctx, px, py, tw, 15, 5);
-        ctx.fillStyle = isSelected ? "#0f766e" : theme.labelBg; ctx.fill();
-        ctx.strokeStyle = isSelected ? "#115e59" : "rgba(113,113,122,0.35)"; ctx.lineWidth = 1; ctx.stroke();
-        ctx.fillStyle = isSelected ? "#f0fdfa" : statusCol; ctx.beginPath(); ctx.arc(px + 7.5, py + 7.5, 2.8, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = isSelected ? "#ffffff" : theme.labelFg; ctx.textBaseline = "middle"; ctx.fillText(labelTxt, px + 13, py + 7.8);
+        roundRectPath(ctx, px, py, tw, 15, 6);
+        ctx.fillStyle = isSelected ? "#4A7C3A" : theme.labelBg; ctx.fill();
+        ctx.strokeStyle = "#3B2818"; ctx.lineWidth = 1.2; ctx.stroke();
+        ctx.fillStyle = isSelected ? "#F6CE55" : statusCol; ctx.beginPath(); ctx.arc(px + 7.5, py + 7.5, 2.8, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = isSelected ? "#FFFDF8" : theme.labelFg; ctx.textBaseline = "middle"; ctx.fillText(labelTxt, px + 13, py + 7.8);
       }
 
       if (isWorking || isSelected) {
         const mc = MODEL_COLORS[rt.liveModel] || MODEL_COLORS["Gemini 4 Neon"];
         const tagTxt = mc.short + " · " + (rt.liveEffort || "Medio");
-        ctx.font = "600 8.5px ui-sans-serif, system-ui, sans-serif";
+        ctx.font = "700 8.5px ui-sans-serif, system-ui, sans-serif";
         const mw = ctx.measureText(tagTxt).width + 10, mx0 = hx - mw * 0.5, my0 = py + 16;
         roundRectPath(ctx, mx0, my0, mw, 12, 4);
         ctx.fillStyle = mc.bg; ctx.fill();
@@ -132,7 +133,7 @@ function pushPerson(drawList, staff, rt, t, theme) {
           const pw = Math.max(26, mw), px0 = hx - pw * 0.5, py0 = my0 + 13;
           const prog = 0.25 + 0.70 * (0.5 + 0.5 * Math.sin(t * 3.2));
           roundRectPath(ctx, px0, py0, pw, 3, 1.5);
-          ctx.fillStyle = "rgba(15,118,110,0.22)"; ctx.fill();
+          ctx.fillStyle = "rgba(90,148,70,0.25)"; ctx.fill();
           roundRectPath(ctx, px0, py0, pw * prog, 3, 1.5);
           ctx.fillStyle = theme.accent; ctx.fill();
         }
@@ -143,11 +144,11 @@ function pushPerson(drawList, staff, rt, t, theme) {
       if (isWorking || isSelected || isHovered || (!FOCUS_MODE && ROTATING_SPEAKERS.includes(staff.id))) {
         const msg = rt.bubbleText || staff.last_action || ((staff.quips && staff.quips[0]) || staff.duty);
         const shortMsg = msg.length > 44 ? msg.slice(0, 42) + "..." : msg;
-        ctx.font = "600 10px ui-sans-serif, system-ui, sans-serif";
+        ctx.font = "700 10px ui-sans-serif, system-ui, sans-serif";
         const bw = ctx.measureText(shortMsg).width + 14, bx = hx - bw * 0.5, by = py - 21;
-        roundRectPath(ctx, bx, by, bw, 17, 5);
-        ctx.fillStyle = isWorking ? "#0f766e" : "#18181b"; ctx.fill();
-        ctx.fillStyle = "#fafaf9"; ctx.fillText(shortMsg, bx + 7, by + 8.8);
+        roundRectPath(ctx, bx, by, bw, 17, 6);
+        ctx.fillStyle = isWorking ? "#4A7C3A" : "#3B2818"; ctx.fill();
+        ctx.fillStyle = "#FFFDF8"; ctx.fillText(shortMsg, bx + 7, by + 8.8);
       }
       ctx.restore();
     }

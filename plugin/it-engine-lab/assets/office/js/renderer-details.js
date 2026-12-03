@@ -41,12 +41,15 @@ function drawDeskStation(drawList, x, z, w, d, topCol, sideCol, screens, t, them
       ctx.restore();
     }
   });
-  pushPrism(drawList, x, 0.39, z, w, 0.06, d, topCol, sideCol, hexShade(sideCol, -18), "rgba(24,24,27,0.14)");
-  const chX = x + w * 0.5 - 0.22, chZ = z + d + 0.08;
-  pushPrism(drawList, chX, 0.16, chZ, 0.44, 0.07, 0.40, "#3f3f46", "#27272a", "#18181b");
-  pushPrism(drawList, chX + 0.03, 0.23, chZ + 0.32, 0.38, 0.30, 0.08, "#52525b", "#3f3f46", "#27272a");
-
+  const ink = "rgba(59,40,24,0.45)";
+  pushPrism(drawList, x, 0.39, z, w, 0.06, d, topCol, sideCol, hexShade(sideCol, -18), ink);
   const list = Array.isArray(screens) ? screens : [];
+  const chCount = list.length >= 2 && w >= 2.2 ? 2 : 1;
+  for (let cIdx = 0; cIdx < chCount; cIdx++) {
+    const cx = chCount === 1 ? (x + w * 0.5 - 0.22) : (x + ((cIdx + 1) / (chCount + 1)) * w - 0.22), chZ = z + d + 0.08;
+    pushPrism(drawList, cx, 0.16, chZ, 0.44, 0.07, 0.40, "#5C432C", "#3B2818", "#2B1D12", ink);
+    pushPrism(drawList, cx + 0.03, 0.23, chZ + 0.32, 0.38, 0.30, 0.08, "#6F5A45", "#4D3723", "#3B2818", ink);
+  }
   list.forEach((kind, i) => {
     const mx = x + ((i + 1) / (list.length + 1)) * w;
     pushMonitor(drawList, mx, 0, z + d * 0.42, kind, t, theme);
@@ -64,8 +67,9 @@ function drawDeskStation(drawList, x, z, w, d, topCol, sideCol, screens, t, them
           g.addColorStop(1, "rgba(251,191,36,0)");
           ctx.fillStyle = g; ctx.beginPath(); ctx.arc(lp.sx, lp.sy, r * 2.2, 0, Math.PI * 2); ctx.fill();
         }
-        ctx.fillStyle = "#52525b"; ctx.fillRect(lp.sx - 1.5, lp.sy, 3, 6);
-        ctx.fillStyle = "#d97706"; ctx.beginPath(); ctx.arc(lp.sx, lp.sy, 4.2, Math.PI, 0); ctx.fill();
+        ctx.fillStyle = "#5C432C"; ctx.fillRect(lp.sx - 1.5, lp.sy, 3, 6);
+        ctx.fillStyle = "#EE921D"; ctx.beginPath(); ctx.arc(lp.sx, lp.sy, 4.4, Math.PI, 0); ctx.fill();
+        ctx.strokeStyle = "#3B2818"; ctx.lineWidth = 1; ctx.stroke();
       }
     });
   }
@@ -73,14 +77,15 @@ function drawDeskStation(drawList, x, z, w, d, topCol, sideCol, screens, t, them
 
 function drawLayeredPlant(drawList, x, z, t) {
   pushFloorPoly(x + 0.03, z + 0.03, x + 0.36, z + 0.36, 0.006, "rgba(24,24,27,0.14)", null);
-  pushPrism(drawList, x, 0, z, 0.34, 0.26, 0.34, "#e7e5e4", "#a8a29e", "#78716c");
+  pushPrism(drawList, x, 0, z, 0.34, 0.26, 0.34, "#FFFDF8", "#DFC9A6", "#B89B70", "rgba(59,40,24,0.45)");
   drawList.push({
     depth: isoProject(x + 0.17, 0.48, z + 0.17).depth + 0.05,
     draw: () => {
       const p = isoProject(x + 0.17, 0.44, z + 0.17), sw = Math.sin(t * 1.3 + x) * 1.1, r = Math.max(4.5, CAM.zoom * 0.24);
-      ctx.fillStyle = "#365314"; ctx.beginPath(); ctx.arc(p.sx + sw * 0.6, p.sy + 1, r * 1.05, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "#4d7c0f"; ctx.beginPath(); ctx.arc(p.sx + sw, p.sy - 1.5, r * 0.85, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "#84cc16"; ctx.beginPath(); ctx.arc(p.sx - r * 0.28 + sw, p.sy - r * 0.28, r * 0.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#4A7C3A"; ctx.beginPath(); ctx.arc(p.sx + sw * 0.6, p.sy + 1, r * 1.05, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#3B2818"; ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = "#6BA353"; ctx.beginPath(); ctx.arc(p.sx + sw, p.sy - 1.5, r * 0.85, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#95C97B"; ctx.beginPath(); ctx.arc(p.sx - r * 0.28 + sw, p.sy - r * 0.28, r * 0.5, 0, Math.PI * 2); ctx.fill();
     }
   });
 }
