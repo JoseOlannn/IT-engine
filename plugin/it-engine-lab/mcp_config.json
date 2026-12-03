@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "office": {
+      "command": "python",
+      "args": [
+        "${PLUGIN_ROOT}/scripts/office_mcp_server.py"
+      ],
+      "env": {
+        "PLUGIN_ROOT": "${PLUGIN_ROOT}",
+        "PLUGIN_DATA": "${PLUGIN_DATA}"
+      }
+    }
+  }
+}

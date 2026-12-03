@@ -1,0 +1,480 @@
+#!/usr/bin/env python3
+"""IT Engine Lab — Antigravity installer, repair, and management CLI.
+
+Usage:
+  python scripts/install_antigravity.py --preflight
+  python scripts/install_antigravity.py --check
+  python scripts/install_antigravity.py --test
+  python scripts/install_antigravity.py --install-plugin
+  python scripts/install_antigravity.py --uninstall-plugin
+  python scripts/install_antigravity.py --into <target-repo>
+  python scripts/install_antigravity.py --rules-into <target-repo>
+  python scripts/install_antigravity.py --repair [--from-git] [--test]
+  python scripts/install_antigravity.py --scaffold <dir> <slug>
+  python scripts/install_antigravity.py --office [--out <html-path>]
+"""
+
+from __future__ import annotations
+
+import argparse
+import re
+import shutil
+import subprocess
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+
+
+SCRIPT_DIR = Path(__file__).resolve().parent
+# Works both from repo/scripts/ and plugin/scripts/
+if (SCRIPT_DIR.parent / "plugin.json").is_file():
+    ROOT = SCRIPT_DIR.parent
+    IS_PLUGIN_CTX = True
+else:
+    ROOT = SCRIPT_DIR.parent
+    IS_PLUGIN_CTX = False
+
+PLUGIN_SRC = ROOT if IS_PLUGIN_CTX else (ROOT / "plugin" / "it-engine-lab")
+GLOBAL_PLUGIN_DST = Path.home() / ".gemini" / "config" / "plugins" / "it-engine-lab"
+
+
+def cmd_preflight() -> int:
+    fails = 0
+    warns = 0
+    print("== IT Engine Lab Antigravity preflight ==")
+    v = sys.version_info
+    if (v.major, v.minor) >= (3, 11):
+        print(f"  OK    Python {v.major}.{v.minor}.{v.micro} ({sys.executable})")
+    else:
+        print(f"  FAIL  Python {v.major}.{v.minor} < 3.11 required")
+        fails += 1
+
+    for tool, required in (("git", True), ("node", False)):
+        path = shutil.which(tool)
+        if path:
+            print(f"  OK    {tool} -> {path}")
+        elif required:
+            print(f"  FAIL  {tool} not found on PATH")
+            fails += 1
+        else:
+            print(f"  WARN  {tool} not found (optional JS syntax check skipped)")
+            warns += 1
+
+    gemini_cfg = Path.home() / ".gemini" / "config"
+    if gemini_cfg.is_dir():
+        print(f"  OK    Antigravity config dir -> {gemini_cfg}")
+    else:
+        print(f"  WARN  Antigravity config dir not found yet ({gemini_cfg})")
+        warns += 1
+
+    linters = [t for t in ("ruff", "mypy", "terraform", "gofmt", "shellcheck", "hadolint", "yamllint") if shutil.which(t)]
+    print(f"  INFO  optional linters: {', '.join(linters) if linters else 'none detected'}")
+    scanners = [t for t in ("trivy", "checkov", "tfsec", "semgrep", "gitleaks") if shutil.which(t)]
+    print(f"  INFO  optional security scanners: {', '.join(scanners) if scanners else 'none detected'}")
+    print(f"== preflight: {fails} fail, {warns} warn ==")
+    return 1 if fails > 0 else 0
+
+
+def cmd_check() -> int:
+    ws_val = ROOT / ".agents" / "skills" / "harness-doctor" / "scripts" / "validate.py"
+    pl_val = PLUGIN_SRC / "skills" / "harness-doctor" / "scripts" / "validate.py"
+    rc1 = subprocess.run([sys.executable, str(ws_val), str(ROOT)]).returncode
+    rc2 = subprocess.run([sys.executable, str(pl_val), str(PLUGIN_SRC)]).returncode
+    return 0 if (rc1 == 0 and rc2 == 0) else 1
+
+
+def cmd_test() -> int:
+    test_script = ROOT / "scripts" / "test_hooks.py"
+    return subprocess.run([sys.executable, str(test_script)]).returncode
+
+
+def safe_sync_tree(src: Path, dst: Path) -> None:
+    """Replace dst with src cleanly; falls back to in-place overwrite on Windows file locks."""
+    if dst.exists():
+        try:
+            shutil.rmtree(dst)
+        except PermissionError:
+            # Running MCP server or editor may hold a handle; overwrite files in place
+            shutil.copytree(src, dst, dirs_exist_ok=True)
+            return
+    shutil.copytree(src, dst)
+
+
+def cmd_install_plugin() -> int:
+    if not PLUGIN_SRC.is_dir():
+        print(f"ERROR: plugin bundle missing at {PLUGIN_SRC}", file=sys.stderr)
+        return 1
+    GLOBAL_PLUGIN_DST.parent.mkdir(parents=True, exist_ok=True)
+    safe_sync_tree(PLUGIN_SRC, GLOBAL_PLUGIN_DST)
+    print(f"Installed Antigravity plugin to: {GLOBAL_PLUGIN_DST}")
+    val_script = GLOBAL_PLUGIN_DST / "skills" / "harness-doctor" / "scripts" / "validate.py"
+    return subprocess.run([sys.executable, str(val_script), str(GLOBAL_PLUGIN_DST)]).returncode
+
+
+def cmd_uninstall_plugin() -> int:
+    if GLOBAL_PLUGIN_DST.exists():
+        shutil.rmtree(GLOBAL_PLUGIN_DST)
+        print(f"Removed Antigravity plugin from: {GLOBAL_PLUGIN_DST}")
+    else:
+        print(f"Plugin not installed at: {GLOBAL_PLUGIN_DST}")
+    return 0
+
+
+def copy_tree_with_backup(src: Path, dst: Path) -> int:
+    backups = 0
+    for item in src.rglob("*"):
+        if item.is_dir() or item.name == ".DS_Store":
+            continue
+        rel = item.relative_to(src)
+        target = dst / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        if target.is_file() and target.read_bytes() != item.read_bytes():
+            shutil.copy2(target, Path(str(target) + ".bak"))
+            backups += 1
+        shutil.copy2(item, target)
+    return backups
+
+
+def ensure_gitignore_lines(target_repo: Path) -> None:
+    gi = target_repo / ".gitignore"
+    existing = gi.read_text(encoding="utf-8").splitlines() if gi.is_file() else []
+    needed = [
+        "AGENTS.local.md",
+        "harness/state/audit.jsonl",
+        "harness/state/live-activity.json",
+        "harness/state/last-test-output.log",
+        "harness/state/compact-snapshot.md",
+        "harness/state/eval/",
+        "harness/state/.unverified",
+        "harness/state/.pending-lint-errors",
+        "harness/state/.preinv-*.json",
+    ]
+    added = [line for line in needed if line not in existing]
+    if added:
+        with gi.open("a", encoding="utf-8") as fh:
+            if existing and existing[-1] != "":
+                fh.write("\n")
+            fh.write("# IT Engine Lab runtime state\n")
+            for line in added:
+                fh.write(line + "\n")
+
+
+def cmd_rules_into(target_str: str) -> int:
+    target = Path(target_str).resolve()
+    if not target.is_dir():
+        print(f"ERROR: target directory not found: {target}", file=sys.stderr)
+        return 1
+    src_rules = (PLUGIN_SRC / "rules") if IS_PLUGIN_CTX else (ROOT / ".agents" / "rules")
+    dst_rules = target / ".agents" / "rules"
+    dst_rules.mkdir(parents=True, exist_ok=True)
+
+    copied = 0
+    kept = 0
+    for rf in sorted(src_rules.glob("*.md")):
+        if rf.name in ("AGENTS.md", "GEMINI.md"):
+            continue
+        dst_f = dst_rules / rf.name
+        if dst_f.is_file() and dst_f.read_bytes() != rf.read_bytes():
+            print(f"  kept existing .agents/rules/{rf.name}")
+            kept += 1
+        else:
+            shutil.copy2(rf, dst_f)
+            copied += 1
+
+    const_src = ROOT / "CONSTITUTION.md"
+    const_dst = target / "CONSTITUTION.md"
+    if const_src.is_file():
+        if const_dst.is_file() and const_dst.read_bytes() != const_src.read_bytes():
+            shutil.copy2(const_dst, Path(str(const_dst) + ".bak"))
+        shutil.copy2(const_src, const_dst)
+
+    ensure_gitignore_lines(target)
+    print(f"Rules installed into {target}: {copied} copied, {kept} existing kept, CONSTITUTION.md + .gitignore updated.")
+    return 0
+
+
+def copy_ide_bridges(src_root: Path, target: Path) -> None:
+    """Copy Gemini CLI, VS Code (MCP/Tasks/Copilot), Cursor, and multi-runtime bridges to target repo."""
+    for rel_file in (
+        Path("GEMINI.md"),
+        Path(".gemini/settings.json"),
+        Path(".vscode/mcp.json"),
+        Path(".vscode/tasks.json"),
+        Path(".github/copilot-instructions.md"),
+        Path(".cursor/mcp.json"),
+    ):
+        src_f = src_root / rel_file
+        if src_f.is_file():
+            dst_f = target / rel_file
+            dst_f.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(src_f, dst_f)
+
+    for rel_dir in (Path(".github/instructions"), Path(".cursor/rules")):
+        src_d = src_root / rel_dir
+        if src_d.is_dir():
+            copy_tree_with_backup(src_d, target / rel_dir)
+
+    cli_src = src_root / "scripts" / "harness_cli.py"
+    if cli_src.is_file():
+        cli_dst = target / ".agents" / "scripts" / "harness_cli.py"
+        cli_dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(cli_src, cli_dst)
+
+
+def cmd_ide_into(target_str: str) -> int:
+    target = Path(target_str).resolve()
+    if not target.is_dir():
+        print(f"ERROR: target directory not found: {target}", file=sys.stderr)
+        return 1
+    copy_ide_bridges(ROOT, target)
+    for fname in ("CONSTITUTION.md",):
+        src_f = ROOT / fname
+        if src_f.is_file():
+            shutil.copy2(src_f, target / fname)
+    agents_src = (PLUGIN_SRC / "rules" / "AGENTS.md") if IS_PLUGIN_CTX else (ROOT / "AGENTS.md")
+    if agents_src.is_file():
+        shutil.copy2(agents_src, target / "AGENTS.md")
+    ensure_gitignore_lines(target)
+    print(f"Multi-IDE & CLI bridges (VS Code + Gemini CLI + Antigravity) installed into {target}")
+    return 0
+
+
+def cmd_into(target_str: str) -> int:
+    target = Path(target_str).resolve()
+    if not target.is_dir():
+        print(f"ERROR: target directory not found: {target}", file=sys.stderr)
+        return 1
+    print(f"Embedding Antigravity IT Engine Lab into {target} ...")
+    backups = 0
+    backups += copy_tree_with_backup(ROOT / ".agents", target / ".agents")
+    for sub in ("protocol", "guardrails", "context", "loop", "stack", "repos", "workflows"):
+        sub_dir = ROOT / "harness" / sub
+        if sub_dir.is_dir():
+            backups += copy_tree_with_backup(sub_dir, target / "harness" / sub)
+
+    # User-customizable files: write .harness.new if already modified
+    for rel in (
+        Path("restrictions/critical-actions.txt"),
+        Path("restrictions/RESTRICTIONS.md"),
+        Path("models/routing.yaml"),
+        Path("models/MODEL-ROUTING.md"),
+    ):
+        src_f = ROOT / "harness" / rel
+        dst_f = target / "harness" / rel
+        dst_f.parent.mkdir(parents=True, exist_ok=True)
+        if dst_f.is_file() and dst_f.read_bytes() != src_f.read_bytes():
+            shutil.copy2(src_f, Path(str(dst_f) + ".harness.new"))
+            print(f"  kept existing harness/{rel.as_posix()} (wrote .harness.new beside it)")
+        else:
+            shutil.copy2(src_f, dst_f)
+
+    # Templates, lessons, state
+    (target / "harness" / "specs" / "projects").mkdir(parents=True, exist_ok=True)
+    for tpl in (ROOT / "harness" / "specs").glob("TEMPLATE-*.md"):
+        shutil.copy2(tpl, target / "harness" / "specs" / tpl.name)
+    proj_readme = target / "harness" / "specs" / "projects" / "README.md"
+    if not proj_readme.is_file():
+        shutil.copy2(ROOT / "harness" / "specs" / "projects" / "README.md", proj_readme)
+
+    (target / "harness" / "feedback").mkdir(parents=True, exist_ok=True)
+    shutil.copy2(ROOT / "harness" / "feedback" / "RETRO-TEMPLATE.md", target / "harness" / "feedback" / "RETRO-TEMPLATE.md")
+    lessons_dst = target / "harness" / "feedback" / "LESSONS.md"
+    if not lessons_dst.is_file():
+        lessons_dst.write_text("# Lessons (append-only)\n\n", encoding="utf-8")
+
+    (target / "harness" / "state").mkdir(parents=True, exist_ok=True)
+    (target / "harness" / ".install-mode").write_text("embedded\n", encoding="utf-8")
+    shutil.copy2(ROOT / "harness" / "README.md", target / "harness" / "README.md")
+    if not (target / "harness" / "state" / "PROGRESS.md").is_file():
+        shutil.copy2(ROOT / "harness" / "state" / "PROGRESS.md", target / "harness" / "state" / "PROGRESS.md")
+    if not (target / "harness" / "state" / "DECISIONS.md").is_file():
+        (target / "harness" / "state" / "DECISIONS.md").write_text("# Decisions (ADR-lite log)\n", encoding="utf-8")
+
+    # CONSTITUTION.md & AGENTS.md
+    const_dst = target / "CONSTITUTION.md"
+    if const_dst.is_file() and const_dst.read_bytes() != (ROOT / "CONSTITUTION.md").read_bytes():
+        shutil.copy2(const_dst, Path(str(const_dst) + ".bak"))
+        backups += 1
+    shutil.copy2(ROOT / "CONSTITUTION.md", const_dst)
+
+    agents_dst = target / "AGENTS.md"
+    if agents_dst.is_file() and "# IT Engine Lab" not in agents_dst.read_text(encoding="utf-8", errors="replace"):
+        shutil.copy2(ROOT / "AGENTS.md", target / "AGENTS.harness.md")
+        print("  AGENTS.md exists — wrote harness router as AGENTS.harness.md (include it from AGENTS.md)")
+    else:
+        shutil.copy2(ROOT / "AGENTS.md", agents_dst)
+
+    copy_ide_bridges(ROOT, target)
+    ensure_gitignore_lines(target)
+    if backups:
+        print(f"  {backups} existing file(s) backed up as *.bak")
+    print(f"Done. Open {target} in Antigravity, VS Code, or Gemini CLI and run /harness-doctor.")
+    return 0
+
+
+def cmd_repair(from_git: bool, run_tests: bool) -> int:
+    print(f"== IT Engine Lab repair @ {ROOT} ==")
+    mode_file = ROOT / "harness" / ".install-mode"
+    mode = mode_file.read_text(encoding="utf-8").splitlines()[0].strip() if mode_file.is_file() else "workspace"
+
+    inv_candidates = [
+        ROOT / "scripts" / "inventory.txt",
+        ROOT / ".agents" / "skills" / "harness-doctor" / "scripts" / "inventory.txt",
+    ]
+    inv_path = next((p for p in inv_candidates if p.is_file() and p.stat().st_size > 0), None)
+    if inv_path is None:
+        print("FAIL inventory.txt missing; run `python scripts/build_antigravity_harness.py` first.")
+        return 2
+
+    missing: list[str] = []
+    empty: list[str] = []
+    total = 0
+    for raw in inv_path.read_text(encoding="utf-8").splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        if line.startswith("[ws] "):
+            if mode == "embedded":
+                continue
+            line = line[5:].strip()
+        total += 1
+        p = ROOT / line
+        if not p.exists():
+            missing.append(line)
+        elif p.is_file() and p.stat().st_size == 0:
+            empty.append(line)
+
+    if (missing or empty) and from_git and shutil.which("git") and (ROOT / ".git").exists():
+        restored = 0
+        for rel in list(missing) + list(empty):
+            proc = subprocess.run(["git", "-C", str(ROOT), "checkout", "HEAD", "--", rel], capture_output=True)
+            if proc.returncode == 0 and (ROOT / rel).is_file() and (ROOT / rel).stat().st_size > 0:
+                print(f"  restored from git: {rel}")
+                restored += 1
+                if rel in missing:
+                    missing.remove(rel)
+                if rel in empty:
+                    empty.remove(rel)
+        if restored:
+            print(f"PASS restored {restored} file(s) from git")
+
+    if missing or empty:
+        print(f"FAIL inventory: {len(missing)} missing, {len(empty)} empty (of {total})")
+        for m in missing:
+            print(f"  missing: {m}")
+        for e in empty:
+            print(f"  empty:   {e}")
+        return 2
+    print(f"PASS inventory: {total}/{total} required files present and non-empty")
+
+    # Recreate runtime state files if missing
+    state_dir = ROOT / "harness" / "state"
+    state_dir.mkdir(parents=True, exist_ok=True)
+    (ROOT / "harness" / "specs" / "projects").mkdir(parents=True, exist_ok=True)
+    (ROOT / "harness" / "feedback").mkdir(parents=True, exist_ok=True)
+
+    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    prog = state_dir / "PROGRESS.md"
+    if not prog.is_file() or prog.stat().st_size == 0:
+        prog.write_text(
+            f"---\nproject: none\nslug: none\nphase: 0\nphase_status: idle\ngates: {{}}\n"
+            f'next: Start a project with /protocol start <slug> "<brief>", or run a quick task.\n'
+            f"updated: {today}\n---\n\n# Progress\n\n## Log\n\n"
+            f"- {today} · harness · state recreated by install_antigravity.py --repair. No active project.\n",
+            encoding="utf-8",
+        )
+        print("WARN recreated missing harness/state/PROGRESS.md")
+
+    dec = state_dir / "DECISIONS.md"
+    if not dec.is_file() or dec.stat().st_size == 0:
+        dec.write_text("# Decisions (ADR-lite log)\n\n", encoding="utf-8")
+        print("WARN recreated missing harness/state/DECISIONS.md")
+
+    lessons = ROOT / "harness" / "feedback" / "LESSONS.md"
+    if not lessons.is_file():
+        lessons.write_text("# Lessons (append-only)\n\n", encoding="utf-8")
+
+    val_script = ROOT / ".agents" / "skills" / "harness-doctor" / "scripts" / "validate.py"
+    vrc = subprocess.run([sys.executable, str(val_script), str(ROOT)]).returncode
+    trc = 0
+    if run_tests and (ROOT / "scripts" / "test_hooks.py").is_file():
+        trc = subprocess.run([sys.executable, str(ROOT / "scripts" / "test_hooks.py")]).returncode
+    return 0 if (vrc == 0 and trc == 0) else 1
+
+
+def cmd_scaffold(dir_str: str, slug: str) -> int:
+    if not re.match(r"^[A-Za-z0-9][A-Za-z0-9._-]*$", slug):
+        print(f"ERROR: invalid slug '{slug}'", file=sys.stderr)
+        return 1
+    target = Path(dir_str).resolve()
+    target.mkdir(parents=True, exist_ok=True)
+    if any(target.iterdir()):
+        print(f"ERROR: {target} is not empty", file=sys.stderr)
+        return 1
+    src = ROOT / "templates" / "project-scaffold"
+    shutil.copytree(src, target, dirs_exist_ok=True)
+    for fname in ("AGENTS.md", "README.md"):
+        p = target / fname
+        if p.is_file():
+            txt = p.read_text(encoding="utf-8").replace("<slug>", slug).replace("<project-name>", slug)
+            p.write_text(txt, encoding="utf-8")
+    (ROOT / "harness" / "specs" / "projects" / slug).mkdir(parents=True, exist_ok=True)
+    print(f"Scaffolded project '{slug}' at {target}")
+    return 0
+
+
+def cmd_office(out_path: str | None) -> int:
+    render_script = SCRIPT_DIR / "render_office_snapshot.py"
+    if not render_script.is_file():
+        render_script = ROOT / ".agents" / "scripts" / "render_office_snapshot.py"
+    dst = Path(out_path).resolve() if out_path else (Path.cwd().resolve() / "harness" / "state" / "office.html")
+    return subprocess.run(
+        [sys.executable, str(render_script), "--workspace", str(Path.cwd().resolve()), "--out", str(dst)]
+    ).returncode
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="IT Engine Lab Antigravity installer & repair CLI")
+    parser.add_argument("--preflight", action="store_true", help="Check machine prerequisites")
+    parser.add_argument("--check", action="store_true", help="Validate workspace and plugin bundle")
+    parser.add_argument("--test", action="store_true", help="Run hook contract test suite (standalone or with --repair)")
+    parser.add_argument("--install-plugin", action="store_true", help="Install global Antigravity plugin")
+    parser.add_argument("--uninstall-plugin", action="store_true", help="Remove global Antigravity plugin")
+    parser.add_argument("--into", metavar="REPO", help="Embed full harness + Multi-IDE bridges into another repo")
+    parser.add_argument("--rules-into", metavar="REPO", help="Install 11 glob rules + CONSTITUTION.md into a repo (plugin mode)")
+    parser.add_argument("--ide-into", metavar="REPO", help="Install Multi-IDE & CLI bridges (VS Code, Gemini CLI, Copilot) into a repo")
+    parser.add_argument("--repair", action="store_true", help="Verify inventory, recreate missing state, and run doctor")
+    parser.add_argument("--scaffold", nargs=2, metavar=("DIR", "SLUG"), help="Create new project from scaffold")
+    parser.add_argument("--office", action="store_true", help="Render standalone HTML Virtual Agent Office snapshot")
+    parser.add_argument("--from-git", action="store_true", help="Restore missing tracked files from git (with --repair)")
+    parser.add_argument("--out", metavar="PATH", help="Output HTML path (with --office)")
+    args = parser.parse_args()
+
+    if args.preflight:
+        return cmd_preflight()
+    if args.check:
+        return cmd_check()
+    if args.install_plugin:
+        return cmd_install_plugin()
+    if args.uninstall_plugin:
+        return cmd_uninstall_plugin()
+    if args.into:
+        return cmd_into(args.into)
+    if args.rules_into:
+        return cmd_rules_into(args.rules_into)
+    if args.ide_into:
+        return cmd_ide_into(args.ide_into)
+    if args.repair:
+        return cmd_repair(args.from_git, args.test)
+    if args.test:
+        return cmd_test()
+    if args.scaffold:
+        return cmd_scaffold(args.scaffold[0], args.scaffold[1])
+    if args.office:
+        return cmd_office(args.out)
+    parser.print_help()
+    return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

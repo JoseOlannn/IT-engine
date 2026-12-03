@@ -1,0 +1,39 @@
+# Guía Rápida — IT Engine Lab v4.4.0 (en 2 minutos)
+
+No necesitas aprender decenas de comandos para usar todo el sistema. Aquí tienes el camino más rápido para aprovechar los **42 especialistas**, los **niveles de esfuerzo adaptativo Gemini 4** (gestionados unificadamente por `scripts/routing_engine.py`) y la **Oficina Virtual limpia**.
+
+---
+
+## Opción A — Desde el chat de Antigravity (lo más fácil)
+
+1. Abre la carpeta de tu proyecto en **Antigravity** (`Open Folder`).
+2. Abre un chat nuevo y pega una de estas frases:
+
+| Quiero... | Pega esto en el chat |
+|---|---|
+| **Que me guíen paso a paso** | `/quickstart` |
+| **Hacer un módulo o app completa** | `/protocol start mi-app "Quiero un sistema de pedidos con usuarios"` |
+| **Reiniciar por completo el proyecto (Fase 1, G1..G7 pendientes)** | `python scripts/harness_cli.py reset` |
+| **Diseñar arquitectura o trade-offs** | `Usa el subagente architect para proponer la arquitectura del sistema` |
+| **Mejorar diseño y componentes UI** | `Usa /role-ux-ui y /role-frontend para la interfaz` |
+| **Desarrollar apps móviles** | `Usa /role-mobile para configurar la app en Kotlin/Compose o Flutter` |
+| **Optimizar costes cloud / FinOps** | `Usa /role-cloud-finops para revisar presupuestos y rightsizing` |
+| **Encontrar un bug difícil (causa raíz)** | `Usa el subagente debugger para aislar la causa raíz del error` |
+| **Ver la Oficina Virtual en Vivo** | Haz clic en `EN VIVO` en el panel `IT Engine Office` (Antigravity IDE) o ejecuta `python scripts/harness_cli.py office --serve --open` (con polling de `active-workspace.json` cada 1.5s sin bloqueo de workspace, Modo Enfoque, Auto-Sala y Vista Dual) |
+
+---
+
+## Opción B — Usando el asistente interactivo en terminal (`wizard`)
+
+Si prefieres un menú guiado en español:
+
+```powershell
+python scripts/harness_cli.py wizard
+```
+
+Desde ese menú puedes con un número:
+- **[1]** Iniciar un proyecto SDD nuevo en `harness/specs/projects/<slug>/` sin gastar tokens (reinicia automáticamente `G1..G7`; para reiniciar desde terminal sin menú, usa `python scripts/harness_cli.py reset`).
+- **[2]** Abrir la Oficina Virtual en el navegador (`--serve --open`) con Modo Enfoque, Auto-Sala y Vista Dual.
+- **[3]** Instalar IT Engine Lab en otro repositorio (Antigravity, VS Code, Cursor y Gemini CLI).
+- **[4]** Revisar salud (`--check`) y reporte FinOps de tokens Gemini 4 por niveles de esfuerzo adaptativo.
+- **[5]** Ver frases listas para copiar y pegar directamente en el chat de Antigravity.

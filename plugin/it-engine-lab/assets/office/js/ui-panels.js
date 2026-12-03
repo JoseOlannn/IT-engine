@@ -1,0 +1,210 @@
+function setTheme(name) {
+  if (!THEMES[name]) return;
+  CURRENT_THEME = name;
+  document.body.classList.remove("theme-day", "theme-sunset", "theme-night");
+  document.body.classList.add("theme-" + name);
+  const b = document.getElementById("btn-theme");
+  const labels = { day: "Dia", sunset: "Tarde", night: "Noche" };
+  if (b) b.textContent = labels[name] || "Dia";
+}
+
+function cycleTheme() {
+  const order = ["day", "sunset", "night"];
+  setTheme(order[(order.indexOf(CURRENT_THEME) + 1) % order.length]);
+}
+
+function toggleFocusMode() {
+  FOCUS_MODE = !FOCUS_MODE;
+  const b = document.getElementById("btn-focus");
+  if (b) { b.classList.toggle("active", FOCUS_MODE); b.textContent = FOCUS_MODE ? "Enfoque" : "Todos (42)"; }
+}
+
+function toggleAutoFollow() {
+  AUTO_FOLLOW = !AUTO_FOLLOW;
+  const b = document.getElementById("btn-follow");
+  if (b) b.classList.toggle("active", AUTO_FOLLOW);
+  if (AUTO_FOLLOW) LAST_AUTO_ROOM = "";
+}
+
+function rotateCam(dir) { CAM.angle += dir * (Math.PI / 6); }
+
+function focusRoom(roomKey) {
+  ACTIVE_ROOM = roomKey || "all";
+  const v = ROOM_VIEWS[ACTIVE_ROOM] || ROOM_VIEWS.all;
+  CAM.targetX = v.x; CAM.targetZ = v.z; CAM.targetZoom = v.zoom;
+  document.querySelectorAll(".room-pill").forEach(btn => {
+    btn.classList.toggle("active", btn.getAttribute("data-room") === ACTIVE_ROOM);
+  });
+}
+
+function toggleInspector() {
+  INSPECTOR_OPEN = !INSPECTOR_OPEN;
+  document.getElementById("inspector").classList.toggle("hidden", !INSPECTOR_OPEN);
+  document.getElementById("btn-inspector").classList.toggle("active", INSPECTOR_OPEN);
+  resizeCanvas();
+}
+
+function openInspector(tabName) {
+  INSPECTOR_OPEN = true;
+  document.getElementById("inspector").classList.remove("hidden");
+  document.getElementById("btn-inspector").classList.add("active");
+  if (tabName) setTab(tabName);
+  resizeCanvas();
+}
+
+function setTab(tabName) {
+  ACTIVE_TAB = tabName;
+  document.querySelectorAll(".ins-tab").forEach(btn => btn.classList.toggle("active", btn.getAttribute("data-tab") === tabName));
+  renderDrawer();
+}
+
+function selectAgent(id) {
+  SELECTED_ID = id;
+  const rt = AGENTS_RUNTIME[id], seat = SEAT_SPOTS[id];
+  if (rt || seat) { CAM.targetX = rt ? rt.curX : seat.x; CAM.targetZ = rt ? rt.curZ : seat.z; }
+  openInspector("staff");
+}
+
+function filterPhase(pNum) {
+  PHASE_FILTER = PHASE_FILTER === pNum ? 0 : pNum;
+  openInspector("staff");
+}
+
+function renderLiveBanner() {
+  const stepEl = document.getElementById("live-step-line");
+  const subEl = document.getElementById("ticker-text");
+  const dotEl = document.getElementById("live-dot");
+  const modEl = document.getElementById("live-model-pill");
+  const live = STATE.live || {};
+  const fresh = _isLiveFresh();
+  const latest = (STATE.activity_feed || [])[0];
+
+  if (dotEl) dotEl.classList.toggle("idle", !fresh);
+  if (stepEl) {
+    const activeStep = (live.steps || []).find(st => st.status === "in_progress");
+    const stepTxt = live.current_focus || (activeStep ? activeStep.title : "") || live.active_summary;
+    stepEl.textContent = fresh && stepTxt ? stepTxt : (latest ? latest.summary : "Equipo en espera autonoma");
+  }
+  if (subEl) {
+    const caller = live.caller, callee = live.callee || live.active_agent;
+    if (fresh && caller && callee && caller !== callee) subEl.textContent = caller + " consultando a " + callee + " · " + (live.active_tool || "en curso");
+    else if (fresh && callee) subEl.textContent = callee + " ejecutando " + (live.active_tool || "tarea real");
+    else subEl.textContent = (STATE.project?.display_name || "Workspace activo") + " · Vida autonoma";
+  }
+  if (modEl) {
+    const mc = MODEL_COLORS[live.model_name] || {};
+    modEl.textContent = (mc.short || live.model_name || "Carbon") + " · " + (live.effort_es || "Alto");
+  }
+}
+
+function updateTopHud() {
+  const proj = STATE.project || {}, pNum = Number(proj.phase || 1) || 1;
+  const meta = (STATE.phases || DEFAULT_PHASES).find(p => Number(p.num) === pNum) || DEFAULT_PHASES[0];
+  const projEl = document.getElementById("hud-project"), phaseEl = document.getElementById("hud-phase");
+  const modEl = document.getElementById("hud-model"), liveEl = document.getElementById("hud-live");
+  const live = STATE.live || {};
+  if (projEl) projEl.textContent = proj.display_name || "Workspace activo";
+  if (phaseEl) phaseEl.textContent = proj.is_protocol_active ? ("Fase " + pNum + " / " + meta.gate) : "Tarea Rapida";
+  if (modEl) modEl.textContent = ((MODEL_COLORS[live.model_name] || {}).short || live.model_name || "Carbon") + " · " + (live.effort_es || "Alto");
+  if (liveEl) {
+    const hhmmss = LAST_LIVE_SYNC_MS ? new Date(LAST_LIVE_SYNC_MS).toTimeString().slice(0, 8) : "";
+    const wsBase = STATE.workspace_name || (STATE.workspace ? String(STATE.workspace).split(/[\\/]/).pop() : "workspace");
+    const lbl = TRANSPORT_MODE === "mcp" ? ("EN VIVO MCP " + hhmmss) : (TRANSPORT_MODE === "http" ? ("EN VIVO HTTP " + hhmmss) : "Snapshot estatico · abre IT Engine Office o --serve");
+    liveEl.innerHTML = '<i class="dot-live"></i>' + escHtml(lbl.trim());
+    liveEl.title = "Workspace: " + wsBase + " · Clic para sincronizar ahora";
+  }
+  const phDiv = document.getElementById("hud-phases");
+  if (phDiv) {
+    const gates = proj.gates || {};
+    phDiv.innerHTML = (STATE.phases || DEFAULT_PHASES).map(p => {
+      const gSt = String(gates[p.gate] || "pending").toLowerCase();
+      const cur = proj.is_protocol_active && Number(p.num) === pNum;
+      const cls = gSt === "passed" ? "passed" : (cur ? "current" : "");
+      return '<span class="phase-pill ' + cls + '" onclick="filterPhase(' + p.num + ')" title="' + p.name + ' (' + p.artifact + ' · ' + gSt + ')">' + p.gate + '</span>';
+    }).join("");
+  }
+}
+
+function renderDrawer() {
+  const body = document.getElementById("ins-body");
+  if (!body) return;
+  const proj = STATE.project || {}, m = STATE.metrics || {}, fin = STATE.finops || {}, live = STATE.live || {};
+
+  if (ACTIVE_TAB === "overview") {
+    const tasksDone = (STATE.tasks || []).filter(t => t.status === "done" || t.done).length, tasksTotal = (STATE.tasks || []).length;
+    const stepsHtml = (live.steps || []).map(st => {
+      const tag = st.status === "done" ? "[OK]" : (st.status === "in_progress" ? "[>>]" : "[ ]");
+      return '<div class="step-row ' + escHtml(st.status) + '"><span class="step-tag">' + tag + '</span><span>' + escHtml(st.title) + '</span></div>';
+    }).join("");
+    body.innerHTML = `
+      <div class="card">
+        <div class="card-title">Proyecto y Workspace</div>
+        <div style="font-weight:700;font-size:13px;margin-bottom:3px;">${escHtml(proj.display_name || "Workspace activo")}</div>
+        <div style="font-size:11px;color:#52525b;">${proj.is_protocol_active ? ("Fase " + (proj.phase || 1) + "/7 · " + escHtml(proj.phase_status || "in_progress")) : "Modo Tarea Rapida"} ${proj.branch ? ("· Rama <code>" + escHtml(proj.branch) + "</code>") : ""}</div>
+        ${proj.next ? '<div style="margin-top:6px;font-size:11px;padding-top:6px;border-top:1px solid #e4e4e7;"><b>Siguiente:</b> ' + escHtml(proj.next) + '</div>' : ''}
+      </div>
+      <div class="card card-live">
+        <div class="card-title" style="color:#0f766e;">Ejecucion y Esfuerzo en Vivo</div>
+        <div style="font-size:11px;margin-bottom:4px;"><b>Agente:</b> ${escHtml(live.active_agent || "orquestador")} ${live.caller && live.callee && live.caller !== live.callee ? ('(' + escHtml(live.caller) + ' -> ' + escHtml(live.callee) + ')') : ''}</div>
+        <div style="margin-bottom:5px;"><span class="chip chip-model">${escHtml(live.model_name || "Gemini 4 Carbon")} · Esfuerzo ${escHtml(live.effort_es || "Alto")}</span></div>
+        <div style="font-size:11px;margin-bottom:4px;">${escHtml(live.current_focus || live.active_summary || "Equipo en espera autonoma")}</div>
+        ${stepsHtml || '<div style="font-size:10px;color:#71717a;">Los pasos en vivo se muestran aqui al ejecutarse.</div>'}
+      </div>
+      <div class="card">
+        <div class="card-title">Metricas y Artefactos</div>
+        <div style="font-size:11px;margin-bottom:6px;">Skills: <b>${m.skills_count || 43}</b> · Roles: <b>${m.roles_count || 26}</b> · Agentes: <b>${m.subagents_count || 15}</b> · Tareas: <b>${tasksDone}/${tasksTotal}</b> · Guardrails: <b>${m.policy_total || 108}</b></div>
+        ${(STATE.artifacts || []).map(a => '<div style="display:flex;justify-content:space-between;padding:2px 0;font-size:11px;border-top:1px solid #f4f4f5;"><span>' + escHtml(a.name) + '</span><span>' + (a.exists ? 'OK' : '--') + '</span></div>').join("")}
+        <div style="margin-top:6px;padding-top:6px;border-top:1px solid #e4e4e7;font-size:10px;color:#52525b;display:flex;gap:8px;flex-wrap:wrap;"><span><i class="leg-dot" style="background:#0f766e;"></i>Activo</span><span><i class="leg-dot" style="background:#0284c7;"></i>Handoff</span><span><i class="leg-dot" style="background:#b45309;"></i>Pausa</span><span>Controles: WASD · Q/E · Rueda</span></div>
+      </div>`;
+    return;
+  }
+
+  if (ACTIVE_TAB === "activity") {
+    const feed = (STATE.activity_feed || []).slice(0, 20);
+    body.innerHTML = `<div class="card"><div class="card-title">Linea de Tiempo Real (${feed.length})</div>` +
+      feed.map(f => {
+        const st = STATE.staff.find(x => x.id === f.agent);
+        return `<div class="feed-item" style="cursor:pointer;" onclick="selectAgent('${escHtml(f.agent)}')">
+          <div class="feed-meta"><b>${escHtml(st ? st.name : f.agent)}</b><span>${escHtml(f.model || f.source || f.kind)} · ${escHtml((f.ts || "").slice(11, 19))}</span></div>
+          <div>${escHtml(f.summary)}</div>
+        </div>`;
+      }).join("") + `</div>`;
+    return;
+  }
+
+  if (ACTIVE_TAB === "finops") {
+    const realRuns = fin.real_model_runs || {}, totalReal = Object.values(realRuns).reduce((a, b) => a + b, 0);
+    const totalRoster = Object.values(fin.roster_mix || {}).reduce((a, b) => a + b, 0) || 42;
+    body.innerHTML = `<div class="card"><div class="card-title">Uso Real en Antigravity (${totalReal} eventos)</div>` +
+      ["Gemini 4 Carbon [pro]", "Gemini 4 Neon [flash]", "Gemini 4 Argon [flash]", "Gemini 4 Hydrogen [flash_lite]", "Orquestador [inherit]"].map(k => {
+        const cnt = realRuns[k] || 0, pct = totalReal > 0 ? Math.round((cnt / totalReal) * 100) : 0;
+        return `<div style="margin-bottom:6px;"><div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:2px;"><b>${escHtml(k)}</b><span>${cnt} (${pct}%)</span></div><div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:#0f766e;"></div></div></div>`;
+      }).join("") + `</div><div class="card"><div class="card-title">Escala de Esfuerzo (Bajo -> Muy Alto · ${totalRoster} roles)</div>` +
+      (EFFORT_MATRIX || []).map(e => `<div style="font-size:11px;padding:4px 0;border-top:1px solid #f4f4f5;"><div style="display:flex;justify-content:space-between;"><b>${escHtml(e.level)} (${escHtml(e.tier)})</b><span>${escHtml(e.model)}</span></div><div style="font-size:10px;color:#71717a;">${escHtml(e.desc)}</div></div>`).join("") +
+      `<div style="font-size:11px;margin-top:6px;padding-top:6px;border-top:1px solid #e4e4e7;">Log tests: <b>${fmtBytes(fin.test_log_bytes || 0)}</b> · Ahorro: <b>${fmtBytes(fin.saved_test_bytes || 0)}</b> (~<b>${fin.est_saved_tokens || 0} tokens</b>)</div></div>`;
+    return;
+  }
+
+  if (ACTIVE_TAB === "guardrail") {
+    const rules = (STATE.policy_rules || []).slice(0, 18);
+    body.innerHTML = `<div class="card"><div class="card-title">Seguridad y Guardrails (${m.policy_total || 108})</div><div style="font-size:11px;">Bloqueos: <b>${m.guard_blocks || 0}</b> · Confirmaciones: <b>${m.guard_asks || 0}</b> · Sin verificar: <b>${m.unverified ? "Si" : "No"}</b></div></div><div class="card"><div class="card-title">Reglas Activas</div>` +
+      rules.map(r => '<div style="font-size:11px;padding:4px 0;border-top:1px solid #f4f4f5;"><span class="chip">' + escHtml(r.action || r.d) + '</span> <code>' + escHtml(r.pattern || r.p) + '</code></div>').join("") + `</div>`;
+    return;
+  }
+
+  const selected = STATE.staff.find(s => s.id === SELECTED_ID) || STATE.staff[0];
+  const selRt = selected && AGENTS_RUNTIME[selected.id];
+  const selEff = (selRt && selRt.working && selRt.liveEffort) || (selected && (selected.last_effort || selected.effort)) || "Medio";
+  const filtered = STATE.staff.filter(s => (!STAFF_SEARCH || (s.name + " " + s.id + " " + s.model + " " + (s.last_effort || s.effort || "") + " " + s.duty + " " + (s.last_action || "")).toLowerCase().includes(STAFF_SEARCH.toLowerCase())) && (!PHASE_FILTER || (s.phases || []).includes(PHASE_FILTER)));
+  const hist = (selected && selected.recent_actions) ? selected.recent_actions : [];
+  body.innerHTML = `${selected ? `<div class="card card-live"><div style="display:flex;justify-content:space-between;align-items:center;"><b style="font-size:13px;">${escHtml(selected.name)}</b><span class="chip chip-model">${escHtml(selected.last_model || selected.model)} · ${escHtml(selEff)}</span></div><div style="font-size:11px;color:#52525b;margin:5px 0;">${escHtml(selected.duty)}</div><div style="font-size:10px;font-weight:700;color:#0f766e;margin-top:6px;">ACTIVIDAD REAL (${selected.dispatches || 0})</div>${hist.length ? hist.map(h => '<div style="font-size:11px;margin-top:3px;">- ' + escHtml(h.summary) + '</div>').join("") : '<div style="font-size:11px;color:#71717a;margin-top:2px;">Libre en estudio esperando tarea.</div>'}<div class="prompt-box" style="margin-top:6px;">${escHtml(selected.prompt)}</div><button class="btn-primary" style="margin-top:6px;" onclick="copySelectedPrompt()">Copiar prompt</button></div>` : ''}<div style="display:flex;gap:6px;margin-bottom:8px;"><input class="input-sm" placeholder="Buscar agente, esfuerzo o accion..." value="${escHtml(STAFF_SEARCH)}" oninput="STAFF_SEARCH=this.value;renderDrawer();" />${PHASE_FILTER ? '<button class="tb-btn" onclick="PHASE_FILTER=0;renderDrawer();">F' + PHASE_FILTER + ' x</button>' : ''}</div>` +
+    filtered.map(s => { const rt = AGENTS_RUNTIME[s.id]; const eff = (rt && rt.working && rt.liveEffort) || s.last_effort || s.effort || "Medio"; return `<div class="staff-row ${s.id === SELECTED_ID ? 'selected' : ''}" onclick="selectAgent('${escHtml(s.id)}')"><div style="min-width:0;flex:1;"><div style="font-weight:700;font-size:12px;">${escHtml(s.name)} <span style="font-weight:500;color:#71717a;font-size:10px;">· ${escHtml(s.last_model || s.model)} (${escHtml(eff)})</span></div><div style="font-size:10px;color:${s.last_action ? '#0f766e' : '#71717a'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escHtml(s.last_action || s.room)}</div></div><span class="chip">${s.dispatches || 0}</span></div>`; }).join("");
+}
+
+function copySelectedPrompt() {
+  const sel = STATE.staff.find(s => s.id === SELECTED_ID);
+  if (sel && navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(sel.prompt).catch(() => {});
+}
+function escHtml(v) { return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+function fmtBytes(b) { return !b ? "0 B" : (b < 1024 ? (b + " B") : ((b / 1024).toFixed(1) + " KB")); }
+function notifyHostSize() { try { window.parent.postMessage({ jsonrpc: "2.0", method: "ui/notifications/size-changed", params: { height: 610 } }, "*"); } catch (_) {} }

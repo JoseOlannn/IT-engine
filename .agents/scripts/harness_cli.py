@@ -1,0 +1,665 @@
+#!/usr/bin/env python3
+"""IT Engine Lab — Universal Cross-IDE / Multi-CLI Utility CLI (v4.4.0).
+
+Works standalone in any terminal, VS Code Tasks, Cursor, Gemini CLI, Antigravity CLI (agy),
+Claude Code, Codex, or CI pipelines using pure Python 3 stdlib.
+
+Subcommands:
+  models                          Show Gemini 4 hierarchy (Hydrogen/Argon/Neon/Carbon) & multi-runtime table
+  route [description]             Resolve deterministic model tier & runtime alias from routing.yaml
+  guard "<command>"               Evaluate a shell command against 108 policy rules & secrets hygiene
+  status                          Show current workspace project phase, gates, metrics & unverified state
+  start <slug> <brief...>         Zero-token SDD bootstrap (projects/<slug>/ + PROGRESS.md)
+  cost-report                     FinOps report: Gemini 4 tier mix & test-log context savings
+  install-git-hooks               Install pure-Python pre-commit secret scanner in .git/hooks
+  office [--serve] [--open]       Render or live-serve the 3D Isometric Virtual Office
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+import webbrowser
+from datetime import date
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from typing import Any
+
+
+SCRIPT_DIR = Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+
+from office_data import STAFF_DEFS, collect_office_state  # noqa: E402
+from render_office_snapshot import find_roots, render_office_html  # noqa: E402
+from routing_engine import CRITICAL_TOUCHES, TIER_BY_KEY, TIER_TABLE, classify_work  # noqa: E402
+
+
+def resolve_routing_path(project_root: Path, harness_root: Path) -> Path:
+    candidates = [
+        project_root / "harness" / "models" / "routing.yaml",
+        harness_root / "harness" / "models" / "routing.yaml",
+    ]
+    for p in candidates:
+        if p.is_file():
+            return p
+    return candidates[0]
+
+
+def cmd_models(args: argparse.Namespace) -> int:
+    print("# IT Engine Lab — Niveles y Esfuerzos Gemini 4 (Bajo -> Muy Alto)\n")
+    print("| Tier | Modelo Google / Antigravity UI | Esfuerzo | Slot API | Gemini CLI | VS Code | Claude CLI | Codex CLI | Uso principal |")
+    print("|---|---|---|---|---|---|---|---|---|")
+    for r in TIER_TABLE:
+        print(
+            f"| `{r['tier']}` | **{r['gemini4']}** | `{r['effort']}` ({r['effort_es']}) | `{r['agy_slot']}` | "
+            f"`{r['gemini_cli']}` | {r['vscode']} | `{r['claude_cli']}` | `{r['codex_cli']}` | {r['workload']} |"
+        )
+    print("\n## Asignación de los 42 Especialistas en Oficina Virtual\n")
+    print("| ID | Nombre | Tipo | Tier | Esfuerzo | Modelo por defecto | Sala |")
+    print("|---|---|---|---|---|---|---|")
+    for s in STAFF_DEFS:
+        print(f"| `{s['id']}` | {s['name']} | {s['kind']} | `{s['tier']}` | {s.get('effort', 'Medio')} | **{s['model']}** | {s['room']} |")
+    print("\nNota: `antigravity_slot` (`flash_lite` / `flash` / `pro`) es únicamente el parámetro enum interno exigido por las APIs `invoke_subagent` y `run_workflow`; en `T3` (`very_high / Muy Alto`) combina Gemini 4 Carbon con `/boost`.")
+    return 0
+
+
+def cmd_route(args: argparse.Namespace) -> int:
+    desc = " ".join(args.description or []).strip()
+    tier, rule_id, reason = classify_work(desc, args.type, args.size, args.phase, args.criticality)
+    row = TIER_BY_KEY[tier]
+    rt_map = {
+        "gemini4": row["gemini4"],
+        "antigravity": f"{row['gemini4']} (subagent slot: {row['agy_slot']})",
+        "gemini-cli": row["gemini_cli"],
+        "vscode": row["vscode"],
+        "claude": row["claude_cli"],
+        "codex": row["codex_cli"],
+    }
+    target = rt_map.get(args.runtime, row["gemini4"])
+    print(f"TASK/WORK: {desc or '(generic)'} | {reason}")
+    print(f"RULE: {rule_id} -> {tier} ({row['gemini4']}) | effort={row['effort']} ({row['effort_es']})")
+    print(f"EFFORT: {row['effort']} ({row['effort_es']})" + (" — recomienda /boost en tareas críticas" if row["effort"] == "very_high" else ""))
+    print(f"RUNTIME ({args.runtime}): {target}")
+    print(f"ANTIGRAVITY SUBAGENT SLOT: {row['agy_slot']}")
+    return 0
+
+
+def cmd_guard(args: argparse.Namespace) -> int:
+    project_root, harness_root = find_roots(args.workspace)
+    candidates = [
+        project_root / ".agents" / "scripts" / "agy_hooks.py",
+        harness_root / "scripts" / "agy_hooks.py",
+        SCRIPT_DIR / "agy_hooks_src.py",
+    ]
+    hook_path = next((p for p in candidates if p.is_file()), None)
+    if hook_path is None:
+        print("ERROR: agy_hooks.py not found", file=sys.stderr)
+        return 1
+
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("agy_hooks_cli_mod", str(hook_path))
+    if spec is None or spec.loader is None:
+        print("ERROR: failed loading agy_hooks module", file=sys.stderr)
+        return 1
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+
+    os.environ["IT_ENGINE_LAB_AUDIT"] = "0"
+    cmd_str = " ".join(args.command).strip()
+    ctx = mod.Context(
+        "guard-command",
+        {"cwd": str(project_root), "toolCall": {"name": "run_command", "args": {"CommandLine": cmd_str}}},
+    )
+    res = mod.handle_guard_command(ctx)
+    dec = str(res.get("decision") or "allow").upper()
+    reason = str(res.get("reason") or ("Safe command allowed" if dec == "ALLOW" else ""))
+    if "overwrite" in res:
+        dec = "ALLOW+FILTER"
+    print(f"DECISION: {dec}")
+    if reason:
+        print(f"REASON: {reason}")
+    if dec == "DENY":
+        return 2
+    if dec in ("FORCE_ASK", "ASK"):
+        return 3
+    return 0
+
+
+def cmd_status(args: argparse.Namespace) -> int:
+    project_root, harness_root = find_roots(args.workspace)
+    st = collect_office_state(project_root, harness_root)
+    p = st["project"]
+    m = st["metrics"]
+    routing_path = resolve_routing_path(project_root, harness_root)
+    print(f"IT Engine Lab Status ({st['mode']} mode) @ {st['workspace']}")
+    print(f"Project: {p['name']} (slug={p['slug']}) | Phase: {p['phase']}/7 ({p['phase_status']})")
+    print(f"Next: {p.get('next') or '-'}")
+    print(f"Unverified edits: {'YES' if m.get('unverified') else 'no'}")
+    print(f"Guardrails: {m.get('policy_total', 0)} rules ({m.get('policy_deny', 0)} deny, {m.get('policy_ask', 0)} ask)")
+    print(f"Routing table: {routing_path}")
+    return 0
+
+
+PENDING_GATES = "{G1: pending, G2: pending, G3: pending, G4: pending, G5: pending, G6: pending, G7: pending}"
+
+
+def _reset_live_activity_file(project_root: Path, summary: str = "Protocolo reiniciado en Fase 1 (G1..G7 pendientes)") -> None:
+    live_path = project_root / "harness" / "state" / "live-activity.json"
+    if not live_path.parent.is_dir():
+        return
+    now = date.today().isoformat() + "T00:00:00Z"
+    try:
+        from datetime import datetime, timezone
+        now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    except Exception:
+        pass
+    payload = {
+        "status": "idle",
+        "active_agent": "orquestador",
+        "caller": "",
+        "callee": "",
+        "active_tool": "",
+        "active_target": "",
+        "active_summary": summary,
+        "model_slot": "inherit",
+        "model_name": "Gemini 4 Carbon",
+        "tier": "T2",
+        "effort": "high",
+        "effort_es": "Alto",
+        "current_focus": "",
+        "steps": [],
+        "started_at": now,
+        "updated_at": now,
+    }
+    try:
+        tmp = live_path.parent / f".{live_path.name}.tmp.{os.getpid()}"
+        tmp.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+        os.replace(tmp, live_path)
+    except Exception:
+        pass
+
+
+def _update_progress_frontmatter(
+    progress_path: Path,
+    slug: str,
+    brief: str,
+    *,
+    reset_gates: bool = True,
+    idle: bool = False,
+) -> None:
+    today = date.today().isoformat()
+    progress_path.parent.mkdir(parents=True, exist_ok=True)
+    init_phase = "0" if idle else "1"
+    init_status = "idle" if idle else "in_progress"
+    init_proj = "none" if idle else slug
+    init_next = '"Sin proyecto activo"' if idle else '"Completar spec.md y validar con critic (G1 -> G2)"'
+    if progress_path.is_file():
+        text = progress_path.read_text(encoding="utf-8", errors="replace")
+    else:
+        text = (
+            "---\n"
+            f"project: {init_proj}\n"
+            f"slug: {init_proj}\n"
+            f"phase: {init_phase}\n"
+            f"phase_status: {init_status}\n"
+            f"gates: {PENDING_GATES}\n"
+            f"next: {init_next}\n"
+            f"updated: {today}\n"
+            "---\n\n"
+            "# IT Engine Lab — Project Progress Log\n\n"
+        )
+    if text.startswith("---"):
+        parts = text.split("---", 2)
+        if len(parts) == 3:
+            fm_lines = parts[1].strip().splitlines()
+            kv: dict[str, str] = {}
+            order: list[str] = []
+            for ln in fm_lines:
+                if ":" in ln:
+                    k, v = ln.split(":", 1)
+                    k = k.strip()
+                    kv[k] = v.strip()
+                    order.append(k)
+            updates: dict[str, str] = {
+                "project": init_proj,
+                "slug": init_proj,
+                "updated": today,
+            }
+            if reset_gates or "phase" not in kv:
+                updates["phase"] = init_phase
+                updates["phase_status"] = init_status
+                updates["next"] = init_next
+            if reset_gates or "gates" not in kv:
+                updates["gates"] = PENDING_GATES
+            for k, v in updates.items():
+                if k not in kv:
+                    order.append(k)
+                kv[k] = v
+            new_fm = "\n".join(f"{k}: {kv[k]}" for k in order)
+            text = f"---\n{new_fm}\n---{parts[2]}"
+    entry = (
+        f"- {today}: Estado de protocolo reiniciado a inactivo (`G1..G7` pendientes).\n"
+        if idle
+        else (
+            f"- {today}: Proyecto `{slug}` reanudado via `harness_cli.py start --resume`.\n"
+            if not reset_gates
+            else f"- {today}: Proyecto `{slug}` inicializado via `harness_cli.py` (Fase 1, `G1..G7` pendientes) — {brief[:120]}\n"
+        )
+    )
+    if not text.endswith("\n"):
+        text += "\n"
+    text += entry
+    progress_path.write_text(text, encoding="utf-8")
+
+
+def cmd_start(args: argparse.Namespace) -> int:
+    project_root, _ = find_roots(args.workspace)
+    slug = re.sub(r"[^a-z0-9-]+", "-", args.slug.lower()).strip("-") or "proyecto"
+    brief = " ".join(args.brief or []).strip() or f"Proyecto {slug}"
+    today = date.today().isoformat()
+
+    proj_dir = project_root / "harness" / "specs" / "projects" / slug
+    proj_dir.mkdir(parents=True, exist_ok=True)
+
+    templates: dict[str, str] = {
+        "spec.md": (
+            f"# Spec — {slug}\n\n"
+            f"- **Fecha**: {today}\n"
+            "- **Estado**: Draft (Fase 1 Framing)\n"
+            "- **Criticidad**: `[NEEDS CLARIFICATION: low | medium | high | critical]`\n\n"
+            "## Objetivo y Alcance\n"
+            f"{brief}\n\n"
+            "## Requerimientos Funcionales\n"
+            "- [ ] `[NEEDS CLARIFICATION]` Definir flujo principal y salidas esperadas\n\n"
+            "## Criterios de Aceptación\n"
+            "- [ ] Verificable mediante comando reproducible y sin secretos expuestos\n"
+        ),
+        "plan.md": (
+            f"# Plan Técnico — {slug}\n\n"
+            "## Arquitectura y Stack\n"
+            "- `[NEEDS CLARIFICATION]` Completar en Fase 3 con `/sdd-plan` tras validar `spec.md` (G2).\n\n"
+            "## Enrutamiento Gemini 4 (`harness/models/routing.yaml`)\n"
+            "- Orquestación / Spec / Seguridad: `Gemini 4 Carbon` (`T2`)\n"
+            "- Implementación S/M y Tests: `Gemini 4 Neon` (`T1`)\n"
+            "- Inspección rápida / SQL / Research: `Gemini 4 Argon` (`T1_fast`)\n"
+            "- Docs / Runbooks / `/retro`: `Gemini 4 Hydrogen` (`T0`)\n"
+        ),
+        "tasks.md": (
+            f"# Tasks — {slug}\n\n"
+            "- [ ] **T1** `S` — Definir alcance y arquitectura base\n"
+            "  - `role`: `role-software-engineer` | `tier`: `T2 (Gemini 4 Carbon)`\n"
+            f"  - `files`: `harness/specs/projects/{slug}/spec.md`, `harness/specs/projects/{slug}/plan.md`\n"
+            "  - `done`: Requisitos sin ambigüedades críticas\n"
+            "  - `accept`: Critic PASS en Fase 2\n"
+            "  - `verify`: `python scripts/harness_cli.py status`\n"
+        ),
+        "credentials.md": (
+            f"# Credentials Inventory — {slug}\n\n"
+            "> Nunca escribir valores secretos aquí. Registrar únicamente nombres de variables/rutas y estado.\n\n"
+            "| Sistema | Variable / Ruta | Verificación read-only | Estado |\n"
+            "|---|---|---|---|\n"
+            "| Ejemplo | `$EXAMPLE_TOKEN` | N/A | pending |\n"
+        ),
+    }
+
+    written: list[str] = []
+    skipped: list[str] = []
+    for fname, content in templates.items():
+        fpath = proj_dir / fname
+        if fpath.exists() and not args.force:
+            skipped.append(fname)
+        else:
+            fpath.write_text(content, encoding="utf-8")
+            written.append(fname)
+
+    progress_path = project_root / "harness" / "state" / "PROGRESS.md"
+    keep_gates = False
+    if getattr(args, "resume", False) and progress_path.is_file():
+        cur_txt = progress_path.read_text(encoding="utf-8", errors="replace")
+        fm_match = re.search(r"^slug:\s*(.+)$", cur_txt, re.MULTILINE)
+        if fm_match and fm_match.group(1).strip().strip('"').strip("'") == slug:
+            keep_gates = True
+    _update_progress_frontmatter(progress_path, slug, brief, reset_gates=not keep_gates)
+    if not keep_gates:
+        _reset_live_activity_file(project_root)
+
+    print(f"Bootstrapped SDD project `{slug}` @ {proj_dir} (0 LLM tokens used)")
+    if written:
+        print(f"  Created: {', '.join(written)}")
+    if skipped:
+        print(f"  Preserved existing: {', '.join(skipped)}")
+    status_note = "resumed existing phase & gates" if keep_gates else "phase=1, gates=G1..G7 pending"
+    print(f"  Updated: {progress_path} ({status_note})")
+    return 0
+
+
+def cmd_reset(args: argparse.Namespace) -> int:
+    project_root, harness_root = find_roots(args.workspace)
+    progress_path = project_root / "harness" / "state" / "PROGRESS.md"
+    st = collect_office_state(project_root, harness_root)
+    cur_slug = st["project"].get("slug") or "mi-proyecto"
+    target_slug = (args.slug or ("" if cur_slug == "none" else cur_slug) or "mi-proyecto").strip()
+    target_slug = re.sub(r"[^a-z0-9-]+", "-", target_slug.lower()).strip("-") or "mi-proyecto"
+
+    if args.idle:
+        _update_progress_frontmatter(progress_path, "none", "idle", reset_gates=True, idle=True)
+        _reset_live_activity_file(project_root, "Sin proyecto activo — protocolo en espera")
+        print(f"Reset IT Engine Lab protocol to idle @ {progress_path} (phase=0, gates=G1..G7 pending)")
+        return 0
+
+    _update_progress_frontmatter(progress_path, target_slug, "Reinicio manual de compuertas G1..G7", reset_gates=True, idle=False)
+    _reset_live_activity_file(project_root, f"Proyecto {target_slug} reiniciado en Fase 1 (G1..G7 pendientes)")
+    print(f"Reset IT Engine Lab protocol for `{target_slug}` @ {progress_path} (phase=1, gates=G1..G7 pending)")
+    return 0
+
+
+def cmd_cost_report(args: argparse.Namespace) -> int:
+    project_root, harness_root = find_roots(args.workspace)
+    st = collect_office_state(project_root, harness_root)
+    fin = st.get("finops", {})
+    if args.json:
+        print(json.dumps({"workspace": st["workspace"], "project": st["project"], "finops": fin}, indent=2, ensure_ascii=False))
+        return 0
+
+    roster_mix = fin.get("roster_mix", {})
+    real_runs = fin.get("real_model_runs", {})
+    print(f"# IT Engine Lab FinOps Report @ {st['workspace']}")
+    print(f"Project: {st['project'].get('display_name', st['project'].get('name', 'none'))} (Phase {st['project'].get('phase', 1)}/7)\n")
+    print("| Modelo Gemini 4 | Roles en equipo | Despachos reales (`audit.jsonl`) |")
+    print("|---|---|---|")
+    buckets = [
+        ("Gemini 4 Hydrogen [flash_lite]", roster_mix.get("Gemini 4 Hydrogen", 0)),
+        ("Gemini 4 Argon [flash]", roster_mix.get("Gemini 4 Argon", 0)),
+        ("Gemini 4 Neon [flash]", roster_mix.get("Gemini 4 Neon", 0)),
+        ("Gemini 4 Carbon [pro]", roster_mix.get("Gemini 4 Carbon", 0)),
+        ("Orquestador [inherit]", "-"),
+    ]
+    for label, roster_cnt in buckets:
+        print(f"| **{label}** | {roster_cnt} | {real_runs.get(label, 0)} |")
+    print(
+        f"\nTest-log context filter: raw={fin.get('test_log_bytes', 0)} bytes, "
+        f"saved={fin.get('saved_test_bytes', 0)} bytes (~{fin.get('est_saved_tokens', 0)} tokens)"
+    )
+    return 0
+
+
+PRE_COMMIT_PY = r'''#!/usr/bin/env python3
+"""IT Engine Lab — Pure-Python pre-commit secret scanner (Article 4)."""
+import re
+import subprocess
+import sys
+
+PATTERNS = [
+    ("AWS Access Key", re.compile(r"AKIA[0-9A-Z]{16}")),
+    ("Private Key Block", re.compile(r"-----BEGIN (?:RSA|EC|OPENSSH|DSA|PGP|PRIVATE) KEY-----")),
+    ("GitHub Token", re.compile(r"(?:ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})")),
+    ("Stripe Live Key", re.compile(r"sk_live_[0-9a-zA-Z]{16,}")),
+    ("Google API Key", re.compile(r"AIza[0-9A-Za-z_-]{35}")),
+    ("Slack Token", re.compile(r"xox[baprs]-[0-9A-Za-z-]{10,}")),
+]
+
+
+def main() -> int:
+    res = subprocess.run(
+        ["git", "diff", "--cached", "--name-only", "--diff-filter=ACM"],
+        capture_output=True,
+        text=True,
+    )
+    if res.returncode != 0:
+        return 0
+    files = [ln.strip() for ln in res.stdout.splitlines() if ln.strip()]
+    violations = []
+    for path in files:
+        norm = path.replace("\\", "/")
+        base = norm.rsplit("/", 1)[-1]
+        if base == ".env" or (base.startswith(".env.") and base not in (".env.example", ".env.template", ".env.sample")):
+            violations.append((path, "Blocked .env file (use .env.example)"))
+            continue
+        blob = subprocess.run(["git", "show", f":{path}"], capture_output=True)
+        if blob.returncode != 0:
+            continue
+        text = blob.stdout.decode("utf-8", errors="ignore")
+        for label, rx in PATTERNS:
+            if rx.search(text):
+                violations.append((path, label))
+    if violations:
+        print("BLOCKED by IT Engine Lab pre-commit secret guard (Article 4):", file=sys.stderr)
+        for path, label in violations:
+            print(f"  - {path}: {label}", file=sys.stderr)
+        print("Remove secrets or move keys to env/vault and restage before committing.", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+'''
+
+
+def cmd_install_git_hooks(args: argparse.Namespace) -> int:
+    project_root, _ = find_roots(args.workspace)
+    proc = subprocess.run(
+        ["git", "-C", str(project_root), "rev-parse", "--git-dir"],
+        capture_output=True,
+        text=True,
+    )
+    if proc.returncode != 0:
+        print(f"ERROR: Not a git repository: {project_root}", file=sys.stderr)
+        return 1
+    git_dir_raw = Path(proc.stdout.strip())
+    git_dir = git_dir_raw if git_dir_raw.is_absolute() else (project_root / git_dir_raw)
+    hooks_dir = git_dir / "hooks"
+    hooks_dir.mkdir(parents=True, exist_ok=True)
+
+    scanner_path = hooks_dir / "it_engine_pre_commit.py"
+    scanner_path.write_text(PRE_COMMIT_PY, encoding="utf-8", newline="\n")
+
+    hook_path = hooks_dir / "pre-commit"
+    hook_path.write_text(
+        '#!/bin/sh\nexec python "$(dirname "$0")/it_engine_pre_commit.py" "$@"\n',
+        encoding="utf-8",
+        newline="\n",
+    )
+    for p in (scanner_path, hook_path):
+        try:
+            p.chmod(0o755)
+        except OSError:
+            pass
+    print(f"Installed IT Engine Lab pre-commit secret guard -> {hook_path}")
+    return 0
+
+
+def cmd_office(args: argparse.Namespace) -> int:
+    project_root, harness_root = find_roots(args.workspace)
+    if getattr(args, "serve", False):
+        port = int(getattr(args, "port", 8765) or 8765)
+        compact = bool(args.compact)
+
+        class OfficeHandler(BaseHTTPRequestHandler):
+            def log_message(self, format: str, *msg_args: Any) -> None:
+                return
+
+            def do_GET(self) -> None:  # noqa: N802
+                req_ws, req_hr = find_roots(args.workspace)
+                if self.path.split("?", 1)[0] == "/api/state":
+                    payload = json.dumps(
+                        collect_office_state(req_ws, req_hr),
+                        ensure_ascii=False,
+                    ).encode("utf-8")
+                    self.send_response(200)
+                    self.send_header("Content-Type", "application/json; charset=utf-8")
+                    self.send_header("Cache-Control", "no-store")
+                    self.send_header("Content-Length", str(len(payload)))
+                    self.end_headers()
+                    self.wfile.write(payload)
+                    return
+
+                html, _ = render_office_html(str(req_ws), compact=compact)
+                body = html.encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+        server = ThreadingHTTPServer(("127.0.0.1", port), OfficeHandler)
+        url = f"http://127.0.0.1:{port}/"
+        print(f"Serving Live 3D Virtual Office v4.4 @ {url} (polling /api/state every 1.5s) [Ctrl+C to stop]")
+        if args.open:
+            webbrowser.open(url)
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            print("\nStopped Virtual Office server.")
+        finally:
+            server.server_close()
+        return 0
+
+    html, state = render_office_html(str(project_root), compact=args.compact)
+    out_path = Path(args.out).resolve() if args.out else (project_root / "office_rendered.html")
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(html, encoding="utf-8")
+    print(f"Rendered Virtual Office ({len(html.encode('utf-8'))} bytes) -> {out_path} [project={state['project']['slug']}]")
+    if args.open:
+        opened = webbrowser.open(out_path.as_uri())
+        print(f"Browser open requested: {opened} ({out_path.as_uri()})")
+    return 0
+
+
+def cmd_wizard(args: argparse.Namespace) -> int:
+    project_root, harness_root = find_roots(args.workspace)
+    menu = (
+        "\n=====================================================\n"
+        "  IT Engine Lab v4.4 — Asistente Rápido en Español\n"
+        "=====================================================\n"
+        "  [1] Iniciar proyecto nuevo (0 tokens -> harness/specs/projects/)\n"
+        "  [2] Abrir Oficina Virtual 3D en vivo (--serve --open)\n"
+        "  [3] Instalar puentes (Antigravity/VS Code/Cursor) en otro repo\n"
+        "  [4] Ver salud del harness y reporte FinOps Gemini 4\n"
+        "  [5] Ver frases listas para copiar y pegar en el chat\n"
+        "  [0] Salir\n"
+    )
+    print(menu)
+    if getattr(args, "show_menu", False):
+        return 0
+
+    try:
+        choice = input("Elige una opción (0-5): ").strip()
+    except EOFError:
+        return 0
+
+    if choice == "1":
+        slug = input("Nombre corto del proyecto (ej. tienda-api): ").strip() or "mi-proyecto"
+        brief = input("¿Qué quieres construir? (1 frase): ").strip() or "Proyecto nuevo"
+        return cmd_start(argparse.Namespace(slug=slug, brief=[brief], workspace=str(project_root), force=False))
+    if choice == "2":
+        return cmd_office(argparse.Namespace(workspace=str(project_root), out=None, compact=False, open=True, serve=True, port=8765))
+    if choice == "3":
+        target = input("Ruta completa del otro repositorio: ").strip().strip('"')
+        if not target:
+            print("Ruta vacía; cancelado.")
+            return 1
+        installer = SCRIPT_DIR / "install_antigravity.py"
+        if not installer.is_file():
+            installer = harness_root / "scripts" / "install_antigravity.py"
+        return subprocess.run([sys.executable, str(installer), "--ide-into", target]).returncode
+    if choice == "4":
+        installer = SCRIPT_DIR / "install_antigravity.py"
+        if installer.is_file():
+            subprocess.run([sys.executable, str(installer), "--check"])
+        return cmd_cost_report(argparse.Namespace(workspace=str(project_root), json=False))
+    if choice == "5":
+        print(
+            "\nFrases listas para pegar en el chat de Antigravity:\n"
+            '  - Proyecto guiado:  /protocol start mi-app "Quiero una app de ..."\n'
+            "  - Guía rápida:      /quickstart\n"
+            "  - Diseño / UI-UX:   Usa /role-ux-ui para mejorar las pantallas\n"
+            "  - Backend / API:    Usa /role-backend-api para crear los endpoints\n"
+            "  - Frontend React:   Usa /role-frontend para construir los componentes\n"
+            "  - QA E2E:           Usa /role-qa-automation para pruebas Playwright\n"
+            "  - Debugging:        Usa el subagente debugger para encontrar la raíz del error\n"
+            "  - Oficina 3D:       /virtual-office\n"
+        )
+        return 0
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="IT Engine Lab Universal Multi-IDE & CLI Tool (v4.4.0)")
+    sub = parser.add_subparsers(dest="subcmd", required=True)
+
+    p_wizard = sub.add_parser("wizard", help="Interactive beginner-friendly Spanish menu")
+    p_wizard.add_argument("--workspace", help="Workspace directory")
+    p_wizard.add_argument("--show-menu", action="store_true", help="Print menu and exit without prompting")
+    p_wizard.set_defaults(func=cmd_wizard)
+
+    p_models = sub.add_parser("models", help="List Gemini 4 model tiers and multi-runtime mappings")
+    p_models.set_defaults(func=cmd_models)
+
+    p_route = sub.add_parser("route", help="Route a task description to Gemini 4 Hydrogen/Argon/Neon/Carbon")
+    p_route.add_argument("description", nargs="*", help="Task or prompt description")
+    p_route.add_argument("--type", default="", help="Task type (docs, research, implementation, architecture, security-review...)")
+    p_route.add_argument("--size", default="M", choices=["S", "M", "L", "s", "m", "l"], help="Task size")
+    p_route.add_argument("--phase", type=int, default=5, help="Protocol phase 0..7")
+    p_route.add_argument("--criticality", default="medium", choices=["low", "medium", "high", "critical"])
+    p_route.add_argument(
+        "--runtime",
+        default="antigravity",
+        choices=["gemini4", "antigravity", "gemini-cli", "vscode", "claude", "codex"],
+    )
+    p_route.set_defaults(func=cmd_route)
+
+    p_guard = sub.add_parser("guard", help="Check a command against the 108 guardrail rules")
+    p_guard.add_argument("--workspace", help="Workspace directory")
+    p_guard.add_argument("command", nargs="+", help="Shell command string to evaluate")
+    p_guard.set_defaults(func=cmd_guard)
+
+    p_status = sub.add_parser("status", help="Show active project phase, metrics, and guardrail counts")
+    p_status.add_argument("--workspace", help="Workspace directory")
+    p_status.set_defaults(func=cmd_status)
+
+    p_start = sub.add_parser("start", help="Zero-token SDD project bootstrap in harness/specs/projects/<slug>/")
+    p_start.add_argument("slug", help="Project slug (e.g. billing-api)")
+    p_start.add_argument("brief", nargs="*", help="Short project description")
+    p_start.add_argument("--workspace", help="Workspace directory")
+    p_start.add_argument("--force", action="store_true", help="Overwrite existing template files")
+    p_start.add_argument("--resume", action="store_true", help="Keep existing G1..G7 gate statuses when resuming the same slug")
+    p_start.set_defaults(func=cmd_start)
+
+    p_reset = sub.add_parser("reset", help="Reset /protocol PROGRESS.md to Phase 1 (G1..G7 pending) or idle")
+    p_reset.add_argument("--slug", help="Optional project slug to reset to Phase 1")
+    p_reset.add_argument("--idle", action="store_true", help="Set protocol state back to idle (no active project)")
+    p_reset.add_argument("--workspace", help="Workspace directory")
+    p_reset.set_defaults(func=cmd_reset)
+
+    p_cost = sub.add_parser("cost-report", help="Show Gemini 4 FinOps mix and test-log context savings")
+    p_cost.add_argument("--workspace", help="Workspace directory")
+    p_cost.add_argument("--json", action="store_true", help="Emit JSON output")
+    p_cost.set_defaults(func=cmd_cost_report)
+
+    p_hooks = sub.add_parser("install-git-hooks", help="Install pure-Python pre-commit secret guard in .git/hooks")
+    p_hooks.add_argument("--workspace", help="Git repository directory")
+    p_hooks.set_defaults(func=cmd_install_git_hooks)
+
+    p_office = sub.add_parser("office", help="Render or live-serve 3D Virtual Office HTML")
+    p_office.add_argument("--workspace", help="Workspace directory")
+    p_office.add_argument("--out", help="Output HTML path (default: <workspace>/office_rendered.html)")
+    p_office.add_argument("--compact", action="store_true", help="Compact output")
+    p_office.add_argument("--open", action="store_true", help="Open rendered HTML or live URL in browser")
+    p_office.add_argument("--serve", action="store_true", help="Serve live HTTP + /api/state server")
+    p_office.add_argument("--port", type=int, default=8765, help="HTTP port for --serve (default: 8765)")
+    p_office.set_defaults(func=cmd_office)
+
+    ns = parser.parse_args(argv)
+    return int(ns.func(ns))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

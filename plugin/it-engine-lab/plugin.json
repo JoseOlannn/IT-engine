@@ -1,0 +1,18 @@
+{
+  "name": "it-engine-lab",
+  "displayName": "IT Engine Lab",
+  "version": "4.4.0",
+  "description": "Spec-first multi-runtime engineering harness (Gemini 4 Bajo->Muy Alto) with Architectural Studio Office (42 agents), 43 skills, 15 subagents, and 108 guardrails.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Open the Virtual Agent Office with /virtual-office",
+    "Run /harness-doctor to verify the IT Engine Lab guardrails and components",
+    "Start a new project spec with /protocol start my-service"
+  ],
+  "author": {
+    "name": "Isai Alejandro (Antigravity port)",
+    "url": "https://github.com/isaialejandro/it-engine-lab"
+  },
+  "homepage": "https://github.com/isaialejandro/it-engine-lab#readme",
+  "repository": "https://github.com/isaialejandro/it-engine-lab"
+}

@@ -1,0 +1,11 @@
+{
+  "servers": {
+    "it-engine-office": {
+      "type": "stdio",
+      "command": "python",
+      "args": [
+        ".agents/scripts/office_mcp_server.py"
+      ]
+    }
+  }
+}

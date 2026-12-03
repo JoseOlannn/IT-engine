@@ -1,0 +1,16 @@
+# secrets and local configuration — never committed (the harness also blocks reading/writing them)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+# harness runtime state
+harness/state/audit.jsonl
+harness/state/last-test-output.log
+harness/state/.unverified
+harness/state/compact-snapshot.md
+# tool caches
+.terraform/
+node_modules/
+.venv/
+__pycache__/

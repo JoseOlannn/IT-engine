@@ -1,0 +1,23 @@
+    <div id="stage">
+      <canvas id="canvas"></canvas>
+      <div id="flow-view" class="hidden"></div>
+      <div id="live-banner" onclick="openInspector('overview')" title="Clic para inspeccionar pasos y esfuerzo">
+        <span id="live-dot" class="ticker-dot"></span>
+        <div class="live-copy">
+          <div id="live-step-line" class="live-step">En espera de actividad en vivo</div>
+          <div id="ticker-text" class="live-sub">Estudio listo para operar</div>
+        </div>
+        <span id="live-model-pill" class="chip chip-model">Carbon · Alto</span>
+      </div>
+      <div id="room-bar">
+        <button class="room-pill active" data-room="all" onclick="focusRoom('all')">Todo</button>
+        <button class="room-pill" data-room="suites" onclick="focusRoom('suites')">Suites</button>
+        <button class="room-pill" data-room="cowork" onclick="focusRoom('cowork')">Estudio &amp; UX</button>
+        <button class="room-pill" data-room="ai-hub" onclick="focusRoom('ai-hub')">AI &amp; FinOps</button>
+        <button class="room-pill" data-room="purple-lab" onclick="focusRoom('purple-lab')">Ingenieria &amp; QA</button>
+        <button class="room-pill" data-room="garden" onclick="focusRoom('garden')">Patio</button>
+      </div>
+      <div id="hud-bottom">
+        <div class="hud-card" id="hud-phases"></div>
+      </div>
+    </div>

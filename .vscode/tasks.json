@@ -1,0 +1,78 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "IT Engine: Asistente Interactivo (wizard)",
+      "type": "shell",
+      "command": "python",
+      "args": [
+        ".agents/scripts/harness_cli.py",
+        "wizard"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "IT Engine: Abrir Oficina 3D",
+      "type": "shell",
+      "command": "python",
+      "args": [
+        ".agents/scripts/harness_cli.py",
+        "office",
+        "--open"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "IT Engine: Oficina 3D en Vivo (--serve)",
+      "type": "shell",
+      "command": "python",
+      "args": [
+        ".agents/scripts/harness_cli.py",
+        "office",
+        "--serve",
+        "--open"
+      ],
+      "isBackground": true,
+      "problemMatcher": []
+    },
+    {
+      "label": "IT Engine: Reporte FinOps (cost-report)",
+      "type": "shell",
+      "command": "python",
+      "args": [
+        ".agents/scripts/harness_cli.py",
+        "cost-report"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "IT Engine: Modelos Gemini 4 y Ruteo",
+      "type": "shell",
+      "command": "python",
+      "args": [
+        ".agents/scripts/harness_cli.py",
+        "models"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "IT Engine: Doctor Self-Check",
+      "type": "shell",
+      "command": "python",
+      "args": [
+        ".agents/skills/harness-doctor/scripts/validate.py"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "IT Engine: Estado del Proyecto",
+      "type": "shell",
+      "command": "python",
+      "args": [
+        ".agents/scripts/harness_cli.py",
+        "status"
+      ],
+      "problemMatcher": []
+    }
+  ]
+}

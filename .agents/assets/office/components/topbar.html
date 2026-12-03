@@ -1,0 +1,20 @@
+  <header id="topbar">
+    <div class="tb-group">
+      <div class="tb-logo">
+        <span class="tb-icon">IT</span>
+        <span>IT Engine Lab</span>
+        <span class="tb-ver">4.4</span>
+      </div>
+      <span id="hud-project" class="tb-badge badge-neutral">Workspace activo</span>
+      <span id="hud-phase" class="tb-badge badge-subtle">Fase 1 / G1</span>
+      <span id="hud-model" class="tb-badge badge-accent" title="Modelo y esfuerzo activo">Carbon · Alto</span>
+      <span id="hud-live" class="tb-badge badge-live" onclick="pollLiveStateNow()" style="cursor:pointer;"><i class="dot-live"></i>EN VIVO</span>
+    </div>
+    <div class="tb-group">
+      <button id="btn-theme" class="tb-btn" onclick="cycleTheme()" title="Cambiar iluminacion: Dia / Tarde / Noche">Dia</button>
+      <button id="btn-focus" class="tb-btn active" onclick="toggleFocusMode()" title="Mostrar solo activos o los 42 especialistas">Enfoque</button>
+      <button id="btn-follow" class="tb-btn active" onclick="toggleAutoFollow()" title="Enfocar automaticamente la sala activa">Auto-Sala</button>
+      <button id="btn-view" class="tb-btn" onclick="toggleViewMode()" title="Alternar entre Estudio 3D y Mapa de Flujo 2D">Flujo 2D</button>
+      <button id="btn-inspector" class="tb-btn" onclick="toggleInspector()">Panel</button>
+    </div>
+  </header>

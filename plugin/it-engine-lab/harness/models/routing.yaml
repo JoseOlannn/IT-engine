@@ -1,0 +1,134 @@
+# IT Engine Lab — Multi-Runtime & Gemini 4 Model Routing Table (Constitution Art. X).
+# Real model tiers: Gemini 4 Hydrogen (T0), Argon (T1_fast), Neon (T1), Carbon (T2/T3).
+# Effort scale: low (Bajo) -> low_medium (Bajo-Medio) -> medium (Medio) -> high (Alto) -> very_high (Muy Alto).
+# Note: `antigravity_slot` (flash_lite, flash, pro) is ONLY the internal API enum expected by Antigravity subagent/workflow calls.
+version: 3
+t3_enabled: true           # T3 uses Gemini 4 Carbon at effort=very_high (Muy Alto; pair with /boost)
+adhoc_classifier: false    # routing stays a deterministic lookup at Phase 3
+
+tiers:
+  T0:
+    model: "Gemini 4 Hydrogen"
+    antigravity_slot: flash_lite
+    gemini_cli: gemini-2.5-flash-lite
+    vscode: "Gemini 4 Hydrogen"
+    claude_cli: haiku
+    codex_cli: gpt-5-mini
+    effort: low
+    effort_es: "Bajo"
+    note: "boilerplate, docs from evidence, classification, triage, releases, /retro"
+  T1_fast:
+    model: "Gemini 4 Argon"
+    antigravity_slot: flash
+    gemini_cli: gemini-2.5-flash
+    vscode: "Gemini 4 Argon"
+    claude_cli: sonnet
+    codex_cli: gpt-5-codex-mini
+    effort: low_medium
+    effort_es: "Bajo-Medio"
+    note: "fast inspection, research, credential checks, cloud finops, quick S scripts/queries"
+  T1:
+    model: "Gemini 4 Neon"
+    antigravity_slot: flash
+    gemini_cli: gemini-2.5-flash
+    vscode: "Gemini 4 Neon"
+    claude_cli: sonnet
+    codex_cli: gpt-5-codex
+    effort: medium
+    effort_es: "Medio"
+    note: "standard S/M implementation, tests, IaC modules, pipelines, refactors, mobile, UX, a11y"
+  T2:
+    model: "Gemini 4 Carbon"
+    antigravity_slot: pro
+    gemini_cli: gemini-2.5-pro
+    vscode: "Gemini 4 Carbon"
+    claude_cli: opus
+    codex_cli: gpt-5
+    effort: high
+    effort_es: "Alto"
+    note: "Orchestrator, framing, validation, planning, architecture, security, root cause, API sec"
+  T3:
+    model: "Gemini 4 Carbon (+ /boost)"
+    antigravity_slot: pro
+    gemini_cli: gemini-2.5-pro
+    vscode: "Gemini 4 Carbon"
+    claude_cli: fable
+    codex_cli: gpt-5
+    effort: very_high
+    effort_es: "Muy Alto"
+    note: "critical prod/IAM/incidents, deep refactors, long autonomous multi-repo work (/boost or isolated branch)"
+
+# Signals the planner evaluates for each task. "touches" are substrings of the task's files/targets or tags.
+critical_touches: [prod, production, iam, secret, credential, delete, drop, truncate, destroy, network, firewall, dns, payment, billing, pii]
+
+# First match wins.
+rules:
+  - id: critical-very-high
+    when: { criticality: [critical] }
+    tier: T3
+    effort: very_high
+  - id: critical-work
+    when: { or_touches: critical_touches }
+    tier: T2
+    effort: high
+  - id: framing-planning
+    when: { phase: [1, 2, 3] }
+    tier: T2
+    effort: high
+  - id: security-review
+    when: { type: [security-review, threat-model, compliance] }
+    tier: T2
+    effort: high
+  - id: design-and-diagnosis
+    when: { type: [architecture, root-cause, migration-design, cost-model, incident, deployment-design] }
+    tier: T2
+    effort: high
+  - id: mechanical
+    when: { type: [docs, runbook, formatting, classification, summarization, boilerplate, changelog, triage] }
+    tier: T0
+    effort: low
+  - id: large-engineering
+    when: { type: [implementation, refactor, migration], size: [L] }
+    tier: T2
+    effort: high
+    note: "L tasks must be split; if kept, they get T2 (Gemini 4 Carbon)"
+  - id: fast-inspection
+    when: { type: [research, lookup, credential-check, quick-script, query], size: [S, M] }
+    tier: T1_fast
+    effort: low_medium
+  - id: standard-engineering
+    when: { type: [implementation, test, iac-module, pipeline, script, refactor, config, query, dashboard, rollout-config], size: [S, M] }
+    tier: T1
+    effort: medium
+  - id: default
+    when: {}
+    tier: T1
+    effort: medium
+
+escalation:
+  failed_verifications_per_tier: 2     # then +1 tier (Hydrogen -> Argon/Neon -> Carbon Alto -> Muy Alto)
+  max_escalations_per_project: 3       # then stop and ask the user
+  cap: T3                              # escalates up to T3 (very_high / Muy Alto)
+
+subagent_defaults:
+  orquestador: { tier: T2, model: "Gemini 4 Carbon", antigravity_slot: pro, effort: high, effort_es: "Alto" }
+  planner: { tier: T2, model: "Gemini 4 Carbon", antigravity_slot: pro, effort: high, effort_es: "Alto" }
+  architect: { tier: T2, model: "Gemini 4 Carbon", antigravity_slot: pro, effort: high, effort_es: "Alto" }
+  critic: { tier: T2, model: "Gemini 4 Carbon", antigravity_slot: pro, effort: high, effort_es: "Alto" }
+  security-reviewer: { tier: T2, model: "Gemini 4 Carbon", antigravity_slot: pro, effort: high, effort_es: "Alto" }
+  evaluator: { tier: T2, model: "Gemini 4 Carbon", antigravity_slot: pro, effort: high, effort_es: "Alto" }
+  debugger: { tier: T2, model: "Gemini 4 Carbon", antigravity_slot: pro, effort: high, effort_es: "Alto" }
+  implementer: { tier: T1, model: "Gemini 4 Neon", antigravity_slot: flash, effort: medium, effort_es: "Medio" }
+  refactorer: { tier: T1, model: "Gemini 4 Neon", antigravity_slot: flash, effort: medium, effort_es: "Medio" }
+  tester: { tier: T1, model: "Gemini 4 Neon", antigravity_slot: flash, effort: medium, effort_es: "Medio" }
+  performance-profiler: { tier: T1, model: "Gemini 4 Neon", antigravity_slot: flash, effort: medium, effort_es: "Medio" }
+  researcher: { tier: T1_fast, model: "Gemini 4 Argon", antigravity_slot: flash, effort: low_medium, effort_es: "Bajo-Medio" }
+  credential-checker: { tier: T1_fast, model: "Gemini 4 Argon", antigravity_slot: flash, effort: low_medium, effort_es: "Bajo-Medio" }
+  doc-writer: { tier: T0, model: "Gemini 4 Hydrogen", antigravity_slot: flash_lite, effort: low, effort_es: "Bajo" }
+  release-manager: { tier: T0, model: "Gemini 4 Hydrogen", antigravity_slot: flash_lite, effort: low, effort_es: "Bajo" }
+  retro: { tier: T0, model: "Gemini 4 Hydrogen", antigravity_slot: flash_lite, effort: low, effort_es: "Bajo" }
+
+session_defaults:
+  main_model: "Gemini 4 Carbon"
+  main_effort: medium
+  cheaper_alternative: "Plan with Gemini 4 Carbon, implement with Gemini 4 Neon/Argon, docs/retro with Gemini 4 Hydrogen"

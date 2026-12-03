@@ -1,0 +1,30 @@
+---
+project: studio-polish-clean-v44
+slug: studio-polish-clean-v44
+phase: 7
+phase_status: completed
+gates: {G1: passed, G2: passed, G3: passed, G4: skipped_local, G5: passed, G6: passed, G7: passed}
+next: "Proyecto cerrado (v4.4.0); listo para /protocol start <nuevo-slug>"
+updated: 2026-12-03
+---
+
+# Progress
+
+The frontmatter above is read by the hooks (`inject-phase.sh`, `session-context.sh`): keep the
+keys exactly as they are and update `updated` whenever you change it. The log below is append-only;
+start each line with the date and time (`YYYY-MM-DD HH:MM`) so phase durations can be reported.
+
+## Log
+
+- 2026-10-08 · harness · v1.0.0 installed. No active project.
+- 2026-12-02 21:00 · protocol-ux-effort-v43 · Fases 1-4 completadas (spec.md validado G2, plan.md, tasks.md, G4 skipped_local) e iniciada implementacion T1-T3.
+- 2026-12-02 21:11 · protocol-ux-effort-v43 · Fase 5 completada (T1-T5): start/reset G1..G7, clasificador adaptativo T0..T3, 16 modulos Oficina Limpia A+B+C, docs v4.3.0 y 206/206 tests. Avanzando a re-auditoria G6.
+- 2026-12-02 · harness-v4-evolution · Fases 1-7 completadas: 37 skills, 12 subagentes, Oficina Pro 33 agentes, docs/ y wizard CLI.
+- 2026-12-02 18:52 · office-live-v41 · Fases 5-7 completadas (G5/G6/G7 passed): oficina modular en 15 componentes, SEP-1865 en producción sin Demo/Vida toggle, modelos reales y hooks anti-cuelgues.
+- 2026-12-02 19:02 · studio-design-effort-v42 · Fases 1-3 completadas (spec.md, plan.md, tasks.md).
+- 2026-12-02 19:21 · studio-design-effort-v42 · T1-T3 completados y documentados en README.md, docs/CATALOGO-AGENTES.md, docs/OFICINA-VIRTUAL.md, docs/GUIA-RAPIDA.md y docs/ARQUITECTURA-Y-CUSTOMIZACION.md. Doctor check passed (14 pass, 0 fail).
+- 2026-12-02 20:18 · studio-design-effort-v42 · Fases 5-7 completadas (G5/G6/G7 passed): Architectural Studio sin emojis (15 módulos <220 líneas), esfuerzos Bajo->Muy Alto con /boost (T0-T3), 42 especialistas / 15 subagentes / 43 skills, critic pro PASS, 202/202 tests y 8/8 evals.
+- 2026-12-02 21:02 · protocol-ux-effort-v43 · Actualizados los 5 archivos de documentación en español a v4.3.0 (README, OFICINA-VIRTUAL, GUIA-RAPIDA, CATALOGO-AGENTES, ARQUITECTURA-Y-CUSTOMIZACION) cubriendo reinicio de protocolos, oficina limpia sin saturación y esfuerzo adaptativo. Verificación de documentación completada (archivos de código no modificados).
+- 2026-12-02 21:44 · protocol-ux-effort-v43 · Fases 6-7 cerradas (G6/G7 passed): critic pro VERDICT PASS, 206/206 tests, 8/8 evals, 14/14 checks en workspace y plugin global v4.3.0.
+- 2026-12-03: Proyecto `studio-polish-clean-v44` inicializado via `harness_cli.py` (Fase 1, `G1..G7` pendientes) — Live Office sync fix, Visual Estudio Pro, Clean Code y Git local
+- 2026-12-03 03:59 · studio-polish-clean-v44 · Fases 5-7 cerradas (G5/G6/G7 passed): unificado `scripts/routing_engine.py` (`plugin_data`/`plugin-data` live sync + esfuerzo persistente por turno + `model:` en 15 subagentes + `eval_model="pro"`), removida fijación `workspace_path` en `mcp-bridge.js`, mejora visual Studio Craft (17 módulos `<220` líneas, 0 emojis), Git local + pre-commit + CI, `critic` `pro` VERDICT PASS (`212/212` tests, `8/8` evals, `14/14` doctor). Chrome DevTools QA marcado `UNVERIFIED` por `DevToolsActivePort` ausente en host.

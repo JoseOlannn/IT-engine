@@ -1,0 +1,27 @@
+name: IT Engine Lab CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  verify-harness:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run harness self-check
+        run: python scripts/install_antigravity.py --check
+
+      - name: Run full hook & studio unit test suite
+        run: python scripts/install_antigravity.py --test
+
+      - name: Run offline constitutional evals
+        run: python scripts/run_evals_offline.py

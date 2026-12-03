@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="IT Engine Lab">
+  <title>IT Engine Lab</title>
+  <rect width="128" height="128" rx="26" fill="#082430"/>
+  <g transform="translate(24,26) scale(1.25)">
+    <circle cx="32" cy="28" r="20" fill="none" stroke="#A8D5CE" stroke-width="3.2"/>
+    <rect x="27" y="3" width="10" height="10" rx="2.2" fill="#5FBBD4"/>
+    <circle cx="12" cy="28" r="4.2" fill="#5FBBD4"/>
+    <circle cx="52" cy="28" r="4.2" fill="#5FBBD4"/>
+    <circle cx="32" cy="48" r="4.2" fill="#E35A4D"/>
+    <circle cx="32" cy="28" r="8.2" fill="#A8D5CE"/>
+    <circle cx="32" cy="28" r="8.2" fill="none" stroke="#5FBBD4" stroke-width="4.4"/>
+    <circle cx="32" cy="28" r="11.6" fill="none" stroke="#5FBBD4" stroke-width="4.4" stroke-dasharray="4.1 5.6"/>
+    <path d="M13 58 H51" stroke="#5FBBD4" stroke-width="4.6" stroke-linecap="round"/>
+  </g>
+</svg>

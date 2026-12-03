@@ -1,0 +1,46 @@
+{
+  "mcpServers": {
+    "it-engine-office": {
+      "command": "python",
+      "args": [
+        ".agents/scripts/office_mcp_server.py"
+      ],
+      "env": {
+        "ANTIGRAVITY_WORKSPACE": "."
+      }
+    }
+  },
+  "hooks": {
+    "BeforeTool": [
+      {
+        "matcher": "run_shell_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python .agents/scripts/agy_hooks.py guard-command"
+          }
+        ]
+      },
+      {
+        "matcher": "read_file|write_file|replace",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python .agents/scripts/agy_hooks.py protect-files"
+          }
+        ]
+      }
+    ],
+    "AfterTool": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python .agents/scripts/agy_hooks.py audit-and-verify"
+          }
+        ]
+      }
+    ]
+  }
+}

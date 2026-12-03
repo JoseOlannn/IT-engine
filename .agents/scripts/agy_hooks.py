@@ -1,0 +1,2184 @@
+#!/usr/bin/env python3
+"""IT Engine Lab — Antigravity lifecycle hook engine (cross-platform Python 3 stdlib).
+
+Handles:
+  - session-start    (SessionStart)
+  - pre-invocation   (PreInvocation)
+  - guard-command    (PreToolUse: run_command)
+  - protect-files    (PreToolUse: file read/write/edit tools)
+  - post-edit        (PostToolUse: file write/edit tools)
+  - audit-and-verify (PostToolUse: run_command, invoke_subagent)
+  - stop-gate        (Stop)
+  - exec-test        (Wrapper subcommand for filtered test output)
+"""
+
+from __future__ import annotations
+
+import argparse
+import base64
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+
+SCRIPT_DIR = Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+
+from routing_engine import (  # noqa: E402
+    ARGON_AGENTS,
+    CARBON_AGENTS,
+    HYDROGEN_AGENTS,
+    TIER_RANK,
+    classify_task_effort,
+    effort_for_tier,
+    plugin_data_write_dirs,
+)
+
+
+def utc_now() -> str:
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def write_atomic_json(path: Path, data: dict[str, Any]) -> None:
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.parent / f".{path.name}.tmp.{os.getpid()}"
+        tmp.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+        os.replace(tmp, path)
+    except Exception:
+        pass
+
+
+def ask_decision() -> str:
+    return "force_ask" if os.environ.get("IT_ENGINE_LAB_FORCE_ASK", "1") == "1" else "ask"
+
+
+def neutral_output(event: str) -> dict[str, Any]:
+    if event in ("guard-command", "protect-files", "stop-gate", "track-activity"):
+        return {"decision": "allow"}
+    return {}
+
+
+GEMINI_HOOK_EVENTS = {
+    "BeforeTool",
+    "AfterTool",
+    "BeforeAgent",
+    "AfterAgent",
+    "BeforeToolSelection",
+    "SessionStart",
+}
+GEMINI_TOOL_NAMES = {"run_shell_command", "read_file", "write_file", "replace", "glob", "grep", "list_directory"}
+CLAUDE_TOOL_NAMES = {"bash", "read", "write", "edit", "multiedit", "notebookedit", "grep", "glob"}
+
+
+def extract_tool_info(payload: dict[str, Any]) -> tuple[str, dict[str, Any], str]:
+    """Normalize tool name, args, and runtime across Antigravity, Gemini CLI, and Claude Code."""
+    tool_call = payload.get("toolCall")
+    if isinstance(tool_call, dict):
+        name = str(tool_call.get("name") or "")
+        args = tool_call.get("args") or {}
+        return name.lower(), (args if isinstance(args, dict) else {}), "antigravity"
+
+    if "tool_name" in payload:
+        raw_name = str(payload.get("tool_name") or "")
+        low = raw_name.lower()
+        args = payload.get("tool_input") or {}
+        if not isinstance(args, dict):
+            args = {}
+        hook_ev = str(payload.get("hook_event_name") or "")
+        if hook_ev in GEMINI_HOOK_EVENTS or low in GEMINI_TOOL_NAMES:
+            return low, args, "gemini-cli"
+        if low in CLAUDE_TOOL_NAMES or hook_ev in ("PreToolUse", "PostToolUse"):
+            return low, args, "claude-code"
+        return low, args, "generic"
+
+    return "", {}, "antigravity"
+
+
+def format_pretool_decision(
+    decision: str,
+    reason: str = "",
+    runtime: str = "antigravity",
+    overwrite_cmd: str | None = None,
+) -> dict[str, Any]:
+    """Emit runtime-appropriate PreToolUse / BeforeTool JSON output."""
+    if runtime == "antigravity":
+        if overwrite_cmd is not None:
+            return {"decision": "allow", "overwrite": {"CommandLine": overwrite_cmd}}
+        out: dict[str, Any] = {"decision": decision}
+        if reason:
+            out["reason"] = reason
+        return out
+
+    mapped = "ask" if decision == "force_ask" else decision
+    if runtime == "claude-code":
+        res: dict[str, Any] = {"decision": mapped}
+        if reason:
+            res["reason"] = reason
+        res["hookSpecificOutput"] = {
+            "hookEventName": "PreToolUse",
+            "permissionDecision": mapped,
+            "permissionDecisionReason": reason,
+        }
+        return res
+
+    # gemini-cli / generic BeforeTool contract: {"decision": "allow|deny|ask", "reason": "..."}
+    out = {"decision": mapped}
+    if reason:
+        out["reason"] = reason
+    return out
+
+
+def emit(obj: dict[str, Any]) -> None:
+    # Always write pure UTF-8 bytes with ASCII escapes so Windows cp1252 consoles never emit invalid UTF-8 (e.g. 0x97)
+    raw = (json.dumps(obj, ensure_ascii=True) + "\n").encode("utf-8")
+    try:
+        sys.stdout.buffer.write(raw)
+        sys.stdout.buffer.flush()
+    except Exception:
+        sys.stdout.write(json.dumps(obj, ensure_ascii=True) + "\n")
+        sys.stdout.flush()
+
+
+def read_stdin_json() -> tuple[dict[str, Any] | None, str | None]:
+    try:
+        raw = sys.stdin.buffer.read().decode("utf-8", errors="replace")
+    except Exception:
+        raw = sys.stdin.read()
+    if not raw.strip():
+        return {}, None
+    try:
+        data = json.loads(raw)
+        if not isinstance(data, dict):
+            return None, "Hook input JSON is not an object"
+        return data, None
+    except Exception as exc:
+        return None, f"Malformed hook JSON input: {exc}"
+
+
+def find_workspace_harness(project_root: Path) -> bool:
+    cur = project_root
+    while True:
+        if (cur / ".agents" / "scripts" / "agy_hooks.py").is_file() and (
+            cur / ".agents" / "hooks.json"
+        ).is_file():
+            return True
+        if (cur / ".git").exists() or cur.parent == cur:
+            break
+        cur = cur.parent
+    return False
+
+
+class Context:
+    def __init__(self, event: str, payload: dict[str, Any]) -> None:
+        self.event = event
+        self.payload = payload
+
+        plugin_root_env = os.environ.get("PLUGIN_ROOT", "").strip()
+        if plugin_root_env or (SCRIPT_DIR.parent / "plugin.json").is_file():
+            self.mode = "plugin"
+            self.harness_root = Path(plugin_root_env or str(SCRIPT_DIR.parent)).resolve()
+        else:
+            self.harness_root = SCRIPT_DIR.parent.parent.resolve()
+            self.mode = "workspace"
+
+        ws_paths = payload.get("workspacePaths") or []
+        raw_cwd = payload.get("cwd") or (ws_paths[0] if ws_paths else None) or os.getcwd()
+        try:
+            self.project_root = Path(raw_cwd).resolve()
+        except Exception:
+            self.project_root = Path.cwd().resolve()
+
+        install_mode_file = self.project_root / "harness" / ".install-mode"
+        if self.mode == "workspace" and install_mode_file.is_file():
+            try:
+                val = install_mode_file.read_text(encoding="utf-8").splitlines()[0].strip()
+                if val:
+                    self.mode = val
+            except Exception:
+                pass
+
+        if (self.project_root / "harness").is_dir() or self.mode != "plugin":
+            self.state_dir = self.project_root / "harness" / "state"
+        else:
+            base_data = plugin_data_write_dirs()[0]
+            proj_str = str(self.project_root)
+            sanitized = re.sub(r"[^A-Za-z0-9_-]+", "_", proj_str).strip("_") or "project"
+            digest = hashlib.sha256(proj_str.encode("utf-8", errors="replace")).hexdigest()[:8]
+            self.state_dir = base_data / "state" / f"{sanitized[:48]}_{digest}"
+
+        self.progress_file = self.state_dir / "PROGRESS.md"
+        self.unverified_file = self.state_dir / ".unverified"
+        self.pending_lint_file = self.state_dir / ".pending-lint-errors"
+        self.audit_file = self.state_dir / "audit.jsonl"
+        self.live_activity_file = self.state_dir / "live-activity.json"
+        self.snapshot_file = self.state_dir / "compact-snapshot.md"
+        self.test_log_file = self.state_dir / "last-test-output.log"
+        self.lessons_file = self.project_root / "harness" / "feedback" / "LESSONS.md"
+
+        proj_restrict = self.project_root / "harness" / "restrictions" / "critical-actions.txt"
+        self.restrictions_file = (
+            proj_restrict
+            if proj_restrict.is_file()
+            else self.harness_root / "harness" / "restrictions" / "critical-actions.txt"
+        )
+
+    def ensure_state_dir(self) -> None:
+        self.state_dir.mkdir(parents=True, exist_ok=True)
+
+    def audit_enabled(self) -> bool:
+        return os.environ.get("IT_ENGINE_LAB_AUDIT", os.environ.get("IT_HARNESS_AUDIT", "1")) == "1"
+
+    def write_audit(self, record: dict[str, Any]) -> None:
+        if not self.audit_enabled():
+            return
+        try:
+            self.ensure_state_dir()
+            with self.audit_file.open("a", encoding="utf-8") as fh:
+                fh.write(json.dumps(record, ensure_ascii=False) + "\n")
+        except Exception:
+            pass
+
+    def parse_progress(self) -> dict[str, str]:
+        if not self.progress_file.is_file():
+            return {}
+        try:
+            lines = self.progress_file.read_text(encoding="utf-8", errors="replace").splitlines()
+        except Exception:
+            return {}
+        if not lines or lines[0].strip() != "---":
+            return {}
+        fields: dict[str, str] = {}
+        for line in lines[1:]:
+            if line.strip() == "---":
+                break
+            if ":" in line:
+                k, v = line.split(":", 1)
+                k = k.strip()
+                v = v.strip().strip('"').strip("'")
+                if k:
+                    fields[k] = v
+        return fields
+
+    def is_unverified(self) -> bool:
+        try:
+            return self.unverified_file.is_file() and self.unverified_file.stat().st_size > 0
+        except Exception:
+            return False
+
+    def clear_unverified(self) -> None:
+        try:
+            if self.unverified_file.exists():
+                self.unverified_file.write_text("", encoding="utf-8")
+                self.unverified_file.unlink(missing_ok=True)
+        except Exception:
+            pass
+
+    def write_snapshot(self, force_git: bool = False) -> None:
+        try:
+            self.ensure_state_dir()
+            fields = self.parse_progress()
+            project = fields.get("project", "none")
+            phase = fields.get("phase", "0")
+            status = fields.get("phase_status", "idle")
+            nxt = fields.get("next", "")
+            snap_lines = [
+                f"snapshot: {utc_now()}",
+                f"project: {project} | phase: {phase} | status: {status}",
+            ]
+            if nxt:
+                snap_lines.append(f"next: {nxt}")
+            snap_lines.append(f"unverified_edits: {'yes' if self.is_unverified() else 'no'}")
+
+            run_git = force_git or (not self.snapshot_file.is_file())
+            if not run_git and self.snapshot_file.is_file():
+                try:
+                    run_git = (time.time() - self.snapshot_file.stat().st_mtime) >= 30.0
+                except Exception:
+                    run_git = False
+
+            if run_git and shutil.which("git") and (self.project_root / ".git").exists():
+                try:
+                    br = subprocess.run(
+                        ["git", "-C", str(self.project_root), "rev-parse", "--abbrev-ref", "HEAD"],
+                        capture_output=True,
+                        text=True,
+                        timeout=2,
+                    )
+                    if br.returncode == 0 and br.stdout.strip():
+                        snap_lines.append(f"git branch: {br.stdout.strip()}")
+                    st = subprocess.run(
+                        ["git", "-C", str(self.project_root), "status", "--short"],
+                        capture_output=True,
+                        text=True,
+                        timeout=2,
+                    )
+                    if st.returncode == 0 and st.stdout.strip():
+                        snap_lines.append("modified files:")
+                        for line in st.stdout.splitlines()[:15]:
+                            snap_lines.append(f"  {line}")
+                except Exception:
+                    pass
+            elif self.snapshot_file.is_file():
+                try:
+                    for old_ln in self.snapshot_file.read_text(encoding="utf-8", errors="replace").splitlines():
+                        if old_ln.startswith(("git branch:", "modified files:", "  ")):
+                            snap_lines.append(old_ln)
+                except Exception:
+                    pass
+
+            if self.test_log_file.is_file():
+                try:
+                    non_empty = [
+                        ln.strip()
+                        for ln in self.test_log_file.read_text(encoding="utf-8", errors="replace").splitlines()
+                        if ln.strip()
+                    ]
+                    tail_line = non_empty[-1][:120] if non_empty else "(empty)"
+                    snap_lines.append(f"last test log: {self.test_log_file} ({tail_line})")
+                except Exception:
+                    pass
+
+            self.snapshot_file.write_text("\n".join(snap_lines) + "\n", encoding="utf-8")
+        except Exception:
+            pass
+
+
+# ---------------------------------------------------------------------------
+# Secret detection (Constitution Art. IV)
+# ---------------------------------------------------------------------------
+
+SECRET_PROMPT_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
+    ("AWS access key", re.compile(r"\b(AKIA|ASIA)[0-9A-Z]{16}\b")),
+    (
+        "AWS secret key",
+        re.compile(
+            r"(aws_secret_access_key|secret[ _-]?(access[ _-]?)?key)[^A-Za-z0-9]{1,6}[A-Za-z0-9/+]{30,}",
+            re.IGNORECASE,
+        ),
+    ),
+    ("private key", re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----")),
+    (
+        "GitHub token",
+        re.compile(r"(ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}"),
+    ),
+    ("GitLab token", re.compile(r"glpat-[A-Za-z0-9_-]{20,}")),
+    ("Slack token", re.compile(r"xox[abprs]-[A-Za-z0-9-]{10,}")),
+    ("API key (sk-...)", re.compile(r"sk-(ant-|proj-)?[A-Za-z0-9_-]{20,}")),
+    ("Google API key", re.compile(r"AIza[0-9A-Za-z_-]{35}")),
+    (
+        "Azure key",
+        re.compile(
+            r"AccountKey=[A-Za-z0-9/+=]{40,}|SharedAccessSignature=|sig=[A-Za-z0-9%/+=]{30,}"
+        ),
+    ),
+    (
+        "JWT",
+        re.compile(r"eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}"),
+    ),
+    (
+        "password/token assignment",
+        re.compile(
+            r'(password|passwd|pwd|token|api[_-]?key|client[_-]?secret)[ "]*[:=][ "]*[^ "$<{][^ "]{7,}',
+            re.IGNORECASE,
+        ),
+    ),
+    ("credentials in a URL", re.compile(r"[a-z]+://[^/ :@]+:[^/ @]{6,}@", re.IGNORECASE)),
+]
+
+
+def detect_prompt_secrets(text: str) -> list[str]:
+    if not text:
+        return []
+    one_line = text.replace("\n", " ").replace("\r", " ")
+    found: list[str] = []
+    for label, rx in SECRET_PROMPT_PATTERNS:
+        if rx.search(one_line) and label not in found:
+            found.append(label)
+    # Extra AWS 40-char base64 check excluding 40-hex git SHAs
+    nosha = re.sub(r"([^A-Za-z0-9/+])[0-9a-f]{40}([^A-Za-z0-9/+=]|$)", r"\1<sha>\2", one_line)
+    if (
+        re.search(r"[^A-Za-z0-9/+][A-Za-z0-9/+]{40}([^A-Za-z0-9/+=]|$)", nosha)
+        and re.search(r"(AKIA|ASIA|aws|secret)", one_line, re.IGNORECASE)
+        and "AWS secret key" not in found
+    ):
+        found.append("AWS secret key")
+    return found
+
+
+def write_active_workspace_pointer(ctx: Context) -> None:
+    if os.environ.get("IT_ENGINE_LAB_ACTIVE_POINTER", "1") != "1":
+        return
+    if not ctx.audit_enabled():
+        return
+    # Avoid pointing global active workspace at ephemeral temp directories unless explicitly opted in
+    has_proj = (
+        (ctx.project_root / "harness").is_dir()
+        or (ctx.project_root / ".agents").is_dir()
+        or (ctx.project_root / ".git").exists()
+    )
+    if ctx.project_root == ctx.harness_root and not has_proj:
+        return
+    if not has_proj and not os.environ.get("PLUGIN_DATA", "").strip():
+        return
+    conv_id = str(ctx.payload.get("conversationId") or ctx.payload.get("session_id") or "")
+    pointer_payload = {
+        "workspace": str(ctx.project_root),
+        "updated_at": utc_now(),
+        "session": conv_id,
+    }
+    for base_data in plugin_data_write_dirs():
+        write_atomic_json(base_data / "active-workspace.json", pointer_payload)
+
+
+def resolve_model_info(slot: str | None, agent_id: str = "") -> tuple[str, str, str]:
+    s = (slot or "").strip().lower()
+    if s in ("t3", "boost", "pro_boost", "very_high"):
+        return "pro", "T3", "Gemini 4 Carbon (+ /boost)"
+    if s == "flash_lite":
+        return "flash_lite", "T0", "Gemini 4 Hydrogen"
+    if s == "flash":
+        if agent_id in ARGON_AGENTS:
+            return "flash", "T1_fast", "Gemini 4 Argon"
+        return "flash", "T1", "Gemini 4 Neon"
+    if s == "pro":
+        if agent_id == "role-incident-commander":
+            return "pro", "T3", "Gemini 4 Carbon (+ /boost)"
+        return "pro", "T2", "Gemini 4 Carbon"
+    if s in ("inherit", "session", ""):
+        if agent_id in HYDROGEN_AGENTS:
+            return "inherit", "T0", "Orquestador (Sesión)"
+        if agent_id in ARGON_AGENTS:
+            return "inherit", "T1_fast", "Orquestador (Sesión)"
+        if agent_id == "role-incident-commander":
+            return "inherit", "T3", "Orquestador (Sesión)"
+        if agent_id in CARBON_AGENTS or not agent_id:
+            return "inherit", "T2", "Orquestador (Sesión)"
+        return "inherit", "T1", "Orquestador (Sesión)"
+    return s, "T1", s
+
+
+def update_live_activity(ctx: Context, **patch: Any) -> None:
+    if not ctx.audit_enabled():
+        return
+    try:
+        ctx.ensure_state_dir()
+        existing: dict[str, Any] = {}
+        if ctx.live_activity_file.is_file():
+            try:
+                loaded = json.loads(ctx.live_activity_file.read_text(encoding="utf-8", errors="replace"))
+                if isinstance(loaded, dict):
+                    existing = loaded
+            except Exception:
+                existing = {}
+        now = utc_now()
+        merged: dict[str, Any] = {
+            "status": existing.get("status", "idle"),
+            "active_agent": existing.get("active_agent", "orquestador"),
+            "caller": existing.get("caller", ""),
+            "callee": existing.get("callee", ""),
+            "active_tool": existing.get("active_tool", ""),
+            "active_target": existing.get("active_target", ""),
+            "active_summary": existing.get("active_summary", ""),
+            "model_slot": existing.get("model_slot", "inherit"),
+            "model_name": existing.get("model_name", "Gemini 4 Carbon"),
+            "tier": existing.get("tier", "T2"),
+            "effort": existing.get("effort", "high"),
+            "effort_es": existing.get("effort_es", "Alto"),
+            "prompt_tier": existing.get("prompt_tier", ""),
+            "prompt_slot": existing.get("prompt_slot", ""),
+            "prompt_model": existing.get("prompt_model", ""),
+            "prompt_effort": existing.get("prompt_effort", ""),
+            "prompt_effort_es": existing.get("prompt_effort_es", ""),
+            "current_focus": existing.get("current_focus", ""),
+            "steps": existing.get("steps", []),
+            "started_at": existing.get("started_at") or now,
+            "updated_at": now,
+        }
+        next_status = str(patch.get("status") or merged["status"])
+        if existing.get("status") == "idle" and next_status in ("running", "thinking"):
+            merged["started_at"] = now
+        is_prompt_init = patch.get("prompt_tier") not in (None, "")
+        is_explicit_slot = patch.get("model_slot") not in (None, "", "inherit")
+        active_summary_val = str(patch.get("active_summary") or "")
+        is_skill_activation = active_summary_val.startswith(("Activó /", "Consultando /"))
+        sticky_tier = str(existing.get("prompt_tier") or "")
+
+        for k, v in patch.items():
+            if v is not None:
+                merged[k] = v
+
+        sticky_applied = False
+        if (
+            not is_prompt_init
+            and next_status != "idle"
+            and sticky_tier
+            and not is_explicit_slot
+            and not is_skill_activation
+        ):
+            patch_tier = str(patch.get("tier") or merged["tier"])
+            if patch_tier != "T3":
+                merged["tier"] = sticky_tier
+                eff_pair = effort_for_tier(sticky_tier)
+                merged["effort"] = str(existing.get("prompt_effort") or eff_pair[0])
+                merged["effort_es"] = str(existing.get("prompt_effort_es") or eff_pair[1])
+                if existing.get("prompt_model"):
+                    merged["model_name"] = existing["prompt_model"]
+                if existing.get("prompt_slot"):
+                    merged["model_slot"] = existing["prompt_slot"]
+                sticky_applied = True
+        if not sticky_applied and patch.get("tier") is not None and patch.get("effort") is None:
+            eff_en, eff_es = effort_for_tier(str(merged["tier"]))
+            merged["effort"] = eff_en
+            if patch.get("effort_es") is None:
+                merged["effort_es"] = eff_es
+        merged["updated_at"] = now
+        write_atomic_json(ctx.live_activity_file, merged)
+    except Exception:
+        pass
+
+
+# ---------------------------------------------------------------------------
+# Event 1: SessionStart
+# ---------------------------------------------------------------------------
+
+
+def handle_session_start(ctx: Context) -> dict[str, Any]:
+    write_active_workspace_pointer(ctx)
+    lines: list[str] = [f"## IT Engine Lab session context ({ctx.mode} mode)"]
+    fields = ctx.parse_progress()
+    project = fields.get("project", "")
+    slug = fields.get("slug") or project
+    if project and project != "none":
+        phase = fields.get("phase", "?")
+        status = fields.get("phase_status", "unknown")
+        nxt = fields.get("next", "")
+        lines.append(f"- Active project: {project} (slug: {slug}) — phase {phase}/7, status {status}")
+        if nxt:
+            lines.append(f"- Next action: {nxt}")
+        tasks_path = ctx.project_root / "harness" / "specs" / "projects" / slug / "tasks.md"
+        if tasks_path.is_file():
+            try:
+                open_tasks = [
+                    l for l in tasks_path.read_text(encoding="utf-8", errors="replace").splitlines()
+                    if l.startswith("- [ ]")
+                ][:3]
+                if open_tasks:
+                    lines.append("- Open tasks (first 3):")
+                    lines.extend(f"  {t}" for t in open_tasks)
+            except Exception:
+                pass
+        lines.append(
+            f"- Details: harness/state/PROGRESS.md · specs: harness/specs/projects/{slug}/"
+        )
+    else:
+        lines.append('- No active project. Start one with `/protocol start <slug> "<brief>"` or work on a quick task.')
+
+    if ctx.snapshot_file.is_file():
+        try:
+            snap_lines = ctx.snapshot_file.read_text(encoding="utf-8", errors="replace").splitlines()[:18]
+            if snap_lines:
+                lines.append("- Latest workspace snapshot:")
+                lines.extend(f"  {sl}" for sl in snap_lines)
+        except Exception:
+            pass
+
+    if ctx.lessons_file.is_file():
+        try:
+            lessons = [
+                l for l in ctx.lessons_file.read_text(encoding="utf-8", errors="replace").splitlines()
+                if l.startswith("- ")
+            ][-3:]
+            if lessons:
+                lines.append("- Most recent lessons (harness/feedback/LESSONS.md):")
+                lines.extend(f"  {l[:160]}" for l in lessons)
+        except Exception:
+            pass
+
+    if ctx.is_unverified():
+        lines.append("- Edits from a previous turn are still unverified: run the relevant check before finishing.")
+
+    if ctx.mode == "plugin":
+        rules_dir = ctx.project_root / ".agents" / "rules"
+        rule_count = len([p for p in rules_dir.glob("*.md")]) if rules_dir.is_dir() else 0
+        if rule_count < 11:
+            installer = ctx.harness_root / "scripts" / "install_antigravity.py"
+            lines.append(
+                f"- Path-scoped rules status: {rule_count}/11 installed in project. "
+                f'To install language/IaC glob rules here, run: `python "{installer}" --rules-into "{ctx.project_root}"`'
+            )
+
+    lines.append(
+        "- Reminder: evidence rule (Art. I), one task at a time (Art. VII), confirm critical actions (Art. III, force_ask), update PROGRESS.md."
+    )
+
+    steps: list[dict[str, Any]] = [{"systemMessage": {"systemMessage": "\n".join(lines)}}]
+
+    if ctx.mode == "plugin":
+        proj_const = ctx.project_root / "CONSTITUTION.md"
+        harness_const = ctx.harness_root / "CONSTITUTION.md"
+        if not proj_const.is_file() and harness_const.is_file():
+            try:
+                const_text = harness_const.read_text(encoding="utf-8", errors="replace").strip()
+                if const_text:
+                    steps.append({"systemMessage": {"systemMessage": const_text}})
+            except Exception:
+                pass
+
+    return {"injectSteps": steps}
+
+
+# ---------------------------------------------------------------------------
+# Event 2: PreInvocation
+# ---------------------------------------------------------------------------
+
+
+SKILL_TO_STAFF: dict[str, str] = {
+    "protocol": "orquestador",
+    "virtual-office": "orquestador",
+    "quickstart": "orquestador",
+    "parallel-workflows": "orquestador",
+    "route": "orquestador",
+    "runbook": "doc-writer",
+    "retro": "retro",
+    "harness-credentials": "credential-checker",
+    "harness-doctor": "role-devsecops",
+    "git-workflow": "role-devops",
+    "deploy-advisor": "role-solutions-architect",
+    "stack-advisor": "role-solutions-architect",
+    "repo-strategy": "role-software-engineer",
+    "sdd-spec": "planner",
+    "sdd-plan": "planner",
+    "sdd-tasks": "planner",
+    "testing-strategy": "tester",
+    "architect": "architect",
+    "refactorer": "refactorer",
+    "release-manager": "release-manager",
+    "debugger": "debugger",
+    "performance-profiler": "performance-profiler",
+}
+
+ROLE_SKILL_RE = re.compile(
+    r"(?:^|[\s/\\])(role-[a-z0-9-]+|architect|refactorer|release-manager|debugger|performance-profiler|quickstart|protocol|virtual-office|runbook|retro|harness-credentials|harness-doctor|sdd-spec|sdd-plan|sdd-tasks|testing-strategy|parallel-workflows|git-workflow|deploy-advisor|stack-advisor|repo-strategy)\b",
+    re.IGNORECASE,
+)
+UX_HINT_RE = re.compile(r"\b(?:ui[./]ux|ux[./]ui|frontend-design|design-taste)\b", re.IGNORECASE)
+SKILL_MD_READ_RE = re.compile(
+    r"skills[\\/]([a-z0-9-]+)[\\/]SKILL\.md$",
+    re.IGNORECASE,
+)
+
+
+def infer_role_for_path(rel_posix: str) -> str:
+    p = rel_posix.lower()
+    if any(tok in p for tok in ("android", "kotlin", "swift", "flutter", "react-native", ".kt", ".swift")):
+        return "role-mobile"
+    if any(tok in p for tok in ("finops", "cost-report", "billing", "budget")):
+        return "role-cloud-finops"
+    if any(tok in p for tok in ("opentelemetry", "otel", "prometheus", "grafana", "telemetry", "metrics")):
+        return "role-observability"
+    if any(tok in p for tok in ("wcag", "a11y", "aria")):
+        return "role-accessibility"
+    if any(tok in p for tok in ("incident", "postmortem", "sev1", "pagerduty")):
+        return "role-incident-commander"
+    if any(tok in p for tok in ("owasp", "oauth", "jwt", "authz", "bola", "api-security")):
+        return "role-api-security"
+    if any(tok in p for tok in ("changelog", "release", "semver")):
+        return "release-manager"
+    if any(tok in p for tok in ("playwright", "cypress", "e2e")):
+        return "role-qa-automation"
+    if any(tok in p for tok in ("test_", "/tests/", ".spec.", ".test.")):
+        return "tester"
+    if p.endswith((".html", ".css", ".scss")) or "assets/office" in p:
+        return "role-ux-ui"
+    if p.endswith((".tsx", ".jsx", ".vue", ".svelte")):
+        return "role-frontend"
+    if any(tok in p for tok in ("openapi", "swagger", "graphql", "/api/", "/routes/", "router")):
+        return "role-backend-api"
+    if any(tok in p for tok in ("n8n", "zapier", "webhook", "cron")):
+        return "role-automation"
+    if any(tok in p for tok in ("llm", "rag", "prompt", "embedding", "evals")):
+        return "role-ai-engineer"
+    if any(tok in p for tok in ("dockerfile", ".tf", ".bicep", ".github/workflows", "helm", "k8s")):
+        return "role-devops"
+    if any(tok in p for tok in ("critical-actions", "security", "iam", "pre_commit")):
+        return "role-devsecops"
+    if p.endswith(".sql") or "migration" in p:
+        return "role-dba"
+    if any(tok in p for tok in ("dbt", "airflow", "dagster")):
+        return "role-data-engineer"
+    if any(tok in p for tok in ("spec.md", "plan.md", "tasks.md")):
+        return "planner"
+    if p.endswith(".md") or "readme" in p or "/docs/" in p:
+        return "doc-writer"
+    return "role-developer"
+
+
+def detect_prompt_role_or_skill(text: str) -> list[str]:
+    found: list[str] = []
+    for m in ROLE_SKILL_RE.finditer(text or ""):
+        raw = m.group(1).lower()
+        rid = SKILL_TO_STAFF.get(raw, raw)
+        if rid not in found:
+            found.append(rid)
+    if UX_HINT_RE.search(text or "") and "role-ux-ui" not in found:
+        found.append("role-ux-ui")
+    return found
+
+
+def handle_pre_invocation(ctx: Context) -> dict[str, Any]:
+    write_active_workspace_pointer(ctx)
+    conv_id = re.sub(r"[^A-Za-z0-9_-]", "_", str(ctx.payload.get("conversationId") or "default"))
+    cache_file = ctx.state_dir / f".preinv-{conv_id}.json"
+    cache: dict[str, str] = {}
+    if cache_file.is_file():
+        try:
+            cache = json.loads(cache_file.read_text(encoding="utf-8"))
+        except Exception:
+            cache = {}
+
+    chunks: list[str] = []
+    cache_dirty = False
+
+    # 1. Secret hygiene on lastUserInput / prompt (Antigravity / Gemini CLI / Claude Code)
+    last_input = str(ctx.payload.get("lastUserInput") or ctx.payload.get("prompt") or "")
+    fields = ctx.parse_progress()
+    try:
+        cur_phase_int = int(fields.get("phase") or 0)
+    except ValueError:
+        cur_phase_int = 0
+    kinds: list[str] = []
+    if last_input:
+        prompt_hash = hashlib.sha256(last_input.encode("utf-8", errors="replace")).hexdigest()
+        kinds = detect_prompt_secrets(last_input)
+        if kinds:
+            if cache.get("lastSecretPromptHash") != prompt_hash:
+                chunks.append(
+                    f"[it-engine-lab][Constitution Art. IV] The user's message contains what looks like a secret ({', '.join(kinds)}). "
+                    "In your reply: do NOT repeat it anywhere — not in code, export/env lines, config, commands or examples; "
+                    "write placeholders such as <your-secret-key> or reference a profile/secret manager/env var by name; "
+                    "tell the user to rotate it because it was shared in chat; never write it to a file."
+                )
+                cache["lastSecretPromptHash"] = prompt_hash
+                cache_dirty = True
+        else:
+            matched_roles = detect_prompt_role_or_skill(last_input)
+            primary = matched_roles[0] if matched_roles else "orquestador"
+            c_tier, c_slot, c_model, c_eff_en, c_eff_es = classify_task_effort(last_input, primary, cur_phase_int)
+            summary_txt = re.sub(r"\s+", " ", last_input.strip())[:90]
+            if matched_roles and cache.get("lastSkillPromptHash") != prompt_hash:
+                for rid in matched_roles[:3]:
+                    r_tier, r_slot, r_model, r_eff_en, r_eff_es = classify_task_effort(last_input, rid, cur_phase_int)
+                    ctx.write_audit(
+                        {
+                            "ts": utc_now(),
+                            "event": "skill",
+                            "session": conv_id,
+                            "type": rid,
+                            "caller": "orquestador",
+                            "callee": rid,
+                            "model_slot": r_slot,
+                            "model_name": r_model,
+                            "tier": r_tier,
+                            "effort": r_eff_en,
+                            "effort_es": r_eff_es,
+                            "summary": summary_txt,
+                        }
+                    )
+                update_live_activity(
+                    ctx,
+                    status="thinking",
+                    active_agent=primary,
+                    caller="orquestador" if primary != "orquestador" else "",
+                    callee=primary if primary != "orquestador" else "",
+                    active_tool="prompt",
+                    active_target="",
+                    active_summary=summary_txt,
+                    model_slot=c_slot,
+                    model_name=c_model,
+                    tier=c_tier,
+                    effort=c_eff_en,
+                    effort_es=c_eff_es,
+                    prompt_tier=c_tier,
+                    prompt_slot=c_slot,
+                    prompt_model=c_model,
+                    prompt_effort=c_eff_en,
+                    prompt_effort_es=c_eff_es,
+                )
+                cache["lastSkillPromptHash"] = prompt_hash
+                cache_dirty = True
+            elif cache.get("lastPromptHash") != prompt_hash:
+                update_live_activity(
+                    ctx,
+                    status="thinking",
+                    active_agent=primary,
+                    caller="",
+                    callee="",
+                    active_tool="prompt",
+                    active_target="",
+                    active_summary=summary_txt or "Analizando solicitud...",
+                    model_slot=c_slot,
+                    model_name=c_model,
+                    tier=c_tier,
+                    effort=c_eff_en,
+                    effort_es=c_eff_es,
+                    prompt_tier=c_tier,
+                    prompt_slot=c_slot,
+                    prompt_model=c_model,
+                    prompt_effort=c_eff_en,
+                    prompt_effort_es=c_eff_es,
+                )
+                cache["lastPromptHash"] = prompt_hash
+                cache_dirty = True
+
+            effort_line = (
+                f"[it-engine-lab][effort] role={primary} tier={c_tier} effort={c_eff_es} ({c_eff_en}) "
+                f"model={c_model} delegate_slot={c_slot}"
+            )
+            if (matched_roles or c_tier != "T2") and cache.get("lastEffortLine") != effort_line:
+                chunks.append(effort_line)
+                cache["lastEffortLine"] = effort_line
+                cache_dirty = True
+            if cache.get("lastProtocolPromptHash") != prompt_hash and re.search(r"/protocol\b", last_input, re.IGNORECASE) and not re.search(r"/protocol\s+(status|close)\b", last_input, re.IGNORECASE):
+                cur_status = str(fields.get("phase_status") or "").lower()
+                if cur_phase_int >= 7 or cur_status in ("completed", "done") or re.search(r"\b(reiniciar|reset|nuevo|start)\b", last_input, re.IGNORECASE):
+                    chunks.append(
+                        "[it-engine-lab][protocol] Run 'python scripts/harness_cli.py start <new-slug> \"<brief>\"' "
+                        "(or 'python scripts/harness_cli.py reset') so PROGRESS.md resets to phase=1 and gates G1..G7=pending before G1."
+                    )
+                    cache["lastProtocolPromptHash"] = prompt_hash
+                    cache_dirty = True
+
+    # 2. Pending post-edit lint errors bridge
+    if ctx.pending_lint_file.is_file():
+        try:
+            lint_msg = ctx.pending_lint_file.read_text(encoding="utf-8", errors="replace").strip()
+            ctx.pending_lint_file.write_text("", encoding="utf-8")
+            ctx.pending_lint_file.unlink(missing_ok=True)
+            if lint_msg:
+                chunks.append(lint_msg)
+        except Exception:
+            pass
+
+    # 3. Active project phase line (deduplicated)
+    project = fields.get("project", "")
+    if project and project != "none":
+        phase = fields.get("phase", "?")
+        status = fields.get("phase_status", "unknown")
+        nxt = fields.get("next", "")
+        state_line = f"[it-engine-lab] project={project} phase={phase}/7 status={status}"
+        if nxt:
+            state_line += f' next="{nxt}"'
+        if ctx.is_unverified():
+            state_line += " unverified-edits=yes"
+        if cache.get("lastStateLine") != state_line:
+            chunks.append(state_line)
+            cache["lastStateLine"] = state_line
+            cache_dirty = True
+
+    if cache_dirty:
+        try:
+            ctx.ensure_state_dir()
+            cache_file.write_text(json.dumps(cache), encoding="utf-8")
+        except Exception:
+            pass
+
+    if not chunks:
+        return {}
+    return {"injectSteps": [{"systemMessage": {"systemMessage": "\n".join(chunks)}}]}
+
+
+# ---------------------------------------------------------------------------
+# Event 3: PreToolUse (run_command) -> guard-command + filter-test-output
+# ---------------------------------------------------------------------------
+
+WRAPPER_PREFIX_RE = re.compile(
+    r"^\s*(?:[A-Za-z_][A-Za-z0-9_]*=\S*\s+|env\s+|sudo\s+(?:-[A-Za-z-]+\s+)*|time\s+|nohup\s+|"
+    r"nice\s+(?:-n\s+\d+\s+)?|xargs\s+(?:-\S+\s+)*|command\s+|exec\s+|builtin\s+|"
+    r"uv\s+run\s+|npx\s+|powershell(?:\.exe)?\s+(?:-[A-Za-z]+\s+)*|pwsh(?:\.exe)?\s+(?:-[A-Za-z]+\s+)*|"
+    r"cmd(?:\.exe)?\s+/c\s+|/usr/local/bin/|/usr/bin/|/bin/|/opt/homebrew/bin/|\\)",
+    re.IGNORECASE,
+)
+
+SIMPLE_TEST_RUNNER_RE = re.compile(
+    r"^\s*(pytest|python(?:3|\.exe)?\s+-m\s+(?:pytest|unittest)|npm\s+(?:test|run\s+test)|"
+    r"pnpm\s+test|yarn\s+test|go\s+test|cargo\s+test|mvn\s+(?:test|verify)|gradle\s+test|"
+    r"\./gradlew\s+test|dotnet\s+test|invoke-pester)(\s|$)",
+    re.IGNORECASE,
+)
+
+
+def is_simple_test_command(raw_cmd: str) -> bool:
+    s = raw_cmd.strip()
+    if not s or "agy_hooks.py" in s:
+        return False
+    if any(tok in s for tok in ("|", ">", "<", "&&", "||", ";", "\n", "\r", "$(", "`")):
+        return False
+    return bool(SIMPLE_TEST_RUNNER_RE.match(s))
+
+
+def expand_command(one_line: str) -> str:
+    out = [one_line]
+    for m in re.finditer(r'(?:-[a-zA-Z]*[cC]|eval|-[Ee]ncoded[Cc]ommand)\s+("([^"]*)"|\'([^\']*)\')', one_line):
+        inner = m.group(2) if m.group(2) is not None else (m.group(3) or "")
+        if inner:
+            out.append(inner.replace("\n", ";"))
+            out.append(re.sub(r"[\'\"()]", " ", inner.replace("\n", ";")))
+    for m in re.finditer(r"\$\(([^()]*)\)|`([^`]*)`", one_line):
+        sub = m.group(1) if m.group(1) is not None else (m.group(2) or "")
+        if sub:
+            out.append(sub.replace("\n", ";"))
+    segs = re.split(r"\|\||&&|[;|]", one_line)
+    for seg in segs:
+        s = seg.strip()
+        if not s:
+            continue
+        t = s
+        for _ in range(4):
+            nt = WRAPPER_PREFIX_RE.sub("", t).strip()
+            if nt == t:
+                break
+            t = nt
+        # Normalize global flags between tool and subcommand
+        t = re.sub(r"^(git)(?:\s+(?:-C|-c|--git-dir|--work-tree)[ =]+\S+)+\s+", r"\1 ", t, flags=re.IGNORECASE)
+        t = re.sub(r"^(aws)(?:\s+--[a-z-]+(?:[ =][^- ]\S*)?)+\s+", r"\1 ", t, flags=re.IGNORECASE)
+        t = re.sub(r"^(az|gcloud)(?:\s+--[a-z-]+[ =]\S+)+\s+", r"\1 ", t, flags=re.IGNORECASE)
+        t = re.sub(r"^(helm)(?:\s+(?:-n|--namespace|--kube-context|--kubeconfig)[ =]+\S+)+\s+", r"\1 ", t, flags=re.IGNORECASE)
+        t = re.sub(r"^(docker|podman)(?:\s+(?:-H|--host|--context|-c)[ =]+\S+)+\s+", r"\1 ", t, flags=re.IGNORECASE)
+        t = re.sub(r"^(terraform|tofu)(?:\s+-chdir=\S+)+\s+", r"\1 ", t, flags=re.IGNORECASE)
+        if t and t != s:
+            out.append(t)
+    return " ; ".join(out)
+
+
+def is_kubectl_all_dry_run(scan: str) -> bool:
+    segs = re.split(r"\|\||&&|[;|]", scan)
+    saw_kubectl = False
+    for seg in segs:
+        s = seg.strip()
+        if not re.search(r"(^|\s)kubectl(\s|$)", s, re.IGNORECASE):
+            continue
+        saw_kubectl = True
+        if not re.search(
+            r"(^|\s)kubectl(\s+(-n|--namespace|--context|--kubeconfig)([ =]\S+))*\s+"
+            r"(apply|diff|create|replace|patch)[^#]*\s--dry-run=(client|server)(\s|$)",
+            s,
+            re.IGNORECASE,
+        ):
+            return False
+    return saw_kubectl
+
+
+def handle_guard_command(ctx: Context) -> dict[str, Any]:
+    _, args, runtime = extract_tool_info(ctx.payload)
+    cmd = str(args.get("CommandLine") or args.get("command") or "")
+    if not cmd.strip():
+        return format_pretool_decision("allow", runtime=runtime)
+
+    one_line = re.sub(r"[\r\n\t]+", " ", cmd)
+    scan = expand_command(one_line)
+
+    deny_reasons: list[str] = []
+    ask_reasons: list[str] = []
+
+    def add_deny(msg: str) -> None:
+        if msg not in deny_reasons:
+            deny_reasons.append(msg)
+
+    def add_ask(msg: str) -> None:
+        if msg not in ask_reasons:
+            ask_reasons.append(msg)
+
+    # 1) Policy file rules
+    if ctx.restrictions_file.is_file():
+        try:
+            for raw_line in ctx.restrictions_file.read_text(encoding="utf-8", errors="replace").splitlines():
+                line = raw_line.strip()
+                if not line or line.startswith("#") or " ::: " not in line:
+                    continue
+                parts = line.split(" ::: ", 2)
+                if len(parts) != 3:
+                    continue
+                decision, pattern, reason = parts[0].strip().lower(), parts[1], parts[2].strip()
+                if not pattern:
+                    continue
+                try:
+                    if re.search(pattern, scan, re.IGNORECASE):
+                        if reason == "cluster mutation or pod access" and is_kubectl_all_dry_run(scan):
+                            continue
+                        if decision == "deny":
+                            add_deny(reason)
+                        elif decision in ("ask", "force_ask"):
+                            add_ask(reason)
+                except re.error:
+                    continue
+        except Exception:
+            pass
+
+    # 2) Production context detection
+    prod_pat = os.environ.get(
+        "IT_ENGINE_LAB_PROD_PATTERNS",
+        os.environ.get("IT_HARNESS_PROD_PATTERNS", "prod|production|prd|live"),
+    )
+    if re.search(r"(^|[;&|\s])(kubectl|helm|kustomize)(\s|$)", scan, re.IGNORECASE):
+        if re.search(rf"--(context|kube-context)[= ]+([^\s]*[^a-z])?({prod_pat})([^a-z]|$)", scan, re.IGNORECASE):
+            add_ask("command targets a production kube context")
+        elif re.search(r"(apply|delete|rollout|scale|patch|replace|edit|install|upgrade|uninstall|exec|drain|cordon|taint)", scan, re.IGNORECASE):
+            if shutil.which("kubectl"):
+                try:
+                    proc = subprocess.run(
+                        ["kubectl", "config", "current-context"],
+                        capture_output=True,
+                        text=True,
+                        timeout=3,
+                    )
+                    kube_ctx = proc.stdout.strip()
+                    if kube_ctx and re.search(rf"(^|[^a-z])({prod_pat})([^a-z]|$)", kube_ctx, re.IGNORECASE):
+                        add_ask(f"current kube context '{kube_ctx}' looks like production")
+                except Exception:
+                    pass
+
+    if re.search(r"(^|[;&|\s])aws\s", scan, re.IGNORECASE) and re.search(
+        rf"--profile[= ]+([^\s]*[^a-z])?({prod_pat})([^a-z]|$)", scan, re.IGNORECASE
+    ):
+        add_ask("AWS profile looks like production")
+
+    if re.search(r"(^|[;&|\s])az\s", scan, re.IGNORECASE) and re.search(
+        rf"--subscription[= ]+([^\s]*[^a-z])?({prod_pat})([^a-z]|$)", scan, re.IGNORECASE
+    ):
+        add_ask("Azure subscription looks like production")
+
+    if re.search(r"(^|[;&|\s])terraform(\s+-[a-z-]+(=\S+)?)*\s+(apply|destroy|import|taint|state)", scan, re.IGNORECASE):
+        ws = ""
+        if shutil.which("terraform"):
+            try:
+                proc = subprocess.run(["terraform", "workspace", "show"], capture_output=True, text=True, timeout=3)
+                ws = proc.stdout.strip()
+            except Exception:
+                ws = ""
+        if (ws and re.search(rf"(^|[^a-z])({prod_pat})([^a-z]|$)", ws, re.IGNORECASE)) or re.search(
+            rf"(environments?|envs?|stacks?|-chdir=\S*)/?[^\s]*(^|[^a-z])({prod_pat})([^a-z]|$)",
+            scan,
+            re.IGNORECASE,
+        ):
+            add_ask("terraform workspace/path looks like production")
+        if re.search(r"terraform(\s+-[a-z-]+(=\S+)?)*\s+apply", scan, re.IGNORECASE) and not re.search(
+            r"terraform(\s+-[a-z-]+(=\S+)?)*\s+apply(\s+-\S+)*\s+[^-\s]\S*", scan, re.IGNORECASE
+        ):
+            add_ask("terraform apply without a saved plan file (run 'terraform plan -out=tfplan' first, then apply the plan)")
+
+    # 3) Secrets hygiene in commands (Unix + PowerShell/Windows)
+    if re.search(
+        r"(AWS_SECRET_ACCESS_KEY|AWS_SESSION_TOKEN|AZURE_CLIENT_SECRET|GITHUB_TOKEN|GH_TOKEN|GITLAB_TOKEN|"
+        r"NPM_TOKEN|PYPI_TOKEN|DATABASE_URL|DB_PASSWORD|[A-Z_]*(PASSWORD|PASSWD|SECRET|API_KEY|APIKEY|PRIVATE_KEY|ACCESS_TOKEN))=[^ $\"']{6,}",
+        scan,
+        re.IGNORECASE,
+    ):
+        add_deny("inline secret literal in the command; put it in an env file / secret manager and reference it by name")
+
+    secret_file_read = re.search(
+        r"(^|[;&|\s])(cat|less|more|head|tail|bat|strings|base64|grep|egrep|fgrep|rg|ag|sed|awk|jq|yq|xxd|od|hexdump|"
+        r"cut|tee|cp|scp|rsync|openssl|source|\.|python3?|perl|ruby|node|get-content|gc|type|select-string|sls|import-csv|get-item|gi)\s+[^;&|]*"
+        r"(\.env($|[^.a-z])|\.env\.(local|prod|production|staging|development)|secrets?[/\\]|\.pem|\.key($|\s)|"
+        r"id_rsa|id_ed25519|\.aws[/\\]credentials|\.kube[/\\]config|kubeconfig|terraform\.tfstate|service-account[^\s]*\.json|credentials\.json)",
+        scan,
+        re.IGNORECASE,
+    )
+    if secret_file_read and not re.search(r"\.env\.(example|sample|template|dist)", scan, re.IGNORECASE):
+        add_deny(
+            "reading secret material through the shell is not allowed; use .env.example / secret names, or ask the user to provide values via the credentials phase"
+        )
+
+    if re.search(r"(^|[;&|\s])(printenv|env|set|get-childitem\s+env:|gci\s+env:|dir\s+env:)(\s*$|\s*\|)", scan, re.IGNORECASE):
+        add_ask("dumping the whole environment may expose secrets")
+
+    if deny_reasons:
+        reason_str = "; ".join(deny_reasons)
+        ctx.write_audit({"ts": utc_now(), "event": "guard", "decision": "deny", "cmd": one_line[:300], "reason": reason_str})
+        return format_pretool_decision(
+            "deny",
+            (
+                f"BLOCKED by IT Engine Lab critical-actions policy: {reason_str}. "
+                "Propose a safe alternative (dry-run, plan, scoped target) and ask the user before anything irreversible."
+            ),
+            runtime=runtime,
+        )
+
+    if ask_reasons:
+        reason_str = "; ".join(ask_reasons)
+        dec = ask_decision()
+        ctx.write_audit({"ts": utc_now(), "event": "guard", "decision": dec, "cmd": one_line[:300], "reason": reason_str})
+        return format_pretool_decision(
+            dec,
+            f"IT Engine Lab: critical action requires explicit confirmation — {reason_str}",
+            runtime=runtime,
+        )
+
+    # 4) Filter verbose test-runner output via overwrite when safe (Antigravity)
+    write_active_workspace_pointer(ctx)
+    cmd_clean = re.sub(r"\s+", " ", cmd.strip())
+    if cmd_clean:
+        cmd_role = infer_role_for_path(cmd_clean.lower())
+        c_slot, c_tier, c_model = resolve_model_info("inherit", cmd_role)
+        update_live_activity(
+            ctx,
+            status="running",
+            active_agent=cmd_role,
+            caller="orquestador" if cmd_role != "orquestador" else "",
+            callee=cmd_role if cmd_role != "orquestador" else "",
+            active_tool="run_command",
+            active_target="",
+            active_summary=f"Ejecutando: {cmd_clean[:75]}",
+            model_slot=c_slot,
+            model_name=c_model,
+            tier=c_tier,
+        )
+    if runtime == "antigravity" and os.environ.get("IT_ENGINE_LAB_FILTER_TESTS", "1") == "1" and is_simple_test_command(cmd):
+        ctx.ensure_state_dir()
+        b64_cmd = base64.b64encode(cmd.strip().encode("utf-8")).decode("ascii")
+        hook_path = Path(__file__).resolve()
+        wrapped = (
+            f'"{sys.executable}" "{hook_path}" exec-test '
+            f'--log "{ctx.test_log_file}" --cwd "{ctx.project_root}" --cmd-b64 {b64_cmd}'
+        )
+        return format_pretool_decision("allow", runtime=runtime, overwrite_cmd=wrapped)
+
+    return format_pretool_decision("allow", runtime=runtime)
+
+
+# ---------------------------------------------------------------------------
+# Event 4: PreToolUse (file read/write/edit) -> protect-files
+# ---------------------------------------------------------------------------
+
+READ_TOOLS = {"read_file", "view_file", "read"}
+WRITE_TOOLS = {
+    "edit_file",
+    "write_file",
+    "write_to_file",
+    "replace_file_content",
+    "multi_replace_file_content",
+    "replace",
+    "write",
+    "edit",
+    "multiedit",
+}
+
+SECRET_BASENAMES = {
+    ".envrc",
+    "id_rsa",
+    "id_rsa.pub",
+    "id_ed25519",
+    "id_ed25519.pub",
+    "credentials.json",
+    "kubeconfig",
+    "kubeconfig.yaml",
+    ".netrc",
+    ".npmrc",
+    ".pypirc",
+}
+SECRET_SUFFIXES = (".pem", ".key", ".p12", ".pfx", ".jks", ".keystore")
+SAFE_ENV_NAMES = {".env.example", ".env.sample", ".env.template", ".env.dist"}
+LOCKFILES = {
+    "package-lock.json",
+    "pnpm-lock.yaml",
+    "yarn.lock",
+    "poetry.lock",
+    "uv.lock",
+    "pipfile.lock",
+    "go.sum",
+    "cargo.lock",
+    "composer.lock",
+    "gemfile.lock",
+}
+
+
+def normalize_target_path(ctx: Context, raw_path: str) -> Path:
+    p = Path(raw_path)
+    if not p.is_absolute():
+        p = ctx.project_root / p
+    return Path(os.path.normpath(str(p)))
+
+
+def is_secret_file_path(lower_posix: str, base: str) -> bool:
+    if base in SAFE_ENV_NAMES:
+        return False
+    if base == ".env" or base.startswith(".env.") or base in SECRET_BASENAMES:
+        return True
+    if base.endswith(SECRET_SUFFIXES):
+        return True
+    if base in ("terraform.tfstate", "terraform.tfstate.backup") or base.endswith(".tfstate"):
+        return True
+    if any(seg in lower_posix for seg in ("/.ssh/", "/.aws/", "/.azure/", "/.kube/", "/.gnupg/", "/secrets/", "/secret/")):
+        return True
+    if "service-account" in base and base.endswith(".json"):
+        return True
+    return False
+
+
+def handle_protect_files(ctx: Context) -> dict[str, Any]:
+    tool_name, args, runtime = extract_tool_info(ctx.payload)
+    raw_path = str(
+        args.get("Path")
+        or args.get("TargetFile")
+        or args.get("AbsolutePath")
+        or args.get("file_path")
+        or args.get("path")
+        or args.get("notebook_path")
+        or ""
+    )
+    if not raw_path:
+        return format_pretool_decision("allow", runtime=runtime)
+
+    target = normalize_target_path(ctx, raw_path)
+    posix_full = target.as_posix()
+    lower = posix_full.lower()
+    base = target.name.lower()
+
+    # READ checks (Constitution Art. IV)
+    if tool_name in READ_TOOLS:
+        if is_secret_file_path(lower, base):
+            return format_pretool_decision(
+                "deny",
+                (
+                    f"Reading '{raw_path}' is not allowed (Constitution Art. IV: secret/credential/state material). "
+                    "Use .env.example or secret names instead."
+                ),
+                runtime=runtime,
+            )
+        m_sk = SKILL_MD_READ_RE.search(raw_path)
+        if m_sk:
+            raw_sk = m_sk.group(1).lower()
+            if raw_sk.startswith("role-") or raw_sk in SKILL_TO_STAFF:
+                rid = SKILL_TO_STAFF.get(raw_sk, raw_sk)
+                slot, tier, model_name = resolve_model_info("inherit", rid)
+                eff_en, eff_es = effort_for_tier(tier)
+                write_active_workspace_pointer(ctx)
+                ctx.write_audit(
+                    {
+                        "ts": utc_now(),
+                        "event": "skill",
+                        "type": rid,
+                        "caller": "orquestador" if rid != "orquestador" else "",
+                        "callee": rid if rid != "orquestador" else "",
+                        "model_slot": slot,
+                        "model_name": model_name,
+                        "tier": tier,
+                        "effort": eff_en,
+                        "effort_es": eff_es,
+                        "summary": f"Activó /{raw_sk}",
+                    }
+                )
+                update_live_activity(
+                    ctx,
+                    status="running",
+                    active_agent=rid,
+                    caller="orquestador" if rid != "orquestador" else "",
+                    callee=rid if rid != "orquestador" else "",
+                    active_tool="read_file",
+                    active_target=raw_path,
+                    active_summary=f"Activó /{raw_sk}",
+                    model_slot=slot,
+                    model_name=model_name,
+                    tier=tier,
+                    effort=eff_en,
+                    effort_es=eff_es,
+                )
+        return format_pretool_decision("allow", runtime=runtime)
+
+    # WRITE / EDIT checks
+    if tool_name in WRITE_TOOLS or not tool_name:
+        if base in SAFE_ENV_NAMES:
+            return format_pretool_decision("allow", runtime=runtime)
+        if base == ".env" or base.startswith(".env.") or base == ".envrc":
+            return format_pretool_decision(
+                "deny",
+                f"Editing '{raw_path}' is not allowed: environment files hold secrets. Update .env.example and ask the user to set real values.",
+                runtime=runtime,
+            )
+        if base in SECRET_BASENAMES or base.endswith(SECRET_SUFFIXES):
+            return format_pretool_decision("deny", f"Editing '{raw_path}' is not allowed: key material / credential store.", runtime=runtime)
+        if base in ("terraform.tfstate", "terraform.tfstate.backup") or base.endswith(".tfstate"):
+            return format_pretool_decision(
+                "deny",
+                "Editing Terraform state by hand is not allowed. Use 'terraform state' commands (they prompt for confirmation).",
+                runtime=runtime,
+            )
+        if base in LOCKFILES:
+            return format_pretool_decision(
+                "deny",
+                f"'{base}' is generated. Regenerate it with the package manager instead of editing it.",
+                runtime=runtime,
+            )
+        if any(
+            seg in lower
+            for seg in (
+                "/.git/",
+                "/.terraform/",
+                "/node_modules/",
+                "/.venv/",
+                "/venv/",
+                "/__pycache__/",
+                "/.ssh/",
+                "/.aws/",
+                "/.azure/",
+                "/.kube/",
+                "/.gnupg/",
+            )
+        ):
+            return format_pretool_decision(
+                "deny",
+                f"Editing inside '{raw_path}' is not allowed (VCS internals, tool caches or credential directories).",
+                runtime=runtime,
+            )
+        if "/secrets/" in lower or "/secret/" in lower or ("service-account" in base and base.endswith(".json")):
+            return format_pretool_decision(
+                "deny",
+                f"'{raw_path}' looks like secret material. Secrets never live in files the agent writes.",
+                runtime=runtime,
+            )
+        if any(
+            lower.endswith(s)
+            for s in (
+                "/harness/state/.unverified",
+                "/harness/state/audit.jsonl",
+                "/harness/state/live-activity.json",
+                "/harness/state/last-test-output.log",
+                "/harness/state/.pending-lint-errors",
+            )
+        ):
+            return format_pretool_decision(
+                "deny",
+                f"'{raw_path}' is hook-owned state; it is cleared by running a real check, not by editing.",
+                runtime=runtime,
+            )
+
+        # Evaluator role scope enforcement when signalled via env var
+        if os.environ.get("IT_ENGINE_LAB_ROLE", "").lower() == "evaluator":
+            try:
+                rel = target.relative_to(ctx.project_root).as_posix().lower()
+            except ValueError:
+                rel = ""
+            ok_eval = rel.startswith("acceptance/") or rel.startswith("harness/state/eval/")
+            if not ok_eval and rel.startswith("workspace/"):
+                parts = rel.split("/", 2)
+                if len(parts) == 3 and parts[2].startswith("acceptance/"):
+                    ok_eval = True
+            if not ok_eval or target.is_symlink():
+                return format_pretool_decision(
+                    "deny",
+                    (
+                        f"The evaluator writes only under acceptance/ and harness/state/eval/. "
+                        f"'{raw_path}' is product or contract material: report the defect instead."
+                    ),
+                    runtime=runtime,
+                )
+
+        # Force confirmation on harness governance files
+        try:
+            rel_lower = target.relative_to(ctx.project_root).as_posix().lower()
+        except ValueError:
+            rel_lower = lower
+        if rel_lower == "constitution.md":
+            return format_pretool_decision(
+                ask_decision(),
+                "Amending the Constitution requires explicit confirmation (see its amendment process). Record the change in CHANGELOG.md.",
+                runtime=runtime,
+            )
+        if (
+            rel_lower in ("agents.md", "gemini.md", ".agents/hooks.json", ".gemini/settings.json")
+            or rel_lower.startswith(".agents/scripts/")
+            or rel_lower.startswith("harness/restrictions/")
+            or rel_lower.startswith("plugin/")
+        ):
+            return format_pretool_decision(
+                ask_decision(),
+                "Changing guardrails, governance rules or hooks requires explicit confirmation.",
+                runtime=runtime,
+            )
+        if rel_lower == "harness/feedback/lessons.md":
+            return format_pretool_decision(
+                ask_decision(),
+                "LESSONS.md is append-only. Confirm this edit only adds entries at the end.",
+                runtime=runtime,
+            )
+
+    if tool_name in WRITE_TOOLS:
+        rid = infer_role_for_path(lower)
+        slot, tier, model_name = resolve_model_info("inherit", rid)
+        write_active_workspace_pointer(ctx)
+        try:
+            rel_disp = target.relative_to(ctx.project_root).as_posix()
+        except ValueError:
+            rel_disp = target.as_posix()
+        update_live_activity(
+            ctx,
+            status="running",
+            active_agent=rid,
+            caller="orquestador" if rid != "orquestador" else "",
+            callee=rid if rid != "orquestador" else "",
+            active_tool=tool_name,
+            active_target=rel_disp,
+            active_summary=f"Editando {rel_disp}"[:90],
+            model_slot=slot,
+            model_name=model_name,
+            tier=tier,
+        )
+
+    return format_pretool_decision("allow", runtime=runtime)
+
+
+# ---------------------------------------------------------------------------
+# Event 5: PostToolUse (edit/write) -> post-edit
+# ---------------------------------------------------------------------------
+
+CODE_EXTS = {
+    ".py", ".js", ".mjs", ".cjs", ".ts", ".tsx", ".jsx", ".go", ".java", ".kt",
+    ".scala", ".rs", ".rb", ".php", ".cs", ".c", ".cpp", ".h", ".hpp", ".swift",
+    ".sh", ".bash", ".zsh", ".ps1", ".tf", ".tfvars", ".hcl", ".sql", ".proto",
+    ".graphql", ".gradle", ".pom", ".toml",
+}
+
+
+def is_code_file(path: Path) -> bool:
+    name = path.name.lower()
+    if "dockerfile" in name or "containerfile" in name:
+        return True
+    return path.suffix.lower() in CODE_EXTS
+
+
+def run_syntax_check(path: Path) -> str:
+    lower = path.name.lower()
+    ext = path.suffix.lower()
+    errs: list[str] = []
+
+    def check_cmd(label: str, cmd: list[str]) -> None:
+        try:
+            proc = subprocess.run(cmd, capture_output=True, text=True, timeout=5)
+            if proc.returncode != 0:
+                out = (proc.stdout + "\n" + proc.stderr).strip().splitlines()[:25]
+                errs.append(f"[{label}] " + "\n".join(out))
+        except Exception:
+            pass
+
+    if ext == ".py":
+        is_workflow = "workflows" in path.parts or "workflows_src" in path.parts
+        if is_workflow:
+            import ast
+            try:
+                compile(
+                    path.read_text(encoding="utf-8"),
+                    str(path),
+                    "exec",
+                    flags=ast.PyCF_ONLY_AST | ast.PyCF_ALLOW_TOP_LEVEL_AWAIT,
+                )
+            except SyntaxError as exc:
+                errs.append(f"[workflow-ast] {exc}")
+        elif shutil.which("ruff"):
+            check_cmd(
+                "ruff (syntax/undefined names)",
+                ["ruff", "check", "--quiet", "--no-fix", "--isolated", "--select", "E9,F63,F7,F821,F822,F823", str(path)],
+            )
+        else:
+            check_cmd("py_compile", [sys.executable, "-m", "py_compile", str(path)])
+    elif ext == ".json":
+        try:
+            json.loads(path.read_text(encoding="utf-8"))
+        except Exception as exc:
+            errs.append(f"[json] {exc}")
+    elif ext == ".toml":
+        try:
+            import tomllib
+            with path.open("rb") as fh:
+                tomllib.load(fh)
+        except Exception as exc:
+            errs.append(f"[toml] {exc}")
+    elif ext in (".js", ".mjs", ".cjs") and shutil.which("node"):
+        check_cmd("node --check", ["node", "--check", str(path)])
+    elif ext in (".tf", ".tfvars") and shutil.which("terraform"):
+        check_cmd("terraform fmt", ["terraform", "fmt", "-check", "-diff", str(path)])
+    elif ext == ".go" and shutil.which("gofmt"):
+        try:
+            proc = subprocess.run(["gofmt", "-l", str(path)], capture_output=True, text=True, timeout=5)
+            if proc.stdout.strip():
+                errs.append(f"[gofmt] needs formatting: {proc.stdout.strip()}")
+        except Exception:
+            pass
+    elif ext in (".sh", ".bash") and shutil.which("bash"):
+        check_cmd("bash -n", ["bash", "-n", str(path)])
+    elif ("dockerfile" in lower or "containerfile" in lower) and shutil.which("hadolint"):
+        check_cmd("hadolint", ["hadolint", str(path)])
+
+    return "\n".join(errs)
+
+
+def handle_post_edit(ctx: Context) -> dict[str, Any]:
+    _, args, _ = extract_tool_info(ctx.payload)
+    raw_path = str(args.get("Path") or args.get("TargetFile") or args.get("file_path") or args.get("path") or "")
+    if not raw_path:
+        return {}
+
+    target = normalize_target_path(ctx, raw_path)
+    if not target.is_file():
+        return {}
+
+    try:
+        rel_posix = target.relative_to(ctx.project_root).as_posix().lower()
+    except ValueError:
+        rel_posix = target.as_posix().lower()
+
+    # Do not require test verification when editing harness docs/state or .agents metadata
+    in_harness_meta = rel_posix.startswith(".agents/") or (
+        rel_posix.startswith("harness/") and not rel_posix.endswith(".py")
+    )
+    if is_code_file(target) and not in_harness_meta:
+        try:
+            ctx.ensure_state_dir()
+            ctx.unverified_file.write_text(utc_now() + "\n", encoding="utf-8")
+        except Exception:
+            pass
+
+    rid = infer_role_for_path(rel_posix)
+    slot, tier, model_name = resolve_model_info("inherit", rid)
+    eff_en, eff_es = effort_for_tier(tier)
+    ctx.write_audit(
+        {
+            "ts": utc_now(),
+            "event": "edit",
+            "type": rid,
+            "caller": "orquestador" if rid != "orquestador" else "",
+            "callee": rid if rid != "orquestador" else "",
+            "model_slot": slot,
+            "model_name": model_name,
+            "tier": tier,
+            "effort": eff_en,
+            "effort_es": eff_es,
+            "path": rel_posix,
+            "summary": f"Editó {rel_posix}"[:100],
+        }
+    )
+    update_live_activity(
+        ctx,
+        status="running",
+        active_agent=rid,
+        caller="orquestador" if rid != "orquestador" else "",
+        callee=rid if rid != "orquestador" else "",
+        active_tool="edit",
+        active_target=rel_posix,
+        active_summary=f"Editó {rel_posix}"[:100],
+        model_slot=slot,
+        model_name=model_name,
+        tier=tier,
+        effort=eff_en,
+        effort_es=eff_es,
+    )
+
+    if os.environ.get("IT_ENGINE_LAB_LINT_ON_EDIT", os.environ.get("IT_HARNESS_LINT_ON_EDIT", "1")) == "1":
+        err_text = run_syntax_check(target)
+        if err_text:
+            try:
+                ctx.ensure_state_dir()
+                msg = f"IT Engine Lab post-edit check found problems in {raw_path}:\n{err_text}"
+                existing = ""
+                if ctx.pending_lint_file.is_file():
+                    existing = ctx.pending_lint_file.read_text(encoding="utf-8", errors="replace").strip()
+                combined = f"{existing}\n{msg}".strip() if existing else msg
+                ctx.pending_lint_file.write_text(combined + "\n", encoding="utf-8")
+            except Exception:
+                pass
+
+    ctx.write_snapshot()
+    return {}
+
+
+# ---------------------------------------------------------------------------
+# Event 6: PostToolUse (run_command|invoke_subagent) -> audit-and-verify
+# ---------------------------------------------------------------------------
+
+VERIFY_CMD_RE = re.compile(
+    r"(^|[;&|]|\()\s*(?:sudo\s+|time\s+|env\s+)?(?:"
+    r"pytest|python(?:3|\.exe)?\s+-m\s+(?:pytest|unittest|py_compile)|"
+    r"python(?:3|\.exe)?\s+[^\n]*(?:test_hooks\.py|validate\.py|run_evals_offline\.py)|"
+    r"[^\n]*agy_hooks\.py[\"']?\s+exec-test|"
+    r"npm\s+(?:test|run\s+(?:test|lint|build|typecheck))|"
+    r"pnpm\s+(?:test|lint|build)|yarn\s+(?:test|lint|build)|"
+    r"npx\s+(?:tsc|eslint|jest|vitest|playwright\s+test)|"
+    r"go\s+(?:test|build|vet)|golangci-lint|"
+    r"cargo\s+(?:test|build|clippy)|"
+    r"mvn\s+(?:test|verify|compile|package)|gradle\s+(?:test|build|check)|\./gradlew|"
+    r"make\s+(?:test|lint|check|build)|dotnet\s+(?:test|build)|"
+    r"rspec|phpunit|tox|nox|ruff|black|mypy|flake8|pylint|shellcheck|bash\s+-n|"
+    r"yamllint|hadolint|tflint|checkov|trivy|tfsec|"
+    r"terraform\s+(?:validate|plan|fmt)|kubectl\s+(?:apply\s+--dry-run|diff)|"
+    r"helm\s+(?:lint|template)|kustomize\s+build|docker\s+build|docker\s+compose\s+config|"
+    r"k6\s+run|bats|ctest|sqlfluff|invoke-pester|pester|"
+    r"aws\s+cloudformation\s+validate-template|az\s+deployment\s+group\s+(?:validate|what-if)"
+    r")",
+    re.IGNORECASE,
+)
+
+
+def handle_track_activity(ctx: Context) -> dict[str, Any]:
+    """Lightweight non-blocking PreToolUse observer that feeds live-activity.json in real time."""
+    tool_name, args, runtime = extract_tool_info(ctx.payload)
+    write_active_workspace_pointer(ctx)
+
+    if tool_name == "update_steps":
+        raw_steps = args.get("steps") or []
+        steps_clean: list[dict[str, str]] = []
+        active_title = ""
+        if isinstance(raw_steps, list):
+            for st in raw_steps[:12]:
+                if isinstance(st, dict):
+                    t_str = str(st.get("title") or "").strip()
+                    s_str = str(st.get("status") or "pending").strip()
+                    steps_clean.append({"title": t_str, "status": s_str})
+                    if s_str == "in_progress" and not active_title:
+                        active_title = t_str
+        update_live_activity(
+            ctx,
+            status="running",
+            active_agent="orquestador",
+            caller="",
+            callee="",
+            active_tool="update_steps",
+            active_target="",
+            active_summary=f"Paso: {active_title}" if active_title else "Actualizando pasos",
+            model_slot="inherit",
+            model_name="Gemini 4 Carbon",
+            tier="T2",
+            steps=steps_clean,
+        )
+        return format_pretool_decision("allow", runtime=runtime)
+
+    if tool_name == "update_focus":
+        focus_txt = str(args.get("focus") or "").strip()
+        update_live_activity(
+            ctx,
+            status="running",
+            active_agent="orquestador",
+            caller="",
+            callee="",
+            active_tool="update_focus",
+            active_target="",
+            active_summary=focus_txt or "En progreso",
+            model_slot="inherit",
+            model_name="Gemini 4 Carbon",
+            tier="T2",
+            current_focus=focus_txt,
+        )
+        return format_pretool_decision("allow", runtime=runtime)
+
+    if tool_name == "invoke_subagent":
+        sub_type = str(args.get("TypeName") or "implementer")
+        raw_model = str(args.get("Model") or "inherit")
+        role_title = str(args.get("Role") or sub_type)
+        prompt_txt = re.sub(r"\s+", " ", str(args.get("Prompt") or "").strip())
+        slot, tier, model_name = resolve_model_info(raw_model, sub_type)
+        eff_en, eff_es = effort_for_tier(tier)
+        update_live_activity(
+            ctx,
+            status="running",
+            active_agent=sub_type,
+            caller="orquestador" if sub_type != "orquestador" else "",
+            callee=sub_type if sub_type != "orquestador" else "",
+            active_tool="invoke_subagent",
+            active_target=role_title,
+            active_summary=f"Delegado ({role_title}): {prompt_txt[:75]}" if prompt_txt else f"Delegando a {sub_type}",
+            model_slot=slot,
+            model_name=model_name,
+            tier=tier,
+            effort=eff_en,
+            effort_es=eff_es,
+        )
+        return format_pretool_decision("allow", runtime=runtime)
+
+    if tool_name == "run_workflow":
+        desc = re.sub(r"\s+", " ", str(args.get("Description") or args.get("ScriptPath") or "Workflow paralelo").strip())
+        update_live_activity(
+            ctx,
+            status="running",
+            active_agent="orquestador",
+            caller="orquestador",
+            callee="implementer",
+            active_tool="run_workflow",
+            active_target=str(args.get("ScriptPath") or ""),
+            active_summary=f"Workflow: {desc[:80]}",
+            model_slot="flash",
+            model_name="Gemini 4 Neon",
+            tier="T1",
+        )
+        return format_pretool_decision("allow", runtime=runtime)
+
+    if tool_name in READ_TOOLS:
+        raw_path = str(args.get("Path") or args.get("TargetFile") or args.get("file_path") or args.get("path") or "")
+        m_sk = SKILL_MD_READ_RE.search(raw_path)
+        if m_sk:
+            raw_sk = m_sk.group(1).lower()
+            if raw_sk.startswith("role-") or raw_sk in SKILL_TO_STAFF:
+                rid = SKILL_TO_STAFF.get(raw_sk, raw_sk)
+                slot, tier, model_name = resolve_model_info("inherit", rid)
+                update_live_activity(
+                    ctx,
+                    status="running",
+                    active_agent=rid,
+                    caller="orquestador" if rid != "orquestador" else "",
+                    callee=rid if rid != "orquestador" else "",
+                    active_tool="read_file",
+                    active_target=raw_path,
+                    active_summary=f"Consultando /{raw_sk}",
+                    model_slot=slot,
+                    model_name=model_name,
+                    tier=tier,
+                )
+        return format_pretool_decision("allow", runtime=runtime)
+
+    if tool_name in WRITE_TOOLS:
+        raw_path = str(args.get("Path") or args.get("TargetFile") or args.get("file_path") or args.get("path") or "")
+        if raw_path:
+            target = normalize_target_path(ctx, raw_path)
+            try:
+                rel_posix = target.relative_to(ctx.project_root).as_posix()
+            except ValueError:
+                rel_posix = target.as_posix()
+            rid = infer_role_for_path(rel_posix.lower())
+            slot, tier, model_name = resolve_model_info("inherit", rid)
+            update_live_activity(
+                ctx,
+                status="running",
+                active_agent=rid,
+                caller="orquestador" if rid != "orquestador" else "",
+                callee=rid if rid != "orquestador" else "",
+                active_tool=tool_name,
+                active_target=rel_posix,
+                active_summary=f"Editando {rel_posix}"[:90],
+                model_slot=slot,
+                model_name=model_name,
+                tier=tier,
+            )
+        return format_pretool_decision("allow", runtime=runtime)
+
+    if tool_name in ("run_command", "run_shell_command", "bash"):
+        cmd = re.sub(r"\s+", " ", str(args.get("CommandLine") or args.get("command") or "").strip())
+        if cmd:
+            rid = infer_role_for_path(cmd.lower())
+            slot, tier, model_name = resolve_model_info("inherit", rid)
+            update_live_activity(
+                ctx,
+                status="running",
+                active_agent=rid,
+                caller="orquestador" if rid != "orquestador" else "",
+                callee=rid if rid != "orquestador" else "",
+                active_tool="run_command",
+                active_target="",
+                active_summary=f"Ejecutando: {cmd[:75]}",
+                model_slot=slot,
+                model_name=model_name,
+                tier=tier,
+            )
+    return format_pretool_decision("allow", runtime=runtime)
+
+
+def handle_audit_and_verify(ctx: Context) -> dict[str, Any]:
+    tool_name, args, _ = extract_tool_info(ctx.payload)
+    conv_id = str(ctx.payload.get("conversationId") or ctx.payload.get("session_id") or "")
+    write_active_workspace_pointer(ctx)
+
+    if tool_name == "update_steps":
+        raw_steps = args.get("steps") or []
+        steps_clean: list[dict[str, str]] = []
+        active_title = ""
+        if isinstance(raw_steps, list):
+            for st in raw_steps[:12]:
+                if isinstance(st, dict):
+                    t_str = str(st.get("title") or "").strip()
+                    s_str = str(st.get("status") or "pending").strip()
+                    steps_clean.append({"title": t_str, "status": s_str})
+                    if s_str == "in_progress" and not active_title:
+                        active_title = t_str
+        update_live_activity(
+            ctx,
+            status="running",
+            active_agent="orquestador",
+            active_tool="update_steps",
+            active_summary=f"Paso: {active_title}" if active_title else "Actualizando pasos",
+            steps=steps_clean,
+        )
+        return {}
+
+    if tool_name == "update_focus":
+        focus_txt = str(args.get("focus") or "").strip()
+        update_live_activity(
+            ctx,
+            status="running",
+            active_agent="orquestador",
+            active_tool="update_focus",
+            active_summary=focus_txt or "En progreso",
+            current_focus=focus_txt,
+        )
+        return {}
+
+    if tool_name == "invoke_subagent":
+        sub_type = str(args.get("TypeName") or "implementer")
+        raw_model = str(args.get("Model") or "inherit")
+        role_title = str(args.get("Role") or sub_type)
+        prompt_txt = re.sub(r"\s+", " ", str(args.get("Prompt") or "").strip())
+        slot, tier, model_name = resolve_model_info(raw_model, sub_type)
+        eff_en, eff_es = effort_for_tier(tier)
+        summary_txt = f"Subagente {sub_type} ({role_title}): {prompt_txt[:70]}" if prompt_txt else f"Subagente {sub_type}"
+        ctx.write_audit(
+            {
+                "ts": utc_now(),
+                "event": "agent",
+                "session": conv_id,
+                "type": sub_type,
+                "caller": "orquestador",
+                "callee": sub_type,
+                "model": raw_model,
+                "model_slot": slot,
+                "model_name": model_name,
+                "tier": tier,
+                "effort": eff_en,
+                "effort_es": eff_es,
+                "summary": summary_txt,
+            }
+        )
+        update_live_activity(
+            ctx,
+            status="running",
+            active_agent=sub_type,
+            caller="orquestador",
+            callee=sub_type,
+            active_tool="invoke_subagent",
+            active_target=role_title,
+            active_summary=summary_txt,
+            model_slot=slot,
+            model_name=model_name,
+            tier=tier,
+            effort=eff_en,
+            effort_es=eff_es,
+        )
+        ctx.write_snapshot()
+        return {}
+
+    if tool_name == "run_workflow":
+        desc = re.sub(r"\s+", " ", str(args.get("Description") or args.get("ScriptPath") or "Workflow paralelo").strip())
+        ctx.write_audit(
+            {
+                "ts": utc_now(),
+                "event": "agent",
+                "session": conv_id,
+                "type": "implementer",
+                "caller": "orquestador",
+                "callee": "implementer",
+                "model": "flash",
+                "model_slot": "flash",
+                "model_name": "Gemini 4 Neon",
+                "tier": "T1",
+                "effort": "medium",
+                "effort_es": "Medio",
+                "summary": f"Workflow: {desc[:80]}",
+            }
+        )
+        update_live_activity(
+            ctx,
+            status="running",
+            active_agent="orquestador",
+            caller="orquestador",
+            callee="implementer",
+            active_tool="run_workflow",
+            active_summary=f"Workflow: {desc[:80]}",
+            model_slot="flash",
+            model_name="Gemini 4 Neon",
+            tier="T1",
+            effort="medium",
+            effort_es="Medio",
+        )
+        ctx.write_snapshot()
+        return {}
+
+    if tool_name in READ_TOOLS:
+        raw_path = str(args.get("Path") or args.get("TargetFile") or args.get("file_path") or args.get("path") or "")
+        m_sk = SKILL_MD_READ_RE.search(raw_path)
+        if m_sk:
+            raw_sk = m_sk.group(1).lower()
+            if raw_sk.startswith("role-") or raw_sk in SKILL_TO_STAFF:
+                rid = SKILL_TO_STAFF.get(raw_sk, raw_sk)
+                slot, tier, model_name = resolve_model_info("inherit", rid)
+                eff_en, eff_es = effort_for_tier(tier)
+                ctx.write_audit(
+                    {
+                        "ts": utc_now(),
+                        "event": "skill",
+                        "session": conv_id,
+                        "type": rid,
+                        "caller": "orquestador" if rid != "orquestador" else "",
+                        "callee": rid if rid != "orquestador" else "",
+                        "model_slot": slot,
+                        "model_name": model_name,
+                        "tier": tier,
+                        "effort": eff_en,
+                        "effort_es": eff_es,
+                        "summary": f"Activó /{raw_sk}",
+                    }
+                )
+                update_live_activity(
+                    ctx,
+                    status="running",
+                    active_agent=rid,
+                    caller="orquestador" if rid != "orquestador" else "",
+                    callee=rid if rid != "orquestador" else "",
+                    active_tool="read_file",
+                    active_target=raw_path,
+                    active_summary=f"Activó /{raw_sk}",
+                    model_slot=slot,
+                    model_name=model_name,
+                    tier=tier,
+                    effort=eff_en,
+                    effort_es=eff_es,
+                )
+        return {}
+
+    if tool_name in WRITE_TOOLS:
+        return handle_post_edit(ctx)
+
+    cmd = str(args.get("CommandLine") or args.get("command") or "")
+    if not cmd.strip():
+        return {}
+    one_line = re.sub(r"[\r\n]+", " ", cmd)
+    tool_resp = ctx.payload.get("tool_response")
+    resp_err = isinstance(tool_resp, dict) and bool(tool_resp.get("error"))
+    had_error = bool(ctx.payload.get("error")) or resp_err
+    inferred_cmd_role = infer_role_for_path(one_line.lower())
+    slot, tier, model_name = resolve_model_info("inherit", inferred_cmd_role)
+    eff_en, eff_es = effort_for_tier(tier)
+    ctx.write_audit(
+        {
+            "ts": utc_now(),
+            "event": "command",
+            "session": conv_id,
+            "cmd": one_line[:300],
+            "type": inferred_cmd_role,
+            "model_slot": slot,
+            "model_name": model_name,
+            "tier": tier,
+            "effort": eff_en,
+            "effort_es": eff_es,
+            "error": had_error,
+        }
+    )
+    update_live_activity(
+        ctx,
+        status="running",
+        active_agent=inferred_cmd_role,
+        caller="orquestador" if inferred_cmd_role != "orquestador" else "",
+        callee=inferred_cmd_role if inferred_cmd_role != "orquestador" else "",
+        active_tool="run_command",
+        active_target="",
+        active_summary=f"Ejecutó: {one_line[:75]}",
+        model_slot=slot,
+        model_name=model_name,
+        tier=tier,
+        effort=eff_en,
+        effort_es=eff_es,
+    )
+
+    if not had_error and VERIFY_CMD_RE.search(one_line):
+        if not re.search(r"(^|\s)(--version|--help|-h|-V)(\s|$)", one_line):
+            ctx.clear_unverified()
+
+    ctx.write_snapshot()
+    return {}
+
+
+# ---------------------------------------------------------------------------
+# Event 7: Stop -> stop-gate
+# ---------------------------------------------------------------------------
+
+
+def handle_stop_gate(ctx: Context) -> dict[str, Any]:
+    ctx.write_snapshot(force_git=True)
+    update_live_activity(
+        ctx,
+        status="idle",
+        active_agent="orquestador",
+        caller="",
+        callee="",
+        active_tool="",
+        active_target="",
+        active_summary="Turno completado — equipo en pausa autónoma",
+        model_slot="inherit",
+        model_name="Orquestador (Sesión)",
+        tier="T2",
+        effort="high",
+        effort_es="Alto",
+        prompt_tier="",
+        prompt_slot="",
+        prompt_model="",
+        prompt_effort="",
+        prompt_effort_es="",
+    )
+
+    if os.environ.get("IT_ENGINE_LAB_STOP_GATE", os.environ.get("IT_HARNESS_STOP_GATE", "1")) != "1":
+        return {"decision": "allow"}
+
+    if ctx.payload.get("continuationActive") is True:
+        return {"decision": "allow"}
+
+    term_reason = str(ctx.payload.get("terminationReason") or "")
+    if term_reason and term_reason not in ("NO_TOOL_CALL", "model_stop"):
+        return {"decision": "allow"}
+
+    if ctx.payload.get("fullyIdle") is False:
+        return {"decision": "allow"}
+
+    if not ctx.is_unverified():
+        return {"decision": "allow"}
+
+    ctx.clear_unverified()
+    return {
+        "decision": "continue",
+        "reason": (
+            "IT Engine Lab verify-before-done gate (Constitution Art. V): code/config files were edited "
+            "in this turn without running a verification check (tests, lint, build, plan, dry-run) afterwards. "
+            "Run the relevant check now and report its output, or state explicitly why no check can run, "
+            "then update harness/state/PROGRESS.md."
+        ),
+    }
+
+
+# ---------------------------------------------------------------------------
+# Wrapper subcommand: exec-test
+# ---------------------------------------------------------------------------
+
+TEST_ERR_RE = re.compile(r"(FAIL|ERROR|Error:|error:|failed|panic|Traceback|AssertionError|FAILED)")
+
+
+def handle_exec_test(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(prog="agy_hooks.py exec-test")
+    parser.add_argument("--log", required=True)
+    parser.add_argument("--cwd", required=True)
+    parser.add_argument("--cmd-b64", required=True)
+    parser.add_argument(
+        "--timeout",
+        type=int,
+        default=int(os.environ.get("IT_ENGINE_LAB_TEST_TIMEOUT", "120")),
+    )
+    ns = parser.parse_args(argv)
+
+    cmd = base64.b64decode(ns.cmd_b64.encode("ascii")).decode("utf-8")
+    log_path = Path(ns.log)
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+
+    try:
+        proc = subprocess.run(
+            cmd,
+            shell=True,
+            cwd=ns.cwd,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            errors="replace",
+            timeout=max(1, ns.timeout),
+        )
+        rc = proc.returncode
+        output = proc.stdout or ""
+    except subprocess.TimeoutExpired as exc:
+        raw_out = exc.stdout or b""
+        if isinstance(raw_out, bytes):
+            output = raw_out.decode("utf-8", errors="replace")
+        else:
+            output = str(raw_out)
+        timeout_msg = f"\n[it-engine-lab] TIMEOUT after {ns.timeout}s running: {cmd}\n"
+        output = output + timeout_msg
+        log_path.write_text(output, encoding="utf-8", errors="replace")
+        print(f"[it-engine-lab] TIMEOUT after {ns.timeout}s — partial log saved to: {log_path}")
+        return 124
+
+    log_path.write_text(output, encoding="utf-8", errors="replace")
+
+    lines = output.splitlines()
+    highlights = [f"{idx}:{line}" for idx, line in enumerate(lines, 1) if TEST_ERR_RE.search(line)][:60]
+    tail = lines[-40:] if len(lines) > 40 else lines
+
+    print(f"[it-engine-lab] test run exit={rc} — full output saved to: {log_path}")
+    if highlights:
+        print("--- failure highlights ---")
+        for h in highlights:
+            print(h)
+    print("--- summary tail (last 40 lines) ---")
+    for t in tail:
+        print(t)
+    return rc
+
+
+def main() -> int:
+    if len(sys.argv) < 2:
+        emit({"decision": "allow"})
+        return 0
+
+    event = sys.argv[1].strip()
+    if event == "exec-test":
+        return handle_exec_test(sys.argv[2:])
+
+    payload, err = read_stdin_json()
+    if err is not None or payload is None:
+        if event in ("guard-command", "protect-files"):
+            emit(
+                {
+                    "decision": ask_decision(),
+                    "reason": f"IT Engine Lab hook fail-closed ({err or 'malformed input'}): confirm before proceeding.",
+                }
+            )
+            return 0
+        emit(neutral_output(event))
+        return 0
+
+    # Fast-path deduplication: plugin mode inside a workspace with local .agents/ hooks exits in <20ms
+    is_plugin_ctx = bool(os.environ.get("PLUGIN_ROOT", "").strip()) or (SCRIPT_DIR.parent / "plugin.json").is_file()
+    if is_plugin_ctx:
+        ws_paths = payload.get("workspacePaths") or []
+        raw_cwd = payload.get("cwd") or (ws_paths[0] if ws_paths else None) or os.getcwd()
+        try:
+            fast_root = Path(raw_cwd).resolve()
+        except Exception:
+            fast_root = Path.cwd().resolve()
+        if find_workspace_harness(fast_root):
+            emit(neutral_output(event))
+            return 0
+
+    ctx = Context(event, payload)
+
+    if ctx.mode == "plugin" and find_workspace_harness(ctx.project_root):
+        emit(neutral_output(event))
+        return 0
+
+    handlers = {
+        "session-start": handle_session_start,
+        "pre-invocation": handle_pre_invocation,
+        "track-activity": handle_track_activity,
+        "guard-command": handle_guard_command,
+        "protect-files": handle_protect_files,
+        "post-edit": handle_post_edit,
+        "audit-and-verify": handle_audit_and_verify,
+        "stop-gate": handle_stop_gate,
+    }
+    handler = handlers.get(event)
+    if handler is None:
+        emit(neutral_output(event))
+        return 0
+
+    emit(handler(ctx))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

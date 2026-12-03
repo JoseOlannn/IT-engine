@@ -1,0 +1,79 @@
+{
+  "it-engine-lab": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "python ./scripts/agy_hooks.py session-start",
+        "timeout": 15
+      }
+    ],
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "python ./scripts/agy_hooks.py pre-invocation",
+        "timeout": 10
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "invoke_subagent|run_workflow|update_steps|update_focus",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python ./scripts/agy_hooks.py track-activity",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python ./scripts/agy_hooks.py guard-command",
+            "timeout": 20
+          }
+        ]
+      },
+      {
+        "matcher": "edit_file|write_file|read_file|write_to_file|replace_file_content|multi_replace_file_content|view_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python ./scripts/agy_hooks.py protect-files",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "edit_file|write_file|write_to_file|replace_file_content|multi_replace_file_content",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python ./scripts/agy_hooks.py post-edit",
+            "timeout": 20
+          }
+        ]
+      },
+      {
+        "matcher": "run_command|invoke_subagent|run_workflow|update_steps|update_focus",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python ./scripts/agy_hooks.py audit-and-verify",
+            "timeout": 8
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "python ./scripts/agy_hooks.py stop-gate",
+        "timeout": 10
+      }
+    ]
+  }
+}

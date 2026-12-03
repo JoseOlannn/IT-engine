@@ -1,0 +1,47 @@
+# Decisions (ADR-lite log)
+
+One entry per non-obvious decision, newest last. Long-form records go to
+`harness/specs/projects/<slug>/adr/`. Format:
+
+```
+## YYYY-MM-DD · <slug> · <title>
+Context: … · Options: A / B / C · Decision: … · Consequences: … · Evidence: …
+```
+
+## 2026-10-08 · harness · Routing by lookup, not by classifier
+Context: the user asked for model recommendations per task without spending tokens on analysis ·
+Options: A) rule table applied at planning time + sub-agent defaults + deterministic escalation;
+B) per-prompt classifier hook; C) manual · Decision: A (B available as an opt-in flag) ·
+Consequences: zero marginal cost; routing quality depends on the planner's task typing; escalation
+ladder covers mis-typing · Evidence: harness/models/MODEL-ROUTING.md
+
+## 2026-10-08 · harness · Roles as skills, workers as sub-agents
+Context: 12 roles requested as selectable capabilities; sub-agents cost context per description and
+duplicate knowledge if one per role · Options: one sub-agent per role / functional sub-agents that
+load role skills / skills only · Decision: 9 functional sub-agents (planner, critic, researcher,
+credential-checker, implementer, tester, security-reviewer, doc-writer, retro) + 13 role skills ·
+Consequences: knowledge lives once, in skills; any worker can act in any role; fewer always-on
+tokens · Evidence: AGENTS.md role table, .agents/agents/
+
+## 2026-10-08 · harness · acceptEdits + allowlist + ask on critical actions
+Context: the user wants fewer interruptions but confirmation on every critical move · Decision:
+`defaultMode: acceptEdits`, broad read-only allowlist, `ask` rules for mutations, hooks for
+context-aware cases (prod, flags, secrets) · Consequences: edits flow; every mutation of shared
+state prompts; the hook matrix must be tuned from audit.jsonl over time.
+
+## 2026-12-02 · harness-v4-evolution · Preserve project state, unify SDD paths, and modularize v4 pack
+Context: workspace rebuilds previously overwrote `harness/specs/projects/` and `PROGRESS.md`, while `harness_cli.py start` wrote to `projects/` instead of `harness/specs/projects/`, and adding 8 skills + 2 subagents threatened script size · Options: keep monolithic builder vs extract `extra_pack_v4.py` + `preserve_user_state=True` · Decision: add `preserve_user_state=True` for workspace builds, unify `start` to `harness/specs/projects/<slug>/`, and isolate v4 definitions in `scripts/extra_pack_v4.py` · Consequences: rebuilds are non-destructive, `/protocol` and CLI share one source of truth, and `AGENTS.md` stays compact (< 24 KB). · Evidence: `scripts/build_antigravity_harness.py`, `scripts/harness_cli.py`, `scripts/extra_pack_v4.py`
+
+## 2026-12-02 · office-live-v41 · Production-only SEP-1865 Virtual Office, UTF-8 safe hooks, and honest model accounting
+Context: Virtual Office previously relied on `office_template.html` monolith, `[Demo]`/`Vida ON/OFF` simulation, missing SEP-1865 handshake, missing workspace pointer, synthetic model attribution when `slot == "inherit"`, and cp1252 `emit()` bytes breaking Antigravity protojson · Options: patch demo toggles vs move to 100% production modular architecture (`assets/office/` 15 files `<220` lines) with `live-activity.json` + `active-workspace.json` + strict subagent model slot separation · Decision: delete `office_template.html`, drop all Demo/Vida toggles, implement SEP-1865 polling + `caller -> callee` walking handoffs + autonomous idle routines, separate `Orquestador [inherit]` from explicit `flash_lite`/`flash`/`pro` subagents, and enforce UTF-8 safe ASCII-escaped JSON stdout/stdin in `agy_hooks_src.py` · Consequences: live telemetry reflects actual execution without stalls or cp1252 crashes, and all 15 UI components remain maintainable under 220 lines. · Evidence: `scripts/agy_hooks_src.py`, `scripts/office_data.py`, `scripts/render_office_snapshot.py`, `assets/office/`
+
+## 2026-12-02 · studio-design-effort-v42 · Architectural Studio aesthetic, Bajo->Muy Alto effort scale, 42-specialist parity & non-git verification mode
+Context: the user reported that the Virtual Office looked "AI-templated", lacked a knowledge/effort scale (`Bajo` -> `Muy Alto`), needed richer engineering specialization, and did not visibly react when inspecting the static chat snapshot · Options: A) tweak colors in place; B) full Architectural Studio redesign (warm stone/zinc + single Forest Teal `#0f766e` accent, 0 emojis, 42 non-overlapping `SEAT_SPOTS`), explicit `effort`/`effort_es` propagation (`low` -> `very_high`) with `T3` `/boost`, +3 subagents & +6 role skills, automated Python/JS parity tests, and explicit distinction between static chat snapshots and live MCP/HTTP polling · Decision: B; document non-git workspace verification mode in `test-plan.md` (since `.git` is absent locally, verification uses `--check`, 202 `--test` assertions, offline evals, and read-only `critic` review rather than `git diff <base>...HEAD`) · Consequences: zero visual AI-slop, deterministic 1-to-1 parity between `STAFF_DEFS` and `DEFAULT_STAFF`, accurate `effort`/`effort_es` tracking across `audit.jsonl`, `live-activity.json`, CLI and UI. · Evidence: `harness/models/routing.yaml`, `scripts/office_data.py`, `scripts/agy_hooks_src.py`, `assets/office/`, `scripts/test_hooks.py`
+
+
+
+## 2026-12-02 · protocol-ux-effort-v43 · Reset G1..G7, anti-clutter Virtual Office (A+B+C) & adaptive task effort
+Context: users observed that starting a new project did not reset `G1..G7` gates, the 42-label 3D office felt visually cluttered, and a fixed role like `/role-developer` used one static tier regardless of task difficulty · Decision: reset `G1..G7` to `pending` and clear `live-activity.json` steps on `harness_cli.py start`/`reset` (retaining `--resume` via exact frontmatter slug match); redesign `assets/office/` (16 modules `< 220` lines, 0 emojis) with Focus Mode (on-demand labels + dim idle), Auto-Follow active room, and dual 2D Flow view (`ui-flow.js`); add adaptive classifier `classify_task_effort` / `classify_work` with precedence `T3 > T2 (security/arch) > Phase 1-3 > T0 (mechanical) > T1_fast > T1` · Consequences: `/protocol` cleanly restarts at G1, studio canvas stays uncluttered, and roles scale dynamically across `Bajo..Muy Alto` · Evidence: `scripts/harness_cli.py`, `scripts/agy_hooks_src.py`, `assets/office/`, `scripts/test_hooks.py`
+
+## 2026-12-03 · studio-polish-clean-v44 · Unified routing_engine, dual plugin_data live sync, Studio Craft v4.4 & Git/CI
+Context: Antigravity MCP server ran with `${PLUGIN_DATA}` under `plugin_data` (underscore) while workspace hooks wrote `plugin-data` (hyphen) and `mcp-bridge.js` pinned `workspace_path`, freezing the sidecar on an older workspace; mid-turn `inherit` tool calls also overwrote `T0`/`T2` prompt effort back to `T1` · Decision: consolidate effort classification and `plugin_data_write_dirs`/`read_newest_active_workspace` into pure-stdlib `scripts/routing_engine.py` (preserving isolated temp `PLUGIN_DATA` in tests); remove `workspace_path` pin in `mcp-bridge.js`; preserve turn `prompt_tier` across non-skill `inherit` calls until `stop-gate` or `T3` escalation; extract `assets/office/js/renderer-details.js` (17 modules `<220` lines, 0 emojis); initialize `main` with anchored `/it-engine-lab/` in `.gitignore`, pre-commit secret guard, and `.github/workflows/ci.yml` · Consequences: live Virtual Office immediately tracks active workspaces and per-turn effort across windows/panels while Git + CI enforce quality gates · Evidence: `scripts/routing_engine.py`, `assets/office/js/mcp-bridge.js`, `assets/office/js/renderer-details.js`, `.github/workflows/ci.yml`, `.gitignore`

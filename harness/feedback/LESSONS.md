@@ -1,0 +1,36 @@
+# Lessons (append-only)
+
+Format: see `harness/loop/FEEDBACK-LOOP.md`. Newest entries last; the session hook re-injects the
+last three `- LESSON:` lines. Consolidate into skills/rules when an entry has been applied.
+
+## 2026-10-08 · harness-bootstrap · criticality medium
+- LESSON: Separators in policy files must not collide with regex syntax; the first critical-actions format used `|` and broke every pattern until tests ran.
+  cause: policy file designed before the hook was tested · evidence: scripts/test-hooks.sh first run · patch: critical-actions.txt → ' ::: ' separator; test script added · status: applied
+- LESSON: Point each AGENTS.md at where context lives and keep it under 200 lines; a pointer file plus domain docs with "read when…" headers beats a monolithic prompt.
+  cause: design review · evidence: pointer-file + domain-docs pattern · patch: AGENTS.md router + path-scoped rules · status: applied
+- LESSON: Every executed procedure must leave a runbook built from what actually ran; asking for manuals without a mechanism to collect the steps does not work.
+  cause: design review · evidence: "manual from executed steps" rule needed a collection mechanism · patch: audit.jsonl + runbook skill + doc-writer agent · status: applied
+
+## 2026-10-29 · harness-maintenance · criticality medium
+- LESSON: When a sub-agent loses a capability (memory, a tool), update its prompt, output schema and docs in the same change and move what it learned into a versioned reference; orphaned instructions invite fabricated output.
+  cause: 1.1.0 dropped `memory: project` from critic/security-reviewer but kept "use project memory" and a RECURRING field; learned patterns stayed in gitignored agent-memory · evidence: commit 6a2cafc; security-reviewer.md step 5 · patch: critic.md step 5, security-checklists.md, CONTEXT-POLICY.md · status: applied
+
+## 2026-12-02 · harness-v4-evolution · criticality medium
+- LESSON: Workspace rebuild scripts must preserve active `specs/projects/`, `PROGRESS.md`, `DECISIONS.md` and `LESSONS.md`, and CLI bootstrappers must write to the exact same `harness/specs/projects/<slug>/` path read by `/protocol` and the Virtual Office.
+  cause: v3 CLI `start` targeted `projects/` while `/protocol` and `office_data.py` read `harness/specs/projects/`, and `build_harness_tree` wiped `harness/` on rebuild · evidence: `scripts/build_antigravity_harness.py`, `scripts/harness_cli.py` · patch: `preserve_user_state=True` in `build_harness_tree` + unified `harness/specs/projects/<slug>/` · status: applied
+
+## 2026-12-02 · office-live-v41 · criticality high
+- LESSON: On Windows, Python hook JSON stdout/stdin must force UTF-8 bytes with `ensure_ascii=True` on output and `.buffer.read().decode("utf-8")` on input, and deduplicated `PreToolUse` hooks must return `{"decision": "allow"}` (never `{}`) so Windows `cp1252` characters (like em-dash `0x97`) or empty JSON never freeze/block Antigravity tool execution.
+  cause: cp1252 `sys.stdout.write` emitted raw `0x97` in `force_ask` reason strings (crashing `protojson`) and `neutral_output("track-activity")` returned `{}` in plugin dedup mode · evidence: `critic` subagent error log & `scripts/test_hooks.py` UTF-8 guard check · patch: binary UTF-8 stdout/stdin + `"track-activity"` in `neutral_output()` + strict `inherit` vs explicit subagent model accounting · status: applied
+
+
+## 2026-12-02 · studio-design-effort-v42 · criticality medium
+- LESSON: Whenever UI JS fallbacks (`assets/office/js/roster.js`) mirror backend Python definitions (`scripts/office_data.py`), enforce 1-to-1 field parity (`id`, `name`, `kind`, `tier`, `effort`, `model`) in automated tests (`scripts/test_hooks.py`), and recompute derived telemetry (`effort`/`effort_es`) whenever `tier` is updated instead of only filling missing keys.
+  cause: critic caught `role-incident-commander` `T2` vs `T3` drift, 3 name mismatches, `read_live_activity` only backfilling empty `effort`, and missing `effort` fields on non-subagent `audit.jsonl` events · evidence: `scripts/office_data.py`, `assets/office/js/roster.js`, `scripts/agy_hooks_src.py` · patch: parity test in `test_hooks.py` + `tier -> effort` sync in `update_live_activity()` & `read_live_activity()` + `stop-gate` effort reset · status: applied
+## 2026-12-02 · protocol-ux-effort-v43 · criticality medium
+- LESSON: In adaptive task-effort classifiers (`classify_task_effort` / `classify_work`), high-reasoning and critical checks (`T3`, `T2` security/architecture, Phase 1–3 framing) MUST evaluate before mechanical `T0` keywords (`readme`, `documenta`, `formato`), and every `edit_file` failure in multi-edit batches must be re-verified with a dedicated precedence test (`"/role-developer audita seguridad en readme" -> T2`).
+  cause: critic round 1 flagged `T0` precedence over `T2` security/docs combos and `harness_cli.py` multi-edit rollback had left old `classify_work` · evidence: `scripts/agy_hooks_src.py`, `scripts/harness_cli.py`, `scripts/test_hooks.py` · patch: ordered `T3 -> T2 -> Phase 1-3 -> T0 -> T1_fast -> T1` + word-boundary regexes + regression case in `test_hooks.py` · status: applied
+
+## 2026-12-03 · studio-polish-clean-v44 · criticality medium
+- LESSON: Verify host runtime paths (`plugin_data` vs `plugin-data`), anchor directory ignores in `.gitignore` (`/it-engine-lab/` so `plugin/it-engine-lab/` stays tracked), and isolate offline evals (`run_evals_offline.py`) inside `tempfile.TemporaryDirectory()` so cached `.preinv-*.json` state never breaks repeat CI runs.
+  cause: live sidecar was pinned to `plugin_data/active-workspace.json` while workspace hooks wrote `plugin-data/`; `run_evals_offline.py` collided on `eval-offline` across repeat runs; unanchored `it-engine-lab/` hid `plugin/it-engine-lab/` from git · evidence: `scripts/routing_engine.py`, `scripts/run_evals_offline.py`, `.gitignore` · patch: shared dual `plugin_data` resolver + isolated temp eval `cwd` + root-anchored `/it-engine-lab/` · status: applied

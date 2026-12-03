@@ -1,0 +1,70 @@
+#inspector {
+  width: 356px; max-width: 92vw; background: #fafaf9; border-left: 1px solid #d4d4d8;
+  display: flex; flex-direction: column; overflow: hidden; z-index: 25;
+  box-shadow: -4px 0 18px rgba(24,24,27,0.06);
+}
+#inspector.hidden { display: none; }
+.ins-head { padding: 10px 12px; border-bottom: 1px solid #e4e4e7; background: #ffffff; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ins-title { font-weight: 700; font-size: 13px; color: #18181b; letter-spacing: -0.01em; }
+.ins-sub { font-size: 11px; color: #52525b; }
+.ins-tabs { display: flex; gap: 3px; padding: 6px 8px; border-bottom: 1px solid #e4e4e7; background: #fafaf9; flex-wrap: wrap; }
+.ins-tab { padding: 4px 8px; border-radius: 6px; font-size: 11px; font-weight: 600; color: #52525b; cursor: pointer; border: 1px solid transparent; background: transparent; }
+.ins-tab.active { background: #ffffff; color: #0f766e; border-color: #d4d4d8; }
+.ins-body { flex: 1; overflow-y: auto; padding: 10px 12px; font-size: 12px; color: #18181b; }
+.card { background: #ffffff; border: 1px solid #e4e4e7; border-radius: 8px; padding: 10px; margin-bottom: 8px; }
+.card-live { border-left: 3px solid #0f766e; }
+.card-title { font-size: 10px; font-weight: 700; color: #52525b; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px; }
+.step-row { display: flex; align-items: center; gap: 7px; font-size: 11px; padding: 3px 0; border-top: 1px solid #f4f4f5; }
+.step-row:first-child { border-top: none; }
+.step-tag { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; font-weight: 700; color: #71717a; width: 28px; flex-shrink: 0; }
+.step-row.in_progress { font-weight: 700; color: #0f766e; }
+.step-row.in_progress .step-tag { color: #0f766e; }
+.step-row.done .step-tag { color: #15803d; }
+.staff-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  padding: 6px 8px; border-radius: 6px; border: 1px solid #e4e4e7; background: #ffffff; margin-bottom: 5px; cursor: pointer;
+}
+.staff-row:hover { border-color: #0f766e; background: #f8fafc; }
+.staff-row.selected { border-color: #0f766e; background: #f0fdfa; }
+.feed-item { padding: 6px 8px; border-radius: 6px; border: 1px solid #e4e4e7; background: #ffffff; margin-bottom: 5px; font-size: 11px; }
+.feed-meta { display: flex; justify-content: space-between; font-size: 10px; color: #71717a; margin-bottom: 2px; gap: 4px; }
+.bar-track { width: 100%; height: 6px; border-radius: 4px; background: #e4e4e7; overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 4px; transition: width 0.25s ease; }
+.chip { display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 5px; font-size: 10px; font-weight: 600; border: 1px solid #d4d4d8; background: #f4f4f5; color: #27272a; white-space: nowrap; }
+.chip-model { background: #f0fdfa; color: #0f766e; border-color: #99f6e4; font-weight: 700; }
+.prompt-box { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; background: #18181b; color: #f4f4f5; padding: 7px 8px; border-radius: 6px; word-break: break-word; }
+.btn-primary {
+  display: inline-flex; align-items: center; justify-content: center; padding: 6px 10px;
+  border-radius: 6px; font-size: 11px; font-weight: 600; border: 1px solid #0f766e; cursor: pointer;
+  width: 100%; background: #0f766e; color: #ffffff;
+}
+.btn-primary:hover { background: #115e59; }
+.input-sm { width: 100%; padding: 6px 8px; border-radius: 6px; border: 1px solid #d4d4d8; font-size: 12px; background: #ffffff; color: #18181b; }
+body.theme-night #inspector { background: #18191c; border-color: #2a2c32; color: #f4f4f5; }
+body.theme-night .ins-head, body.theme-night .ins-tabs { background: #1f2024; border-color: #2a2c32; }
+body.theme-night .ins-title { color: #f4f4f5; }
+body.theme-night .ins-sub { color: #a1a1aa; }
+body.theme-night .ins-tab { color: #a1a1aa; }
+body.theme-night .ins-tab.active { background: #27292e; color: #2dd4bf; border-color: #32353d; }
+body.theme-night .card, body.theme-night .staff-row, body.theme-night .feed-item, body.theme-night .input-sm { background: #202227; border-color: #2d3036; color: #e4e4e7; }
+body.theme-night .staff-row.selected { background: #132a28; border-color: #14b8a6; }
+body.theme-night .chip { background: #27292e; color: #d4d4d8; border-color: #3f3f46; }
+body.theme-night .chip-model { background: #132a28; color: #2dd4bf; border-color: #115e59; }
+body.theme-night .step-row { border-color: #2a2c32; }
+body.theme-night .bar-track { background: #2e3038; }
+.flow-sec { background: #ffffff; border: 1px solid #e4e4e7; border-radius: 8px; padding: 10px 12px; }
+.flow-gates { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.flow-gate { padding: 6px 8px; border-radius: 6px; border: 1px solid #e4e4e7; background: #fafaf9; font-size: 11px; }
+.flow-gate.passed { border-color: #99f6e4; background: #f0fdfa; color: #0f766e; }
+.flow-gate.current { border-color: #0f766e; background: #0f766e; color: #ffffff; }
+.flow-effort { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.effort-step { padding: 6px 8px; border-radius: 6px; border: 1px solid #e4e4e7; background: #fafaf9; font-size: 11px; color: #52525b; }
+.effort-step.active { border-color: #0f766e; background: #f0fdfa; color: #0f766e; font-weight: 700; }
+.flow-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; }
+.flow-card { padding: 9px 10px; border-radius: 8px; border: 1px solid #e4e4e7; background: #ffffff; cursor: pointer; }
+.flow-card.working { border-left: 3px solid #0f766e; background: #f0fdfa; }
+.flow-handoff { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 10px; border-radius: 7px; border: 1px solid #99f6e4; background: #f0fdfa; color: #115e59; font-size: 11px; margin-bottom: 8px; }
+body.theme-night .flow-handoff { background: #132a28; border-color: #115e59; color: #2dd4bf; }
+body.theme-night .flow-sec, body.theme-night .flow-card { background: #202227; border-color: #2d3036; color: #e4e4e7; }
+body.theme-night .flow-gate, body.theme-night .effort-step { background: #1a1c20; border-color: #2d3036; color: #a1a1aa; }
+body.theme-night .flow-gate.passed, body.theme-night .effort-step.active, body.theme-night .flow-card.working { background: #132a28; border-color: #14b8a6; color: #2dd4bf; }

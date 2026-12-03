@@ -1,0 +1,100 @@
+function toggleViewMode() {
+  VIEW_MODE = VIEW_MODE === "studio" ? "flow" : "studio";
+  const isFlow = VIEW_MODE === "flow";
+  const flowEl = document.getElementById("flow-view");
+  const cvEl = document.getElementById("canvas");
+  const rbEl = document.getElementById("room-bar");
+  const hbEl = document.getElementById("hud-bottom");
+  const btn = document.getElementById("btn-view");
+  if (flowEl) flowEl.classList.toggle("hidden", !isFlow);
+  if (cvEl) cvEl.classList.toggle("hidden", isFlow);
+  if (rbEl) rbEl.classList.toggle("hidden", isFlow);
+  if (hbEl) hbEl.classList.toggle("hidden", isFlow);
+  if (btn) btn.classList.toggle("active", isFlow);
+  if (isFlow) renderFlowView();
+  else resizeCanvas();
+}
+
+function renderFlowView() {
+  const el = document.getElementById("flow-view");
+  if (!el) return;
+  const proj = STATE.project || {}, gates = proj.gates || {}, live = STATE.live || {};
+  const pNum = Number(proj.phase || 1) || 1;
+  const fresh = _isLiveFresh();
+  const activeEff = live.effort_es || "Alto";
+
+  const gatesHtml = (STATE.phases || DEFAULT_PHASES).map(p => {
+    const gKey = p.gate;
+    const gState = String(gates[gKey] || "pending").toLowerCase();
+    const isCur = proj.is_protocol_active && Number(p.num) === pNum;
+    const cls = gState === "passed" ? "passed" : (isCur ? "current" : "");
+    const statusTxt = gState === "passed" ? "Lista" : (isCur ? "En curso" : "Pendiente");
+    return `<div class="flow-gate ${cls}" onclick="filterPhase(${p.num})" style="cursor:pointer;">
+      <div style="font-weight:700;">${escHtml(gKey)} · F${p.num}</div>
+      <div style="font-size:10px;opacity:0.9;">${escHtml(p.name)}</div>
+      <div style="font-size:10px;margin-top:2px;font-weight:600;">${statusTxt}</div>
+    </div>`;
+  }).join("");
+
+  const effHtml = (EFFORT_MATRIX || []).map(e => {
+    const cls = e.level === activeEff ? "active" : "";
+    return `<div class="effort-step ${cls}">
+      <div style="font-weight:700;">${escHtml(e.level)} (${escHtml(e.tier)})</div>
+      <div style="font-size:10px;opacity:0.85;">${escHtml(e.model)}</div>
+    </div>`;
+  }).join("");
+
+  const activeSet = STATE.staff.filter(s => {
+    const rt = AGENTS_RUNTIME[s.id];
+    const inPh = proj.is_protocol_active && (s.phases || []).includes(pNum);
+    return (rt && rt.working) || (s.dispatches || 0) > 0 || s.id === "orquestador" || s.id === live.active_agent || inPh;
+  });
+  const cards = (activeSet.length ? activeSet : STATE.staff.slice(0, 8)).slice(0, 12).map(s => {
+    const rt = AGENTS_RUNTIME[s.id] || {};
+    const working = Boolean(rt.working) && fresh;
+    const mod = working ? (rt.liveModel || s.model) : (s.last_model || s.model);
+    const eff = working ? (rt.liveEffort || s.effort) : (s.last_effort || s.effort || "Medio");
+    const note = working ? (rt.bubbleText || live.active_summary || s.duty) : (s.last_action || s.duty);
+    return `<div class="flow-card ${working ? "working" : ""}" onclick="selectAgent('${escHtml(s.id)}')">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;">
+        <b style="font-size:12px;">${escHtml(s.name)}</b>
+        <span class="chip ${working ? "chip-model" : ""}">${escHtml((MODEL_COLORS[mod] || {}).short || mod)} · ${escHtml(eff)}</span>
+      </div>
+      <div style="font-size:11px;color:#52525b;line-height:1.35;">${escHtml(note.length > 78 ? note.slice(0, 76) + "..." : note)}</div>
+      <div style="font-size:10px;color:#0f766e;margin-top:5px;font-weight:600;">${working ? "Activo ahora" : ("Despachos: " + (s.dispatches || 0))}</div>
+    </div>`;
+  }).join("");
+
+  const activePartner = live.caller && live.callee && live.caller !== live.callee ? (live.caller + " -> " + live.callee) : (live.active_agent || "orquestador");
+  const handoffHtml = fresh
+    ? `<div class="flow-handoff"><span><b>En curso:</b> ${escHtml(activePartner)} · ${escHtml(live.active_summary || live.current_focus || "Ejecutando")}</span><span class="chip chip-model">${escHtml(live.model_name || "Gemini 4 Carbon")} · ${escHtml(activeEff)}</span></div>`
+    : "";
+
+  el.innerHTML = `
+    <div class="flow-sec">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <div class="card-title" style="margin:0;">Pipeline /protocol (G1 -> G7)</div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span class="chip">${escHtml(proj.display_name || "Workspace activo")} · ${proj.is_protocol_active ? ("Fase " + pNum + "/7") : "Tarea Rapida"}</span>
+          <button id="btn-copy-reset" class="tb-btn" onclick="copyResetCli()" title="Copiar comando para reiniciar protocolo">Copiar reset CLI</button>
+        </div>
+      </div>
+      ${handoffHtml}
+      <div class="flow-gates">${gatesHtml}</div>
+    </div>
+    <div class="flow-sec">
+      <div class="card-title">Conocimiento / Esfuerzo Adaptativo Activo</div>
+      <div class="flow-effort">${effHtml}</div>
+    </div>
+    <div class="flow-sec">
+      <div class="card-title">Especialistas Relevantes (${activeSet.length} de ${STATE.staff.length})</div>
+      <div class="flow-grid">${cards}</div>
+    </div>`;
+}
+
+function copyResetCli() {
+  const cmd = "python scripts/harness_cli.py reset --idle";
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(cmd).catch(() => {});
+  const btn = document.getElementById("btn-copy-reset");
+  if (btn) { btn.textContent = "Copiado"; setTimeout(() => { btn.textContent = "Copiar reset CLI"; }, 1600); }
+}

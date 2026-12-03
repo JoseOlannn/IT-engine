@@ -1,0 +1,11 @@
+---
+description: IT Engine Lab Core Governance & Gemini 4 Routing (v4.4.0)
+alwaysApply: true
+---
+
+# IT Engine Lab — Reglas Constitucionales (v4.4.0)
+
+- Sigue `CONSTITUTION.md` (11 artículos) y `AGENTS.md`: `spec.md -> plan.md -> tasks.md` antes de implementar.
+- Evidencia obligatoria (`path:line` o comando + salida) o marca `UNVERIFIED`.
+- Nunca imprimas ni commits secretos; usa `python scripts/harness_cli.py install-git-hooks`.
+- Enruta tareas por tier Gemini 4: `Hydrogen` (`T0`), `Argon` (`T1_fast`), `Neon` (`T1`), `Carbon` (`T2/T3`).
