@@ -1089,14 +1089,17 @@ def build_harness_tree(dst_harness: Path, preserve_user_state: bool = False) -> 
     else:
         tmp_obj = None
 
-    if dst_harness.exists():
-        shutil.rmtree(dst_harness)
-    shutil.copytree(UPSTREAM / "harness", dst_harness)
+    src_harness = (UPSTREAM / "harness") if (UPSTREAM / "harness").is_dir() else (WORKSPACE_ROOT / "harness")
+    if src_harness.resolve() != dst_harness.resolve():
+        if dst_harness.exists():
+            shutil.rmtree(dst_harness)
+        shutil.copytree(src_harness, dst_harness)
 
     # Critical actions + Windows/PowerShell rules
     crit_path = dst_harness / "restrictions" / "critical-actions.txt"
     crit_txt = crit_path.read_text(encoding="utf-8").rstrip()
-    crit_path.write_text(crit_txt + "\n" + WINDOWS_CRITICAL_RULES.lstrip("\n"), encoding="utf-8")
+    if "# ---- Windows & PowerShell" not in crit_txt:
+        crit_path.write_text(crit_txt + "\n" + WINDOWS_CRITICAL_RULES.lstrip("\n"), encoding="utf-8")
 
     # Antigravity routing.yaml
     (dst_harness / "models" / "routing.yaml").write_text(ANTIGRAVITY_ROUTING_YAML, encoding="utf-8")

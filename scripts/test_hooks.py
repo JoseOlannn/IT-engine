@@ -1884,11 +1884,21 @@ def main() -> int:
             (dst_h / "state").mkdir(parents=True, exist_ok=True)
             sentinel = '{"ts":"2026-01-01T00:00:00Z","event":"sentinel_preserve","tier":"T2"}\n'
             (dst_h / "state" / "audit.jsonl").write_text(sentinel, encoding="utf-8")
-            bh_mod.build_harness_tree(dst_h, preserve_user_state=True)
+            prev_up = bh_mod.UPSTREAM
+            bh_mod.UPSTREAM = Path(tmp_bh) / "missing_upstream"
+            try:
+                bh_mod.build_harness_tree(dst_h, preserve_user_state=True)
+            finally:
+                bh_mod.UPSTREAM = prev_up
             preserved_f = dst_h / "state" / "audit.jsonl"
             preserved_txt = preserved_f.read_text(encoding="utf-8") if preserved_f.is_file() else ""
-            bh_preserved = preserved_f.is_file() and sentinel in preserved_txt
-            bh_detail = f"exists={preserved_f.is_file()} content={preserved_txt!r}"
+            crit_check_txt = (dst_h / "restrictions" / "critical-actions.txt").read_text(encoding="utf-8")
+            bh_preserved = (
+                preserved_f.is_file()
+                and sentinel in preserved_txt
+                and crit_check_txt.count("# ---- Windows & PowerShell") == 1
+            )
+            bh_detail = f"exists={preserved_f.is_file()} win_hdr={crit_check_txt.count('# ---- Windows & PowerShell')} content={preserved_txt!r}"
     check(
         "v4.5.0 build_antigravity_harness.build_harness_tree(dst, preserve_user_state=True) preserves state/audit.jsonl",
         bh_preserved,
