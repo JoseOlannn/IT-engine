@@ -3,9 +3,11 @@ CONSTITUTION.md
 .agents/hooks.json
 .agents/scripts/agy_hooks.py
 .agents/scripts/routing_engine.py
+.agents/scripts/office_roster.py
 .agents/scripts/office_data.py
 .agents/scripts/office_mcp_server.py
 .agents/scripts/render_office_snapshot.py
+.agents/scripts/harness_gates.py
 .agents/scripts/harness_cli.py
 .agents/assets/office/index.html
 .agents/assets/office/js/renderer-details.js

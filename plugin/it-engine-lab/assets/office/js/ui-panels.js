@@ -159,6 +159,7 @@ function renderDrawer() {
         <div style="font-size:10px;color:#52525b;margin-bottom:5px;">Rutas T0/T1f/T1/T2/T3: <b>${(STATE.health?.route_counts?.T0 || 0)}/${(STATE.health?.route_counts?.T1_fast || 0)}/${(STATE.health?.route_counts?.T1 || 0)}/${(STATE.health?.route_counts?.T2 || 0)}/${(STATE.health?.route_counts?.T3 || 0)}</b></div>
         <div style="font-size:11px;margin-bottom:6px;">Skills: <b>${m.skills_count || 50}</b> · Roles: <b>${m.roles_count || 33}</b> · Agentes: <b>${m.subagents_count || 17}</b> · Tareas: <b>${tasksDone}/${tasksTotal}</b> · Guardrails: <b>${m.policy_total || 108}</b></div>
         ${(STATE.artifacts || []).map(a => '<div style="display:flex;justify-content:space-between;padding:2px 0;font-size:11px;border-top:1px solid #f4f4f5;"><span>' + escHtml(a.name) + '</span><span>' + (a.exists ? 'OK' : '--') + '</span></div>').join("")}
+        <div style="margin-top:6px;"><button class="tb-btn" onclick="runOfficeGateCheck()">Verificar G1-G7</button><div id="gate-check-out" style="margin-top:5px;display:flex;flex-wrap:wrap;gap:4px;font-size:10px;"></div></div>
         <div style="margin-top:6px;padding-top:6px;border-top:1px solid #e4e4e7;font-size:10px;color:#52525b;display:flex;gap:8px;flex-wrap:wrap;"><span><i class="leg-dot" style="background:#0f766e;"></i>Activo</span><span><i class="leg-dot" style="background:#0284c7;"></i>Handoff</span><span><i class="leg-dot" style="background:#b45309;"></i>Pausa</span><span>Controles: WASD · Q/E · Rueda</span></div>
       </div>`;
     return;

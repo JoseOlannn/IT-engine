@@ -14,3 +14,37 @@ function renderFinopsTab(fin, health) {
     (EFFORT_MATRIX || []).map(e => `<div style="font-size:11px;padding:4px 0;border-top:1px solid #EFE9DC;"><div style="display:flex;justify-content:space-between;"><b>${escHtml(e.level)} (${escHtml(e.tier)})</b><span>${escHtml(e.model)}</span></div><div style="font-size:10px;color:#6F5A45;">${escHtml(e.desc)}</div></div>`).join("") +
     `<div style="font-size:11px;margin-top:6px;padding-top:6px;border-top:1px solid #D6CCB8;">Log tests: <b>${fmtBytes(fin.test_log_bytes || 0)}</b> · Ahorro: <b>${fmtBytes(fin.saved_test_bytes || 0)}</b> (~<b>${fin.est_saved_tokens || 0} tokens</b>)</div></div>`;
 }
+
+function _renderGateReport(rep) {
+  const el = document.getElementById("gate-check-out");
+  if (!el) return;
+  const gates = Array.isArray(rep && rep.gates) ? rep.gates : [];
+  el.innerHTML = gates.map(g => {
+    const cls = g.status === "PASS" ? "passed" : "";
+    return `<span class="phase-pill ${cls}" title="${escHtml(g.evidence || "")}">${escHtml(g.gate)}:${escHtml(g.status)}</span>`;
+  }).join(" ") || '<span style="color:#6F5A45;">Sin compuertas activas.</span>';
+}
+
+function runOfficeGateCheck() {
+  const outEl = document.getElementById("gate-check-out");
+  if (outEl) outEl.textContent = "Verificando G1-G7...";
+  const isHttp = window.location.protocol && window.location.protocol.startsWith("http");
+  if (isHttp) {
+    fetch("/api/gates", { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(d => { if (d) _renderGateReport(d); }).catch(() => {});
+    return;
+  }
+  if (typeof _MCP_READY !== "undefined" && _MCP_READY && typeof mcpCallTool === "function") {
+    mcpCallTool("office_run_gate_check", {}).then(res => {
+      const rep = (res && res.structuredContent) || null;
+      if (rep) _renderGateReport(rep);
+    }).catch(() => {});
+    return;
+  }
+  const pg = (STATE.project && STATE.project.gates) || {};
+  const gates = (STATE.phases || DEFAULT_PHASES).map(p => ({
+    gate: p.gate,
+    status: String(pg[p.gate] || "pending").toLowerCase() === "passed" ? "PASS" : "WAIT",
+    evidence: p.artifact
+  }));
+  _renderGateReport({ gates });
+}

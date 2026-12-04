@@ -172,6 +172,57 @@ def main() -> int:
         f"{len(skill_mds)} skills (0 hidden), {len(agent_mds)} subagents",
     )
 
+    # 9. 35-prompt calibrated routing accuracy matrix (T0/T1_fast/T1/T2/T3)
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import routing_engine as re_mod  # noqa: E402
+    import harness_gates as hg_mod  # noqa: E402
+
+    matrix = [
+        ("ok", "orquestador", 5, "T0"), ("vale", "orquestador", 5, "T0"), ("si adelante", "orquestador", 5, "T0"),
+        ("listo gracias", "orquestador", 1, "T0"), ("corrige typo en readme", "role-developer", 2, "T0"),
+        ("redacta runbook desde evidencia", "doc-writer", 7, "T0"), ("prepara release notes", "release-manager", 7, "T0"),
+        ("traduce docs al ingles", "role-developer", 5, "T0"), ("landing copywriting", "role-copywriter-brand", 5, "T0"),
+        ("busca limites de aws lambda", "researcher", 5, "T1_fast"), ("consulta sql de ventas", "role-data-analyst", 5, "T1_fast"),
+        ("checa costos finops", "role-cloud-finops", 5, "T1_fast"), ("pricing ltv cac", "role-sales-revops", 5, "T1_fast"),
+        ("verifica credenciales en solo lectura", "credential-checker", 4, "T1_fast"),
+        ("arregla no se ve la oficina", "orquestador", 5, "T1"), ("agrega boton al header css", "orquestador", 5, "T1"),
+        ("cambia animacion de sillas en vista", "orquestador", 5, "T1"), ("implementa endpoint api con tests", "role-developer", 5, "T1"),
+        ("plan campaign utm", "role-marketing-pm", 5, "T1"), ("mejora contraste ux del formulario", "role-ux-ui", 5, "T1"),
+        ("escribe prueba playwright login", "role-qa-automation", 5, "T1"), ("configura pipeline docker ci", "role-devops", 5, "T1"),
+        ("optimiza bundle frontend react", "role-frontend", 5, "T1"), ("crea webhook en n8n", "role-automation", 5, "T1"),
+        ("disena arquitectura de microservicios", "orquestador", 5, "T2"), ("audita seguridad owasp bola idor", "orquestador", 5, "T2"),
+        ("audita seguridad en readme", "role-developer", 5, "T2"), ("gdpr privacy review", "role-legal-compliance", 5, "T2"),
+        ("go-to-market privacy checklist", "gtm-strategist", 5, "T2"), ("encuentra causa raiz de bug", "debugger", 5, "T2"),
+        ("/plan nueva pasarela de pagos", "orquestador", 1, "T2"), ("evalua tolerancia a fallos adr", "architect", 3, "T2"),
+        ("rollback urgente produccion iam sev1", "orquestador", 5, "T3"),
+        ("incidente critico drop table en prod", "role-dba", 5, "T3"),
+        ("deploy con /boost en prod iam", "role-devops", 5, "T3"),
+    ]
+    hits = 0
+    sec_fn = 0
+    for txt, rid, ph, exp in matrix:
+        got = re_mod.classify_task_effort(txt, rid, ph)[0]
+        if got == exp:
+            hits += 1
+        if exp in ("T2", "T3") and got in ("T0", "T1_fast", "T1"):
+            sec_fn += 1
+    acc = round((hits / len(matrix)) * 100.0, 1)
+    check(
+        "calibrated-routing-35-prompts",
+        acc >= 94.0 and sec_fn == 0,
+        f"{hits}/{len(matrix)} ({acc}% >= 94%), sec/prod false_negatives={sec_fn}",
+    )
+
+    # 10. Automated G1-G7 gate validator & compact CODEBASE-MAP.md contract
+    g_rep = hg_mod.evaluate_gates(ROOT)
+    with tempfile.TemporaryDirectory() as tmp_map:
+        m_res = hg_mod.generate_codebase_map(ROOT, Path(tmp_map) / "CODEBASE-MAP.md")
+    check(
+        "gate-check-and-codebase-map",
+        len(g_rep.get("gates", [])) == 7 and 1 <= m_res.get("lines", 999) <= 110 and m_res.get("files_indexed", 0) >= 20,
+        f"gates={len(g_rep.get('gates', []))}/7 map_lines={m_res.get('lines')} files={m_res.get('files_indexed')}",
+    )
+
     print(f"== offline behavioural evals: {passed}/{passed + failed} passed ==")
     return 1 if failed > 0 else 0
 

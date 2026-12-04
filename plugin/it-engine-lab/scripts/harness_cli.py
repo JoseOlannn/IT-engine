@@ -37,6 +37,14 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
+from harness_gates import (  # noqa: E402
+    compute_session_budget,
+    dedup_workspace,
+    evaluate_gates,
+    generate_codebase_map,
+    sync_tasks_to_issues,
+    upgrade_target_repo,
+)
 from office_data import STAFF_DEFS, collect_office_state  # noqa: E402
 from render_office_snapshot import find_roots, render_office_html  # noqa: E402
 from routing_engine import CRITICAL_TOUCHES, TIER_BY_KEY, TIER_TABLE, classify_work, plugin_data_read_dirs  # noqa: E402
@@ -709,11 +717,21 @@ def cmd_office(args: argparse.Namespace) -> int:
 
             def do_GET(self) -> None:  # noqa: N802
                 req_ws, req_hr = find_roots(args.workspace)
-                if self.path.split("?", 1)[0] == "/api/state":
+                req_path = self.path.split("?", 1)[0]
+                if req_path == "/api/state":
                     payload = json.dumps(
                         collect_office_state(req_ws, req_hr),
                         ensure_ascii=False,
                     ).encode("utf-8")
+                    self.send_response(200)
+                    self.send_header("Content-Type", "application/json; charset=utf-8")
+                    self.send_header("Cache-Control", "no-store")
+                    self.send_header("Content-Length", str(len(payload)))
+                    self.end_headers()
+                    self.wfile.write(payload)
+                    return
+                if req_path == "/api/gates":
+                    payload = json.dumps(evaluate_gates(req_ws), ensure_ascii=False).encode("utf-8")
                     self.send_response(200)
                     self.send_header("Content-Type", "application/json; charset=utf-8")
                     self.send_header("Cache-Control", "no-store")
@@ -813,6 +831,86 @@ def cmd_wizard(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_gate(args: argparse.Namespace) -> int:
+    project_root, _ = find_roots(args.workspace)
+    res = evaluate_gates(project_root, gate_filter=args.gate)
+    if args.json:
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+    else:
+        print(f"== Gate Check ({res['project']} · phase={res['phase']}/7) ==")
+        for g in res["gates"]:
+            print(f"  {g['status']:4s} {g['gate']} · {g['evidence']}")
+        print(f"== summary: {res['passed']} passed, {res['failed']} failed ==")
+    return 1 if (args.strict and not res["ok"]) else 0
+
+
+def cmd_map(args: argparse.Namespace) -> int:
+    project_root, _ = find_roots(args.workspace)
+    out_p = Path(args.out).resolve() if args.out else None
+    res = generate_codebase_map(project_root, out_p)
+    print(f"Codebase map written -> {res['path']} ({res['lines']} lines, {res['files_indexed']} files indexed)")
+    return 0
+
+
+def cmd_budget(args: argparse.Namespace) -> int:
+    project_root, harness_root = find_roots(args.workspace)
+    res = compute_session_budget(project_root, harness_root)
+    if args.json:
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+    else:
+        print(
+            f"== Session FinOps Budget == routes={res['total_routes']} high_tier={res['high_tier_pct']}% "
+            f"session_events={res['latest_session_events']} dup_plugin={res['duplicate_plugin_active']}"
+        )
+        for rec in res["recommendations"]:
+            print(f"  - {rec}")
+    return 0
+
+
+def cmd_dedup(args: argparse.Namespace) -> int:
+    target = Path(args.target).resolve() if args.target else find_roots(None)[0]
+    res = dedup_workspace(target, apply=bool(args.apply))
+    if args.json:
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+    elif res.get("skipped_source_repo"):
+        print(f"Skipped harness source repo ({target}); run --apply against consumer repos.")
+    elif not res.get("global_plugin_present"):
+        print("Global plugin not installed; install it before deduplicating local .agents/.")
+        return 1
+    else:
+        act = "Removed" if args.apply else "Dry-run would remove"
+        print(f"{act}: {res.get('removed') or res.get('redundant_dirs') or 'none'}")
+    return 0 if res.get("ok") else 1
+
+
+def cmd_sync_issues(args: argparse.Namespace) -> int:
+    project_root, _ = find_roots(args.workspace)
+    res = sync_tasks_to_issues(project_root, apply=bool(args.apply))
+    if args.json:
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+    else:
+        mode = "APPLY" if args.apply else "DRY-RUN"
+        print(f"== Sync Issues [{mode}] project={res['project']} ({len(res['issues'])} pending tasks) ==")
+        for it in res["issues"]:
+            print(f"  {it['id']}: {it['cmd']}")
+    return 0 if res.get("ok") else 1
+
+
+def cmd_upgrade(args: argparse.Namespace) -> int:
+    _, harness_root = find_roots(None)
+    res = upgrade_target_repo(harness_root, Path(args.target), apply=bool(args.apply))
+    if args.json:
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+    else:
+        mode = "APPLY" if args.apply else "DRY-RUN"
+        print(f"== Upgrade [{mode}] -> {res['target']} ({len(res['updated'])} files) ==")
+        for f in res["updated"]:
+            print(f"  update: {f}")
+        for p in res["preserved"]:
+            print(f"  keep:   {p}")
+    return 0 if res.get("ok") else 1
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="IT Engine Lab Universal Multi-IDE & CLI Tool (v5.0.0)")
     sub = parser.add_subparsers(dest="subcmd", required=True)
@@ -884,6 +982,42 @@ def main(argv: list[str] | None = None) -> int:
     p_office.add_argument("--serve", action="store_true", help="Serve live HTTP + /api/state server")
     p_office.add_argument("--port", type=int, default=8765, help="HTTP port for --serve (default: 8765)")
     p_office.set_defaults(func=cmd_office)
+
+    p_gate = sub.add_parser("gate", help="Automated evidence check across G1..G7")
+    p_gate.add_argument("action", choices=["check"], help="Gate action")
+    p_gate.add_argument("--gate", default="all", help="Specific gate (G1..G7) or all")
+    p_gate.add_argument("--strict", action="store_true", help="Exit 1 if any checked gate fails")
+    p_gate.add_argument("--workspace", help="Workspace directory")
+    p_gate.add_argument("--json", action="store_true", help="Emit JSON output")
+    p_gate.set_defaults(func=cmd_gate)
+
+    p_map = sub.add_parser("map", help="Generate compact CODEBASE-MAP.md index (<=110 lines)")
+    p_map.add_argument("--workspace", help="Workspace directory")
+    p_map.add_argument("--out", help="Output Markdown path")
+    p_map.set_defaults(func=cmd_map)
+
+    p_budget = sub.add_parser("budget", help="Analyze session FinOps routing mix & /compact budget")
+    p_budget.add_argument("--workspace", help="Workspace directory")
+    p_budget.add_argument("--json", action="store_true", help="Emit JSON output")
+    p_budget.set_defaults(func=cmd_budget)
+
+    p_dedup = sub.add_parser("dedup", help="Remove duplicate local .agents/skills & agents when global plugin is active")
+    p_dedup.add_argument("--target", help="Target repository directory")
+    p_dedup.add_argument("--apply", action="store_true", help="Apply removal (default dry-run)")
+    p_dedup.add_argument("--json", action="store_true", help="Emit JSON output")
+    p_dedup.set_defaults(func=cmd_dedup)
+
+    p_sync = sub.add_parser("sync-issues", help="Plan or sync tasks.md pending tasks to GitHub Issues via gh")
+    p_sync.add_argument("--workspace", help="Workspace directory")
+    p_sync.add_argument("--apply", action="store_true", help="Execute gh issue create (default dry-run)")
+    p_sync.add_argument("--json", action="store_true", help="Emit JSON output")
+    p_sync.set_defaults(func=cmd_sync_issues)
+
+    p_upg = sub.add_parser("upgrade", help="Upgrade harness scripts/rules in a target repo preserving user specs & state")
+    p_upg.add_argument("target", help="Target repository directory")
+    p_upg.add_argument("--apply", action="store_true", help="Copy updated files (default dry-run)")
+    p_upg.add_argument("--json", action="store_true", help="Emit JSON output")
+    p_upg.set_defaults(func=cmd_upgrade)
 
     ns = parser.parse_args(argv)
     return int(ns.func(ns))

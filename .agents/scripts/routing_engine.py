@@ -139,8 +139,15 @@ FAST_LOOKUP_RE = re.compile(
 )
 IMPL_RE = re.compile(
     r"\b(implementa|crea|endpoint|api\b|componente|ui\b|ux\b|test|prueba|playwright|fix\b|corrige|bug\b|"
+    r"arregla|cambia|agrega|agregale|agr[eé]gale|pon\b|quita|mueve|ajusta|mejora|estilo|css\b|html\b|"
+    r"vista|pantalla|oficina|animaci[oó]n|animacion|bot[oó]n|boton|"
     r"refactor|modulariza|script|cli\b|pipeline|docker|terraform|"
     r"marketing|campa[nñ]a|seo|landing|funnel|embudo|utm)\b",
+    re.IGNORECASE,
+)
+_ACK_WORD = r"(?:ok|vale|si|s[ií]|dale|hazlo|adelante|continua|contin[uú]a|perfecto|listo|gracias|entendido|va|claro)"
+QUICK_ACK_RE = re.compile(
+    rf"^\s*{_ACK_WORD}(?:[\s,!.]+\s*{_ACK_WORD})*[!.\s?]*$",
     re.IGNORECASE,
 )
 
@@ -167,9 +174,9 @@ def classify_task_effort(
         return "T3", "pro", "Gemini 4 Carbon (+ /boost)", "very_high", "Muy Alto"
     if SECURITY_ARCH_RE.search(low):
         return "T2", "pro", "Gemini 4 Carbon", "high", "Alto"
-    if phase in (1, 2, 3) and not PHASE_LOW_OVERRIDE_RE.search(low):
+    if phase in (1, 2, 3) and not PHASE_LOW_OVERRIDE_RE.search(low) and not QUICK_ACK_RE.search(low):
         return "T2", "pro", "Gemini 4 Carbon", "high", "Alto"
-    if MECHANICAL_DOCS_RE.search(low):
+    if QUICK_ACK_RE.search(low) or MECHANICAL_DOCS_RE.search(low):
         return "T0", "flash_lite", "Gemini 4 Hydrogen", "low", "Bajo"
     if FAST_LOOKUP_RE.search(low):
         return "T1_fast", "flash", "Gemini 4 Argon", "low_medium", "Bajo-Medio"
@@ -183,7 +190,7 @@ def classify_task_effort(
         return "T2", "pro", "Gemini 4 Carbon", "high", "Alto"
     if rid and rid != "orquestador":
         return "T1", "flash", "Gemini 4 Neon", "medium", "Medio"
-    return "T2", "pro", "Gemini 4 Carbon", "high", "Alto"
+    return "T1", "flash", "Gemini 4 Neon", "medium", "Medio"
 
 
 def classify_work(
@@ -201,7 +208,7 @@ def classify_work(
             inferred_type = "security-review"
         elif SECURITY_ARCH_RE.search(low) or re.search(r"\bcost\b", low):
             inferred_type = "architecture"
-        elif MECHANICAL_DOCS_RE.search(low):
+        elif QUICK_ACK_RE.search(low) or MECHANICAL_DOCS_RE.search(low):
             inferred_type = "docs"
         elif FAST_LOOKUP_RE.search(low):
             inferred_type = "research"

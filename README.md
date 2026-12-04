@@ -98,6 +98,7 @@ python scripts/harness_cli.py office --serve --open
 
 | Perfil (`--profile`) | Skills incluidas | Subagentes incluidos | Incluye `BRAND-CONTEXT.md` | Cuándo elegirlo |
 |---|---|---|---|---|
+| `--profile lean` *(ultra ligero)* | `10` (esenciales dev/QA/PM) | `6` | No | MVPs, repos pequeños y máximo ahorro de contexto estático |
 | `--profile tech` | `43` (solo ingeniería/cloud) | `15` | No | Microservicios, APIs, infra Terraform/K8s, scripts técnicos |
 | `--profile business` | `21` (negocio + GTM + SDD) | `7` (`gtm-strategist`, `business-analyst`, etc.) | Sí | Equipos de marketing, SEO, ventas B2B, soporte y finanzas |
 | `--profile enterprise` *(defecto)* | `50` (todos) | `17` (todos) | Sí | Startups, SaaS y productos completos de punta a punta |
@@ -153,8 +154,16 @@ python scripts/install_antigravity.py --rules-into "C:\ruta\a\tu\proyecto"
 # Opción B: puentes completos Multi-IDE + CLI + Oficina Virtual autocontenida
 python scripts/install_antigravity.py --ide-into "C:\ruta\a\tu\proyecto" --profile enterprise
 
-# Opción C: copiar todo el harness SDD autónomo (tech | business | enterprise)
-python scripts/install_antigravity.py --into "C:\ruta\a\tu\proyecto" --profile tech
+# Opción C: copiar el harness SDD autónomo (lean | tech | business | enterprise)
+python scripts/install_antigravity.py --into "C:\ruta\a\tu\proyecto" --profile lean --no-duplicate
+
+# Gobernanza PM, presupuesto, mapa compacto y mantenimiento (v5.1-v5.3)
+python scripts/harness_cli.py gate check          # Valida G1..G7 con evidencia real
+python scripts/harness_cli.py map                 # Genera harness/state/CODEBASE-MAP.md
+python scripts/harness_cli.py budget              # Analiza consumo T0..T3 y sugiere /compact
+python scripts/harness_cli.py dedup --target "C:\ruta\a\tu\proyecto" --apply
+python scripts/harness_cli.py sync-issues         # Dry-run de tasks.md -> GitHub Issues (--apply)
+python scripts/harness_cli.py upgrade "C:\ruta\a\tu\proyecto"   # Actualiza preservando specs/estado
 ```
 
 > `--ide-into` copia automáticamente `harness_cli.py`, `routing_engine.py`, `office_data.py`, `render_office_snapshot.py`, `office_mcp_server.py`, `agy_hooks.py`, `assets/office/`, `harness/restrictions/critical-actions.txt`, `harness/models/routing.yaml` y `.agents/skills/harness-doctor/scripts/validate.py` al repo destino para que funcione en modo autocontenido (usa `python .agents/scripts/harness_cli.py ...` desde ese repo).

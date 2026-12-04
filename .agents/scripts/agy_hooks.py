@@ -938,6 +938,31 @@ def handle_pre_invocation(ctx: Context) -> dict[str, Any]:
                     cache["lastProtocolPromptHash"] = prompt_hash
                     cache_dirty = True
 
+            # Session FinOps budget alert (warn once per 25-event bucket to avoid spam)
+            if ctx.audit_file.is_file():
+                try:
+                    c_ev = 0
+                    c_hi = 0
+                    for _aln in ctx.audit_file.read_text(encoding="utf-8", errors="replace").splitlines()[-300:]:
+                        try:
+                            _aev = json.loads(_aln)
+                        except Exception:
+                            continue
+                        if str(_aev.get("session") or "") == conv_id:
+                            c_ev += 1
+                            if _aev.get("event") == "route" and _aev.get("tier") in ("T2", "T3"):
+                                c_hi += 1
+                    bkt = str(max(1, c_ev // 25))
+                    if (c_ev >= 25 or c_hi >= 6) and cache.get("budgetWarnBucket") != bkt:
+                        chunks.append(
+                            f"[it-engine-lab][finops] Sesión larga ({c_ev} eventos, {c_hi} en T2+): "
+                            "considera /compact o bajar tareas S/M a T0/T1."
+                        )
+                        cache["budgetWarnBucket"] = bkt
+                        cache_dirty = True
+                except Exception:
+                    pass
+
     # 2. Pending post-edit lint errors bridge
     if ctx.pending_lint_file.is_file():
         try:

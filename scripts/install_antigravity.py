@@ -57,6 +57,11 @@ BUSINESS_CORE_AGENTS = {
     "planner", "critic", "researcher", "doc-writer", "retro",
     *ENTERPRISE_AGENT_NAMES,
 }
+LEAN_CORE_SKILLS = {
+    "protocol", "quickstart", "git-workflow", "harness-doctor", "virtual-office",
+    "role-developer", "role-ux-ui", "role-backend-api", "role-qa-automation", "role-project-manager",
+}
+LEAN_CORE_AGENTS = {"planner", "implementer", "tester", "critic", "debugger", "doc-writer"}
 
 
 def apply_profile_filter(target: Path, profile: str) -> None:
@@ -72,14 +77,16 @@ def apply_profile_filter(target: Path, profile: str) -> None:
             af = agents_dir / f"{aname}.md"
             if af.is_file():
                 af.unlink()
-    elif profile == "business":
+    elif profile in ("business", "lean"):
+        keep_skills = BUSINESS_CORE_SKILLS if profile == "business" else LEAN_CORE_SKILLS
+        keep_agents = BUSINESS_CORE_AGENTS if profile == "business" else LEAN_CORE_AGENTS
         if skills_dir.is_dir():
             for sd in list(skills_dir.iterdir()):
-                if sd.is_dir() and sd.name not in BUSINESS_CORE_SKILLS:
+                if sd.is_dir() and sd.name not in keep_skills:
                     shutil.rmtree(sd)
         if agents_dir.is_dir():
             for af in list(agents_dir.glob("*.md")):
-                if af.stem not in BUSINESS_CORE_AGENTS:
+                if af.stem not in keep_agents:
                     af.unlink()
     if profile in ("enterprise", "business"):
         brand_src = ROOT / "harness" / "company" / "BRAND-CONTEXT.md"
@@ -277,7 +284,7 @@ def copy_ide_bridges(src_root: Path, target: Path) -> None:
         hook_src = src_root / "scripts" / "agy_hooks_src.py"
     if hook_src.is_file():
         shutil.copy2(hook_src, scripts_dst / "agy_hooks.py")
-    for fname in ("routing_engine.py", "office_data.py", "render_office_snapshot.py", "office_mcp_server.py", "harness_cli.py"):
+    for fname in ("routing_engine.py", "office_roster.py", "office_data.py", "render_office_snapshot.py", "office_mcp_server.py", "harness_gates.py", "harness_cli.py"):
         cand = (src_root / ".agents" / "scripts" / fname) if (src_root / ".agents" / "scripts" / fname).is_file() else (src_root / "scripts" / fname)
         if cand.is_file():
             shutil.copy2(cand, scripts_dst / fname)
@@ -324,7 +331,7 @@ def cmd_ide_into(target_str: str, profile: str = "enterprise") -> int:
     return 0
 
 
-def cmd_into(target_str: str, profile: str = "enterprise") -> int:
+def cmd_into(target_str: str, profile: str = "enterprise", no_duplicate: bool = False) -> int:
     target = Path(target_str).resolve()
     if not target.is_dir():
         print(f"ERROR: target directory not found: {target}", file=sys.stderr)
@@ -391,6 +398,14 @@ def cmd_into(target_str: str, profile: str = "enterprise") -> int:
 
     copy_ide_bridges(ROOT, target)
     apply_profile_filter(target, profile)
+    if no_duplicate and (
+        (GLOBAL_PLUGIN_DST / "plugin.json").is_file() or os.environ.get("IT_ENGINE_LAB_ASSUME_PLUGIN") == "1"
+    ):
+        for rel_d in (target / ".agents" / "skills", target / ".agents" / "agents"):
+            if rel_d.is_dir():
+                shutil.rmtree(rel_d)
+        (target / "harness" / ".install-mode").write_text("plugin-dedup\n", encoding="utf-8")
+        print("  --no-duplicate: global plugin detected; omitted local .agents/skills and .agents/agents.")
     ensure_gitignore_lines(target)
     if backups:
         print(f"  {backups} existing file(s) backed up as *.bak")
@@ -529,7 +544,8 @@ def main() -> int:
     parser.add_argument("--into", metavar="REPO", help="Embed full harness + Multi-IDE bridges into another repo")
     parser.add_argument("--rules-into", metavar="REPO", help="Install 11 glob rules + CONSTITUTION.md into a repo (plugin mode)")
     parser.add_argument("--ide-into", metavar="REPO", help="Install Multi-IDE & CLI bridges (VS Code, Gemini CLI, Copilot) into a repo")
-    parser.add_argument("--profile", default="enterprise", choices=["enterprise", "tech", "business"], help="Agent/skill scope profile for --into / --ide-into")
+    parser.add_argument("--profile", default="enterprise", choices=["enterprise", "tech", "business", "lean"], help="Agent/skill scope profile for --into / --ide-into")
+    parser.add_argument("--no-duplicate", action="store_true", help="Omit local .agents/skills and .agents/agents in --into when global plugin is installed")
     parser.add_argument("--repair", action="store_true", help="Verify inventory, recreate missing state, and run doctor")
     parser.add_argument("--scaffold", nargs=2, metavar=("DIR", "SLUG"), help="Create new project from scaffold")
     parser.add_argument("--office", action="store_true", help="Render standalone HTML Virtual Agent Office snapshot")
@@ -546,7 +562,7 @@ def main() -> int:
     if args.uninstall_plugin:
         return cmd_uninstall_plugin()
     if args.into:
-        return cmd_into(args.into, profile=args.profile)
+        return cmd_into(args.into, profile=args.profile, no_duplicate=bool(args.no_duplicate))
     if args.rules_into:
         return cmd_rules_into(args.rules_into)
     if args.ide_into:

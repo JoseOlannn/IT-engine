@@ -550,7 +550,7 @@ def main() -> int:
     tools_list = mcp_resps.get(2, {}).get("result", {}).get("tools", [])
     check(
         "MCP tools/list exposes open_virtual_office with aux_pane + global entrypoints",
-        len(tools_list) == 3 and any(t["name"] == "open_virtual_office" and len((t.get("_meta", {}).get("com.google.antigravity/ui", {}).get("entrypoints") or [])) == 2 for t in tools_list),
+        len(tools_list) == 4 and any(t["name"] == "open_virtual_office" and len((t.get("_meta", {}).get("com.google.antigravity/ui", {}).get("entrypoints") or [])) == 2 for t in tools_list),
         f"tools={[t.get('name') for t in tools_list]}",
     )
     open_res = mcp_resps.get(4, {}).get("result", {})
@@ -2287,6 +2287,10 @@ def main() -> int:
             and rc_ib == 0 and biz_prof == "business" and (p_ide_biz / "harness" / "company" / "BRAND-CONTEXT.md").is_file(),
             f"eapp_rc={p_eapp.returncode} rc_it={rc_it} tech={tech_prof} rc_ib={rc_ib} biz={biz_prof}",
         )
+
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import test_v5_features  # noqa: E402
+    test_v5_features.run_v5_checks(check)
 
     print(f"== hook, policy & MCP tests: {passed} passed, {failed} failed ==")
     return 1 if failed > 0 else 0

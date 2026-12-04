@@ -19,6 +19,7 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
+from harness_gates import evaluate_gates  # noqa: E402
 from office_data import collect_office_state  # noqa: E402
 from render_office_snapshot import find_roots, render_office_html  # noqa: E402
 
@@ -114,6 +115,18 @@ def tools_definition() -> list[dict[str, Any]]:
             },
             "_meta": {"ui": {"visibility": ["model", "app"]}},
         },
+        {
+            "name": "office_run_gate_check",
+            "title": "Verify Protocol Gates G1-G7",
+            "description": "Validate G1-G7 protocol artifacts, test logs, and LESSONS evidence cleanly.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "workspace_path": {"type": "string"},
+                },
+            },
+            "_meta": {"ui": {"visibility": ["model", "app"]}},
+        },
     ]
 
 
@@ -162,6 +175,14 @@ def handle_tool_call(name: str, args: dict[str, Any]) -> dict[str, Any]:
             "content": [{"type": "text", "text": out}],
             "structuredContent": {"returncode": proc.returncode, "output": out, "target": str(target)},
             "isError": proc.returncode != 0,
+        }
+
+    if name == "office_run_gate_check":
+        report = evaluate_gates(project_root)
+        summary = f"Gate Check ({report['project']}): {report['passed']} PASS, {report['failed']} FAIL"
+        return {
+            "content": [{"type": "text", "text": summary}],
+            "structuredContent": report,
         }
 
     return {

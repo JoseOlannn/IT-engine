@@ -24,10 +24,10 @@ Orchestrator for **IT Engine Lab**. Pick the right role skill, subagent and chea
 Details: `harness/protocol/phases/0N-*.md` (read current phase only). Quick tasks skip the protocol but keep all always-on rules.
 
 ## Roles, Subagents & Gemini 4 Tiers (`harness/models/routing.yaml`)
-- **Skills (50)**: 33 `role-*` (26 tech + 7 enterprise/marketing/GTM/legal/finance) + 17 cross-cutting (`protocol`, `quickstart`, `sdd-*`, `git-workflow`, `testing-strategy`, `parallel-workflows`, `virtual-office`, `harness-doctor`, `runbook`, `retro`, `route`, etc.) — load `SKILL.md` on demand. Profiles: `--profile tech|business|enterprise`.
+- **Skills (50)**: 33 `role-*` (26 tech + 7 enterprise/marketing/GTM/legal/finance) + 17 cross-cutting (`protocol`, `quickstart`, `sdd-*`, `git-workflow`, `testing-strategy`, `parallel-workflows`, `virtual-office`, `harness-doctor`, `runbook`, `retro`, `route`, etc.) — load `SKILL.md` on demand. Profiles: `--profile tech|business|enterprise|lean`.
 - **17 Subagents**: `planner`, `architect`, `critic`, `researcher`, `credential-checker`, `implementer`, `refactorer`, `debugger`, `performance-profiler`, `tester`, `evaluator`, `security-reviewer`, `gtm-strategist`, `business-analyst`, `doc-writer`, `release-manager`, `retro`.
 - **Tiers -> Antigravity slot**: `T0` **Hydrogen** (`flash_lite`, Bajo: docs, copywriting, CS, `/retro`, `release-manager`) · `T1_fast` **Argon** (`flash`, Bajo-Medio: research, RevOps, finance, FinOps, credentials) · `T1` **Neon** (`flash`, Medio: `S/M` code, `tester`, `refactorer`, marketing/SEO, `business-analyst`, UX/mobile) · `T2` **Carbon** (`pro`, Alto: Orchestrator, Phases 1–3, `architect`, `critic`, `security-reviewer`, `gtm-strategist`, legal, `debugger`, `evaluator`) · `T3` **Carbon + `/boost`** (`pro`, Muy Alto: `criticality: critical`, `prod`/`iam`/`delete`, SEV1, >=2 `T2` failures).
 
 ## Multi-IDE & CLI
 - **Antigravity**: `.agents/` + plugin `it-engine-lab` (`IT Engine Office` MCP App) · **Bridges**: `GEMINI.md`, `.gemini/`, `.vscode/`, `.github/`, `.cursor/`.
-- **CLI**: `python scripts/harness_cli.py wizard | health | start [--template saas|gtm-launch|enterprise-app|api|web|data|iac] | models | route | guard | status | cost-report | office --serve --open`.
+- **CLI**: `python scripts/harness_cli.py wizard | health | start | gate check | map | budget | dedup | sync-issues | upgrade | models | route | guard | status | cost-report | office --serve --open`.
