@@ -95,9 +95,9 @@ def parse_tasks(tasks_path: Path) -> list[dict[str, Any]]:
             r_m = re.search(r"(role-[a-z-]+)", s)
             if r_m:
                 cur["role"] = r_m.group(1)
-            v_m = re.search(r"verify:\s*(.+)", s, re.IGNORECASE)
+            v_m = re.search(r"[`*_]*\bverify[`*_]*\s*:\s*(.+)", s, re.IGNORECASE)
             if v_m:
-                cur["verify"] = v_m.group(1).strip()
+                cur["verify"] = v_m.group(1).strip().strip("`")
     if cur:
         tasks.append(cur)
     return tasks

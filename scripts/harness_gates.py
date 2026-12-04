@@ -22,6 +22,24 @@ TEXT_EXTS = {
     ".json", ".sh", ".ps1", ".toml", ".sql", ".go", ".java", ".kt", ".rs",
 }
 SECRET_SCAN_RE = re.compile(r"(AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9]{20,})")
+VERIFY_FIELD_RE = re.compile(r"[`*_]*\bverify[`*_]*\s*:\s*(.+)", re.IGNORECASE)
+_ENT_SKILLS = {
+    "role-marketing-pm", "role-growth-seo", "role-copywriter-brand", "role-sales-revops",
+    "role-customer-success", "role-legal-compliance", "role-finance-bizops",
+}
+_ENT_AGENTS = {"gtm-strategist", "business-analyst"}
+_BIZ_SKILLS = {
+    "protocol", "quickstart", "sdd-spec", "sdd-plan", "sdd-tasks", "route",
+    "runbook", "retro", "harness-doctor", "virtual-office",
+    "role-product-owner", "role-project-manager", "role-data-analyst", "role-ux-ui",
+    *_ENT_SKILLS,
+}
+_BIZ_AGENTS = {"planner", "critic", "researcher", "doc-writer", "retro", *_ENT_AGENTS}
+_LEAN_SKILLS = {
+    "protocol", "quickstart", "git-workflow", "harness-doctor", "virtual-office",
+    "role-developer", "role-ux-ui", "role-backend-api", "role-qa-automation", "role-project-manager",
+}
+_LEAN_AGENTS = {"planner", "implementer", "tester", "critic", "debugger", "doc-writer"}
 
 
 def _read_progress_and_tasks(project_root: Path) -> tuple[dict[str, Any], Path | None]:
@@ -89,7 +107,7 @@ def evaluate_gates(project_root: Path, gate_filter: str = "all") -> dict[str, An
 
     tasks_txt = tasks_f.read_text(encoding="utf-8", errors="replace") if tasks_f else ""
     task_lines = [ln for ln in tasks_txt.splitlines() if re.match(r"^- \[[ xX!]\]", ln)]
-    verify_cnt = len(re.findall(r"\bverify:", tasks_txt, re.IGNORECASE))
+    verify_cnt = len(VERIFY_FIELD_RE.findall(tasks_txt))
     g3_ok = bool(plan_f) and bool(tasks_f) and (not task_lines or verify_cnt >= len(task_lines))
     results.append({"gate": "G3", "status": "PASS" if g3_ok else "FAIL", "evidence": f"plan={'ok' if plan_f else 'missing'}, tasks={len(task_lines)}, verify={verify_cnt}"})
 
@@ -289,9 +307,9 @@ def sync_tasks_to_issues(project_root: Path, apply: bool = False) -> dict[str, A
             t_m = re.search(r"\b(T[0-3]|T1_fast)\b", ln)
             if t_m:
                 cur["tier"] = t_m.group(1)
-            v_m = re.search(r"verify:\s*(.+)", ln, re.IGNORECASE)
+            v_m = VERIFY_FIELD_RE.search(ln)
             if v_m:
-                cur["verify"] = v_m.group(1).strip()
+                cur["verify"] = v_m.group(1).strip().strip("`")
     if cur:
         issues.append(cur)
 
@@ -321,16 +339,60 @@ def upgrade_target_repo(source_root: Path, target_root: Path, apply: bool = Fals
     sync_files = [
         ("AGENTS.md", "AGENTS.md"),
         ("CONSTITUTION.md", "CONSTITUTION.md"),
+        ("GEMINI.md", "GEMINI.md"),
+        (".gemini/settings.json", ".gemini/settings.json"),
+        (".vscode/mcp.json", ".vscode/mcp.json"),
+        (".vscode/tasks.json", ".vscode/tasks.json"),
+        (".github/copilot-instructions.md", ".github/copilot-instructions.md"),
+        (".cursor/mcp.json", ".cursor/mcp.json"),
         (".agents/hooks.json", ".agents/hooks.json"),
-        (".agents/scripts/agy_hooks.py", ".agents/scripts/agy_hooks.py"),
-        (".agents/scripts/routing_engine.py", ".agents/scripts/routing_engine.py"),
-        (".agents/scripts/harness_cli.py", ".agents/scripts/harness_cli.py"),
-        (".agents/scripts/harness_gates.py", ".agents/scripts/harness_gates.py"),
-        (".agents/scripts/office_data.py", ".agents/scripts/office_data.py"),
-        (".agents/scripts/office_roster.py", ".agents/scripts/office_roster.py"),
-        (".agents/scripts/render_office_snapshot.py", ".agents/scripts/render_office_snapshot.py"),
-        (".agents/scripts/office_mcp_server.py", ".agents/scripts/office_mcp_server.py"),
+        ("harness/restrictions/critical-actions.txt", "harness/restrictions/critical-actions.txt"),
+        ("harness/models/routing.yaml", "harness/models/routing.yaml"),
+        (".agents/skills/harness-doctor/scripts/validate.py", ".agents/skills/harness-doctor/scripts/validate.py"),
     ]
+    for p in sorted((src / ".agents" / "scripts").glob("*.py")):
+        rel = f".agents/scripts/{p.name}"
+        sync_files.append((rel, rel))
+
+    for d_rel in (".agents/rules", ".agents/assets/office", ".github/instructions", ".cursor/rules"):
+        d_src = src / d_rel
+        if d_src.is_dir():
+            for fp in sorted(d_src.rglob("*")):
+                if fp.is_file():
+                    rel = fp.relative_to(src).as_posix()
+                    sync_files.append((rel, rel))
+
+    mode_f = dst / "harness" / ".install-mode"
+    prof_f = dst / "harness" / ".install-profile"
+    inst_mode = mode_f.read_text(encoding="utf-8", errors="replace").strip() if mode_f.is_file() else "embedded"
+    profile = prof_f.read_text(encoding="utf-8", errors="replace").strip() if prof_f.is_file() else "enterprise"
+
+    if inst_mode != "plugin-dedup":
+        if (src / ".agents" / "skills").is_dir():
+            for sd in sorted((src / ".agents" / "skills").iterdir()):
+                if not sd.is_dir():
+                    continue
+                if profile == "tech" and sd.name in _ENT_SKILLS:
+                    continue
+                if profile == "business" and sd.name not in _BIZ_SKILLS:
+                    continue
+                if profile == "lean" and sd.name not in _LEAN_SKILLS:
+                    continue
+                for fp in sorted(sd.rglob("*")):
+                    if fp.is_file():
+                        rel = fp.relative_to(src).as_posix()
+                        sync_files.append((rel, rel))
+        if (src / ".agents" / "agents").is_dir():
+            for af in sorted((src / ".agents" / "agents").glob("*.md")):
+                if profile == "tech" and af.stem in _ENT_AGENTS:
+                    continue
+                if profile == "business" and af.stem not in _BIZ_AGENTS:
+                    continue
+                if profile == "lean" and af.stem not in _LEAN_AGENTS:
+                    continue
+                rel = af.relative_to(src).as_posix()
+                sync_files.append((rel, rel))
+
     preserved_rels = [
         "harness/specs",
         "harness/company/BRAND-CONTEXT.md",
@@ -340,7 +402,11 @@ def upgrade_target_repo(source_root: Path, target_root: Path, apply: bool = Fals
     ]
     preserved = [r for r in preserved_rels if (dst / r).exists()]
     updated: list[str] = []
+    seen_dst: set[str] = set()
     for s_rel, d_rel in sync_files:
+        if d_rel in seen_dst:
+            continue
+        seen_dst.add(d_rel)
         sf = src / s_rel
         df = dst / d_rel
         if not sf.is_file():
@@ -350,4 +416,12 @@ def upgrade_target_repo(source_root: Path, target_root: Path, apply: bool = Fals
             if apply:
                 df.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(sf, df)
-    return {"target": str(dst), "dry_run": not apply, "updated": updated, "preserved": preserved, "ok": True}
+    return {
+        "target": str(dst),
+        "profile": profile,
+        "install_mode": inst_mode,
+        "dry_run": not apply,
+        "updated": updated,
+        "preserved": preserved,
+        "ok": True,
+    }

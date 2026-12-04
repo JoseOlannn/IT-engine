@@ -49,13 +49,27 @@ def utc_now() -> str:
 
 
 def write_atomic_json(path: Path, data: dict[str, Any]) -> None:
+    tmp: Path | None = None
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = path.parent / f".{path.name}.tmp.{os.getpid()}"
+        tmp = path.parent / f".{path.name}.tmp.{os.getpid()}.{time.time_ns()}"
         tmp.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
-        os.replace(tmp, path)
+        for attempt in range(4):
+            try:
+                os.replace(tmp, path)
+                break
+            except PermissionError:
+                if attempt == 3:
+                    raise
+                time.sleep(0.012)
     except Exception:
         pass
+    finally:
+        if tmp is not None and tmp.exists():
+            try:
+                tmp.unlink()
+            except OSError:
+                pass
 
 
 def ask_decision() -> str:
@@ -991,11 +1005,8 @@ def handle_pre_invocation(ctx: Context) -> dict[str, Any]:
             cache_dirty = True
 
     if cache_dirty:
-        try:
-            ctx.ensure_state_dir()
-            cache_file.write_text(json.dumps(cache), encoding="utf-8")
-        except Exception:
-            pass
+        ctx.ensure_state_dir()
+        write_atomic_json(cache_file, cache)
 
     if not chunks:
         return {}

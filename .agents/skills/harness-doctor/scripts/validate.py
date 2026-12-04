@@ -234,8 +234,11 @@ def main() -> int:
 
     if hook_script.is_file():
         try:
-            py_compile.compile(str(hook_script), doraise=True)
-            ok(f"{hook_script.name} compiles cleanly")
+            py_files = sorted(hook_script.parent.glob("*.py"))
+            for pyf in py_files:
+                py_compile.compile(str(pyf), doraise=True)
+            extra_n = max(0, len(py_files) - 1)
+            ok(f"{hook_script.name} compiles cleanly (+{extra_n} sibling modules)")
         except Exception as exc:
             bad(f"{hook_script.name} compile error: {exc}")
     else:

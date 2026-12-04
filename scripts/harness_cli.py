@@ -784,6 +784,7 @@ def cmd_wizard(args: argparse.Namespace) -> int:
         "  [3] Instalar puentes (Antigravity/VS Code/Cursor) en otro repo\n"
         "  [4] Ver salud del harness y reporte FinOps Gemini 4\n"
         "  [5] Ver frases listas para copiar y pegar en el chat\n"
+        "  [6] Diagnóstico completo (gate check + budget FinOps + mapa de código)\n"
         "  [0] Salir\n"
     )
     print(menu)
@@ -791,7 +792,7 @@ def cmd_wizard(args: argparse.Namespace) -> int:
         return 0
 
     try:
-        choice = input("Elige una opción (0-5): ").strip()
+        choice = input("Elige una opción (0-6): ").strip()
     except EOFError:
         return 0
 
@@ -828,6 +829,10 @@ def cmd_wizard(args: argparse.Namespace) -> int:
             "  - Oficina 3D:       /virtual-office\n"
         )
         return 0
+    if choice == "6":
+        cmd_gate(argparse.Namespace(workspace=str(project_root), gate="all", strict=False, json=False))
+        cmd_budget(argparse.Namespace(workspace=str(project_root), json=False))
+        return cmd_map(argparse.Namespace(workspace=str(project_root), out=None))
     return 0
 
 

@@ -128,3 +128,67 @@ def run_v5_checks(check: Callable[[str, bool, str], None]) -> None:
         "office_run_gate_check" in tools_names and len(g_sc.get("gates", [])) == 7,
         f"tools={tools_names} gates={len(g_sc.get('gates', []))}",
     )
+
+    # 4. v5.4.0 Strict gate check (7/7 PASS incl. backticked verify:), concurrent write_atomic_json, profile upgrade & docs freshness
+    import concurrent.futures
+    import importlib.util
+    import office_data as od_mod  # noqa: E402
+    import harness_gates as hg_mod  # noqa: E402
+
+    hk_spec = importlib.util.spec_from_file_location("agy_hooks_atom", str(ws_hook))
+    hk_mod = importlib.util.module_from_spec(hk_spec)  # type: ignore[arg-type]
+    assert hk_spec is not None and hk_spec.loader is not None
+    hk_spec.loader.exec_module(hk_mod)
+
+    with tempfile.TemporaryDirectory() as tmp_atom:
+        gate_ws = Path(tmp_atom) / "gate_clean"
+        g_spec = gate_ws / "harness" / "specs" / "projects" / "clean-demo"
+        g_spec.mkdir(parents=True, exist_ok=True)
+        (gate_ws / "harness" / "state").mkdir(parents=True, exist_ok=True)
+        (gate_ws / "harness" / "feedback").mkdir(parents=True, exist_ok=True)
+        (g_spec / "spec.md").write_text("# Spec\nOK\n", encoding="utf-8")
+        (g_spec / "plan.md").write_text("# Plan\nOK\n", encoding="utf-8")
+        (g_spec / "tasks.md").write_text("# Tasks\n- [x] **T1** `S` — Demo\n  - `verify`: `pytest -q`\n", encoding="utf-8")
+        (g_spec / "credentials.md").write_text("# Creds\nOK\n", encoding="utf-8")
+        (gate_ws / "harness" / "feedback" / "LESSONS.md").write_text("# Lessons\n- LESSON: ok\n", encoding="utf-8")
+        (gate_ws / "README.md").write_text("# Demo\n", encoding="utf-8")
+        (gate_ws / "harness" / "state" / "PROGRESS.md").write_text(
+            "---\nproject: clean-demo\nslug: clean-demo\nphase: 7\nphase_status: completed\n"
+            "gates: {G1: passed, G2: passed, G3: passed, G4: passed, G5: passed, G6: passed, G7: passed}\n---\n",
+            encoding="utf-8",
+        )
+        p_strict = subprocess.run(
+            [sys.executable, str(cli), "gate", "check", "--workspace", str(gate_ws), "--strict", "--json"],
+            capture_output=True, text=True, timeout=15,
+        )
+        strict_j = json.loads(p_strict.stdout) if p_strict.returncode == 0 else {}
+        parsed_tasks = od_mod.parse_tasks(ROOT / "harness" / "specs" / "projects" / "enterprise-v5-pack" / "tasks.md")
+        all_have_verify = bool(parsed_tasks) and all(t.get("verify") for t in parsed_tasks)
+
+        atom_f = Path(tmp_atom) / "race.json"
+        def _spam(tid: int) -> None:
+            for k in range(15):
+                hk_mod.write_atomic_json(atom_f, {"tid": tid, "seq": k})
+        with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
+            list(pool.map(_spam, range(8)))
+        atom_ok = atom_f.is_file() and isinstance(json.loads(atom_f.read_text(encoding="utf-8")), dict)
+        leftover_tmps = [p.name for p in Path(tmp_atom).glob("*.tmp.*")]
+
+        lean_upg_ws = Path(tmp_atom) / "lean_upg"
+        lean_upg_ws.mkdir(parents=True, exist_ok=True)
+        subprocess.run([sys.executable, str(installer), "--into", str(lean_upg_ws), "--profile", "lean"], capture_output=True, text=True, timeout=25)
+        (lean_upg_ws / ".agents" / "rules" / "python.md").write_text("# stale rule\n", encoding="utf-8")
+        upg_lean = hg_mod.upgrade_target_repo(ROOT, lean_upg_ws, apply=True)
+        lean_sk_after = len([p for p in (lean_upg_ws / ".agents" / "skills").iterdir() if p.is_dir()]) if (lean_upg_ws / ".agents" / "skills").is_dir() else 0
+        lean_ag_after = len(list((lean_upg_ws / ".agents" / "agents").glob("*.md"))) if (lean_upg_ws / ".agents" / "agents").is_dir() else 0
+
+    ov_doc = (ROOT / "docs" / "OFICINA-VIRTUAL.md").read_text(encoding="utf-8")
+    ci_yml = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    check(
+        "v5.4.0 gate check --strict 7/7 PASS, Win32 write_atomic_json concurrency, lean upgrade & CI/docs sync",
+        p_strict.returncode == 0 and strict_j.get("ok") is True and strict_j.get("passed") == 7 and all_have_verify
+        and atom_ok and not leftover_tmps
+        and ".agents/rules/python.md" in upg_lean.get("updated", []) and lean_sk_after == 10 and lean_ag_after == 6
+        and "Warm Editorial Craft" in ov_doc and "Forest Teal" not in ov_doc and "windows-latest" in ci_yml and "setup-node" in ci_yml,
+        f"strict_rc={p_strict.returncode} passed={strict_j.get('passed')} verify={all_have_verify} tmps={leftover_tmps} sk={lean_sk_after} ag={lean_ag_after}",
+    )

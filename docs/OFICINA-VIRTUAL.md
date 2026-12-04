@@ -22,13 +22,13 @@ Puedes utilizar la Oficina Virtual de 3 formas distintas según tus necesidades:
 
 ---
 
-## Características de Architectural Studio (`v5.0.0`)
+## Características de Architectural Studio (`v5.4`)
 
-1. **Rediseño Anti-IA / Anti-Slop y Logo Propio Integrado (18 módulos `< 220` líneas bajo `assets/office/`):** Paleta arquitectónica calmada en Neutros Stone/Zinc con un único acento **Forest Teal** (`#0f766e` en modo día / `#2dd4bf` en modo noche), emblema SVG propio incrustado en barra superior y Flujo 2D, y **cero emojis** en toda la interfaz.
-2. **Rotación 3D Real 360°, Zoom `+`/`-` y Teclado Rotado:** `pushPrism()` calcula las 4 caras laterales con *back-face culling* según `CAM.angle` sobre un muro norte segmentado en 3 tramos; incluye botones **`Rot -45` / `Rot +45` / `0 deg`**, zoom **`-` / `+`**, `Q`/`E` y paneo `WASD`/flechas rotado al ángulo actual de cámara. El **Patio Jardín** queda completamente despejado (mesa de Archivo reubicada al corredor exterior y barra de Café separada de racks).
-3. **Salud Viva y Pestaña FinOps Modular (`ui-finops.js` y `STATE.health`):** Muestra el último pulso de hooks (`ACTIVO` / `EN ESPERA`), despachos reales por slot y los últimos cambios de esfuerzo (`T0..T3` sobre ventana móvil de los últimos 80 eventos de `audit.jsonl`).
-4. **Módulo Detallado `renderer-details.js`:** Renderiza ventanas con haces de luz diurna conscientes del ángulo de cámara, escritorios con patas estilizadas y sillas ergonómicas, alfombras de área, plantas en capas con macetas y halos cálidos en las salas.
-5. **Posturas en `renderer-agents.js` y Animaciones:** Soporte para estados sentado y de pie con tecleo animado y barra de progreso en agentes activos.
+1. **Estética Warm Editorial Craft (`Lumire`) y Logo SVG Propio (18 módulos `< 220` líneas bajo `assets/office/`):** Paleta crema editorial (`#F6F4EE` / `#FFFDF8`), tinta espresso (`#3B2818`), verde botánico (`#5A9446`), azul cerúleo (`#5B9CE6`) y acento dorado (`#F6CE55`), emblema SVG propio incrustado en topbar y Flujo 2D, y **cero emojis** en toda la interfaz.
+2. **Plano Arquitectónico Real, Sillas 1-a-1 y Pasillos sin Colisiones:** `deskSlotX()` alinea a los 51 especialistas detrás de su escritorio con silla, respaldo, monitor y teclado; `planPath()` + `exitToCorridor()` enrutan por puertas y pasillos rodeando el Patio Jardín sin atravesar muros. El dock `#cam-dock` inferior izquierdo reúne **Rot -45 / 0 deg / Rot +45** y zoom **`-` / `+`** junto con paneo `WASD` rotado.
+3. **Salud Viva, FinOps (`ui-finops.js`) y Botón `Verificar G1-G7`:** Muestra el último pulso de hooks (`ACTIVO` / `EN ESPERA`), despachos reales por slot, cambios recientes de esfuerzo (`T0..T3`) y el botón **`Verificar G1-G7`** conectado a `office_run_gate_check` (`/api/gates`).
+4. **Módulo Detallado `renderer-details.js`:** Renderiza ventanas con haces de luz diurna conscientes del ángulo de cámara, escritorios con sillas individuales y teclados, alfombras de área, plantas con macetas y mesa de juntas.
+5. **Posturas Sentadas/De Pie (`renderer-agents.js`):** Piernas flexionadas sobre la silla, brazos tecleando de forma continua hacia el teclado, mirada al monitor y caminata orientada al desplazamiento.
 6. **Modo Enfoque por Defecto:** Oculta las 51 etiquetas fijas del mapa para evitar saturación visual; muestra etiquetas únicamente en agentes activos o en hover, y atenúa los inactivos con el botón **`Enfoque`** (más botón dedicado **`Negocio & GTM`** en `#room-bar`).
 7. **Auto-Sala:** Centra automáticamente la cámara en la sala del agente activo (se libera en cuanto mueves el mapa manualmente).
 8. **Vista Dual `Estudio 3D / Flujo 2D` (`ui-flow.js`):** Alterna entre la vista tridimensional del estudio y un flujo 2D limpio con el pipeline de fases `G1 -> G7`, estado de hooks, medidor de esfuerzo y tarjetas de especialistas activos.

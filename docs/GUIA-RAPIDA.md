@@ -21,7 +21,7 @@ No necesitas aprender decenas de comandos para usar todo el sistema. Aquí tiene
 | **Desarrollar apps móviles** | `Usa /role-mobile para configurar la app en Kotlin/Compose o Flutter` |
 | **Optimizar costes cloud / FinOps** | `Usa /role-cloud-finops para revisar presupuestos y rightsizing` |
 | **Encontrar un bug difícil (causa raíz)** | `Usa el subagente debugger para aislar la causa raíz del error` |
-| **Comprobar salud viva y cambios de modelo (`T0..T3`)** | Ejecuta `python scripts/harness_cli.py health` (muestra pulso de hooks, punteros `plugin_data` y despachos reales por modelo) |
+| **Comprobar salud, compuertas `G1-G7` y presupuesto** | Ejecuta `python scripts/harness_cli.py health`, `gate check --strict`, `budget` y `map` (`harness/state/CODEBASE-MAP.md`) |
 | **Ver la Oficina Virtual en Vivo** | Haz clic en `EN VIVO` en el panel `IT Engine Office` (Antigravity IDE) o ejecuta `python scripts/harness_cli.py office --serve --open` (rotación 3D, zoom `+`/`-`, `WASD` rotado, Modo Enfoque, Auto-Sala y Vista Dual) |
 
 ---
@@ -37,6 +37,7 @@ python scripts/harness_cli.py wizard
 Desde ese menú puedes con un número:
 - **[1]** Iniciar un proyecto SDD nuevo en `harness/specs/projects/<slug>/` sin gastar tokens (reinicia automáticamente `G1..G7`; admite `--template` desde CLI).
 - **[2]** Abrir la Oficina Virtual en el navegador (`--serve --open`) con Modo Enfoque, Auto-Sala y Vista Dual.
-- **[3]** Instalar IT Engine Lab completo en otro repositorio (`--ide-into` o `--into` con `--profile tech|business|enterprise`).
+- **[3]** Instalar IT Engine Lab completo en otro repositorio (`--ide-into` o `--into` con `--profile lean|tech|business|enterprise` y `--no-duplicate` / `dedup`).
 - **[4]** Revisar salud (`--check`) y reporte FinOps de tokens Gemini 4 por niveles de esfuerzo adaptativo.
 - **[5]** Ver frases listas para copiar y pegar directamente en el chat de Antigravity.
+- **[6]** Ejecutar diagnóstico integral (`gate check`, `budget` FinOps y `map` de código).

@@ -5,12 +5,13 @@
 - **`AGENTS.md` / `GEMINI.md` / `CONSTITUTION.md`** — reglas siempre activas (11 Artículos), router y tabla de roles.
 - **`harness/models/routing.yaml` y `scripts/routing_engine.py`** — motor único y unificado de enrutamiento adaptativo multi-runtime y niveles de esfuerzo Gemini 4 (`Bajo` → `Muy Alto`), gestionando sincronización y persistencia por turno.
 - **`scripts/agy_hooks_src.py`** — guardrails (`108` reglas deny/ask), filtro de tests, auditoría en vivo (`audit.jsonl` con rotación automática a 500 eventos y deduplicación de `event: "route"` en ventana de 30s).
-- **`scripts/office_data.py`, `scripts/render_office_snapshot.py`, `scripts/office_mcp_server.py`** — soporte de datos (`health`, `finops` sobre ventana móvil de 80 eventos) y servidor MCP de la Oficina Virtual con sincronización `plugin_data` / `active-workspace.json`.
+- **`scripts/office_data.py`, `scripts/office_roster.py`, `scripts/render_office_snapshot.py`, `scripts/office_mcp_server.py`** — datos de telemetría, catálogo de 51 especialistas y servidor MCP (`open_virtual_office`, `office_get_state`, `office_run_doctor`, `office_run_gate_check`).
+- **`scripts/harness_gates.py`** — validador automático `gate check` (`G1..G7`), generador de `CODEBASE-MAP.md` (`map`), análisis `budget` + alerta `/compact`, `dedup`, `sync-issues` (`--dry-run`) y `upgrade` por perfil.
 - **`scripts/enterprise_pack_v5.py` y `harness/company/BRAND-CONTEXT.md`** — pack empresarial con 7 roles de negocio/marketing, 2 subagentes (`gtm-strategist`, `business-analyst`) y contexto reutilizable de marca.
-- **`scripts/harness_cli.py`** — CLI multi-entorno (`wizard`, `health [--json]`, `start [--template saas|gtm-launch|enterprise-app|api|web|data|iac]`, `reset [--idle]`, `cost-report`, `install-git-hooks`, `models`, `route`, `guard`, `status`, `office`).
-- **`scripts/install_antigravity.py`** — soporta `--profile tech|business|enterprise` junto a `--into` / `--ide-into` para ajustar el conjunto de agentes y skills según el repositorio.
-- **`assets/office/`** — código fuente modular de la Oficina Virtual (Architectural Studio) en **18 módulos** (`<220` líneas c/u, cero emojis, logo SVG propio en topbar y Flujo 2D, rotación 360° real, zoom `+`/`-`, `WASD` rotado y módulo `ui-finops.js`).
-- **Control de Versiones y CI**: Repositorio Git en rama `main`, hook `pre-commit` de protección de secretos y pipeline de CI en `.github/workflows/ci.yml`.
+- **`scripts/harness_cli.py`** — CLI multi-entorno (`wizard`, `health [--json]`, `start [--template ...]`, `reset [--idle]`, `gate check`, `map`, `budget`, `dedup`, `sync-issues`, `upgrade`, `cost-report`, `install-git-hooks`, `models`, `route`, `guard`, `status`, `office`).
+- **`scripts/install_antigravity.py`** — soporta `--profile lean|tech|business|enterprise` y `--no-duplicate` junto a `--into` / `--ide-into` para evitar doble carga con el plugin global.
+- **`assets/office/`** — código fuente modular de la Oficina Virtual (**18 módulos** `<220` líneas c/u, cero emojis, paleta **Warm Editorial Craft**, logo SVG propio, rotación 360° real, sillas 1-a-1 y `planPath()` por pasillos).
+- **Control de Versiones y CI**: Repositorio Git en rama `main`, hook `pre-commit` de protección de secretos y matriz CI **`ubuntu-latest` + `windows-latest`** (`.github/workflows/ci.yml`).
 
 ---
 
