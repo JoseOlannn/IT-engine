@@ -170,5 +170,3 @@ function stepLife(nowMs, dt) {
     }
   });
 }
-
-syncRuntimeAgents();

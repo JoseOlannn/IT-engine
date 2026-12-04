@@ -120,6 +120,3 @@ window.addEventListener("message", ev => {
     if (msg.params.theme === "dark" && CURRENT_THEME === "day" && typeof setTheme === "function") setTheme("night");
   }
 });
-
-initMcpBridge();
-setInterval(pollLiveStateNow, 1500);

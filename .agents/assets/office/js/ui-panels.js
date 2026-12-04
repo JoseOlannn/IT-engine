@@ -32,6 +32,7 @@ function zoomCam(delta) { CAM.targetZoom = Math.max(15, Math.min(48, CAM.targetZ
 
 function focusRoom(roomKey) {
   ACTIVE_ROOM = roomKey || "all";
+  if (typeof CAM === "undefined") return;
   const v = ROOM_VIEWS[ACTIVE_ROOM] || ROOM_VIEWS.all;
   CAM.targetX = v.x; CAM.targetZ = v.z; CAM.targetZoom = v.zoom;
   document.querySelectorAll(".room-pill").forEach(btn => {

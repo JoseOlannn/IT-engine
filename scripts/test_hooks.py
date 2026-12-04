@@ -988,6 +988,32 @@ def main() -> int:
                 check("Rendered modular Virtual Office inline JS passes node --check", p_node.returncode == 0, p_node.stderr.strip())
             finally:
                 tf_path.unlink(missing_ok=True)
+            fresh_js = inline_blocks[0] + "\nSTATE.live = Object.assign({}, STATE.live, {status: 'running', stale_seconds: 5, active_agent: 'role-ux-ui'});\n"
+            smoke_harness = (
+                "const noop = () => {};\n"
+                "const ctxMock = new Proxy({}, { get: (t, p) => p === 'measureText' ? (() => ({ width: 50 })) : (p === 'createLinearGradient' || p === 'createRadialGradient' ? (() => ({ addColorStop: noop })) : noop) });\n"
+                "const mkEl = () => ({ clientWidth: 1000, clientHeight: 600, width: 1000, height: 600, style: {}, textContent: '', innerHTML: '', title: '', value: '', classList: { toggle: noop, add: noop, remove: noop }, setAttribute: noop, getAttribute: () => '', getBoundingClientRect: () => ({ width: 1000, height: 600, left: 0, top: 0 }), getContext: () => ctxMock, addEventListener: noop });\n"
+                "global.window = { innerWidth: 1280, devicePixelRatio: 1, location: { protocol: 'file:' }, addEventListener: noop };\n"
+                "global.window.parent = global.window;\n"
+                "global.document = { body: mkEl(), getElementById: () => mkEl(), querySelectorAll: () => [] };\n"
+                "global.navigator = { clipboard: { writeText: () => Promise.resolve() } };\n"
+                "global.performance = { now: () => 1000 };\n"
+                "let rafCb = null; global.requestAnimationFrame = cb => { rafCb = cb; }; global.setInterval = () => 1;\n"
+                + fresh_js.replace("let STATE = ", "STATE = ").replace("STATE = mergeStateDefaults(STATE);", "STATE.live = {status:'running', stale_seconds:5, active_agent:'role-ux-ui', caller:'orquestador', callee:'role-ux-ui', model_name:'Gemini 4 Neon', tier:'T1', effort:'medium', effort_es:'Medio', current_focus:'Smoke', steps:[]}; STATE = mergeStateDefaults(STATE);")
+                + "\nloop(1016); loop(1032); focusRoom('business'); renderDrawer(); renderFlowView(); console.log('RUNTIME_OK');\n"
+            )
+            with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False, encoding="utf-8") as sf:
+                sf.write(smoke_harness)
+                sf_path = Path(sf.name)
+            try:
+                p_run = subprocess.run([node_exe, str(sf_path)], capture_output=True, text=True, timeout=10)
+                check(
+                    "v5.0.2 Virtual Office JS executes cleanly at runtime with fresh live state (zero CAM TDZ / ReferenceError)",
+                    p_run.returncode == 0 and "RUNTIME_OK" in p_run.stdout,
+                    (p_run.stdout + p_run.stderr).strip()[-350:],
+                )
+            finally:
+                sf_path.unlink(missing_ok=True)
         else:
             check("Rendered modular Virtual Office inline JS passes node --check", False, "no inline <script> block found")
 
