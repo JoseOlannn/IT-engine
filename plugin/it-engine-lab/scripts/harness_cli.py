@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""IT Engine Lab — Universal Cross-IDE / Multi-CLI Utility CLI (v5.0.0).
+"""IT Engine Lab — Universal Cross-IDE / Multi-CLI Utility CLI (v5.5.0).
 
 Works standalone in any terminal, VS Code Tasks, Cursor, Gemini CLI, Antigravity CLI (agy),
 Claude Code, Codex, or CI pipelines using pure Python 3 stdlib.
@@ -44,6 +44,11 @@ from harness_gates import (  # noqa: E402
     generate_codebase_map,
     sync_tasks_to_issues,
     upgrade_target_repo,
+)
+from harness_scaffold import (  # noqa: E402
+    create_agent_scaffold,
+    create_skill_scaffold,
+    generate_project_report,
 )
 from office_data import STAFF_DEFS, collect_office_state  # noqa: E402
 from render_office_snapshot import find_roots, render_office_html  # noqa: E402
@@ -916,8 +921,52 @@ def cmd_upgrade(args: argparse.Namespace) -> int:
     return 0 if res.get("ok") else 1
 
 
+def cmd_new_skill(args: argparse.Namespace) -> int:
+    project_root, _ = find_roots(args.workspace)
+    res = create_skill_scaffold(project_root, args.name, args.description or "", force=bool(args.force))
+    if args.json:
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+    elif res.get("ok"):
+        print(f"Skill created -> {res['path']} (validated={res['validated']})")
+    else:
+        print(f"ERROR: {res.get('error')}", file=sys.stderr)
+    return 0 if res.get("ok") else 1
+
+
+def cmd_new_agent(args: argparse.Namespace) -> int:
+    project_root, _ = find_roots(args.workspace)
+    tools = [t.strip() for t in (args.tools or "").split(",") if t.strip()] or None
+    res = create_agent_scaffold(
+        project_root,
+        args.name,
+        args.description or "",
+        tier=args.tier,
+        tools=tools,
+        readonly=bool(args.readonly),
+        force=bool(args.force),
+    )
+    if args.json:
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+    elif res.get("ok"):
+        print(f"Agent created -> {res['path']} (tier={res['tier']}, model={res['model']}, validated={res['validated']})")
+    else:
+        print(f"ERROR: {res.get('error')}", file=sys.stderr)
+    return 0 if res.get("ok") else 1
+
+
+def cmd_report(args: argparse.Namespace) -> int:
+    project_root, harness_root = find_roots(args.workspace)
+    out_p = Path(args.out).resolve() if args.out else None
+    res = generate_project_report(project_root, harness_root, out_p)
+    if args.json:
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+    else:
+        print(f"Report written -> {res['path']} ({res['lines']} lines, gates {res['gates_passed']} PASS / {res['gates_failed']} FAIL)")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="IT Engine Lab Universal Multi-IDE & CLI Tool (v5.0.0)")
+    parser = argparse.ArgumentParser(description="IT Engine Lab Universal Multi-IDE & CLI Tool (v5.5.0)")
     sub = parser.add_subparsers(dest="subcmd", required=True)
 
     p_wizard = sub.add_parser("wizard", help="Interactive beginner-friendly Spanish menu")
@@ -1023,6 +1072,31 @@ def main(argv: list[str] | None = None) -> int:
     p_upg.add_argument("--apply", action="store_true", help="Copy updated files (default dry-run)")
     p_upg.add_argument("--json", action="store_true", help="Emit JSON output")
     p_upg.set_defaults(func=cmd_upgrade)
+
+    p_ns = sub.add_parser("new-skill", help="Scaffold a validate.py-compliant skill in .agents/skills/<name>/SKILL.md")
+    p_ns.add_argument("name", help="Skill name in kebab-case (e.g. role-rust-expert)")
+    p_ns.add_argument("--description", default="", help="Skill description (<= 1024 chars)")
+    p_ns.add_argument("--workspace", help="Workspace directory")
+    p_ns.add_argument("--force", action="store_true", help="Overwrite existing SKILL.md")
+    p_ns.add_argument("--json", action="store_true", help="Emit JSON output")
+    p_ns.set_defaults(func=cmd_new_skill)
+
+    p_na = sub.add_parser("new-agent", help="Scaffold a validate.py-compliant subagent in .agents/agents/<name>.md")
+    p_na.add_argument("name", help="Agent name in kebab-case (e.g. data-auditor)")
+    p_na.add_argument("--description", default="", help="Subagent description")
+    p_na.add_argument("--tier", default="T1", choices=["T0", "T1_fast", "T1", "T2", "T3"], help="Gemini 4 routing tier")
+    p_na.add_argument("--tools", default="", help="Comma-separated tools (read_file,edit_file,write_file,run_command,manage_task,search_web)")
+    p_na.add_argument("--readonly", action="store_true", help="Use read-only tools (read_file, search_web)")
+    p_na.add_argument("--workspace", help="Workspace directory")
+    p_na.add_argument("--force", action="store_true", help="Overwrite existing agent file")
+    p_na.add_argument("--json", action="store_true", help="Emit JSON output")
+    p_na.set_defaults(func=cmd_new_agent)
+
+    p_rep = sub.add_parser("report", help="Generate executive 1-page PROJECT-REPORT.md from gates, FinOps, PROGRESS & tests")
+    p_rep.add_argument("--workspace", help="Workspace directory")
+    p_rep.add_argument("--out", help="Output Markdown path (default: <workspace>/PROJECT-REPORT.md)")
+    p_rep.add_argument("--json", action="store_true", help="Emit JSON output")
+    p_rep.set_defaults(func=cmd_report)
 
     ns = parser.parse_args(argv)
     return int(ns.func(ns))

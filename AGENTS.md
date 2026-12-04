@@ -1,10 +1,10 @@
-# IT Engine Lab — Router (v5.0.0 Enterprise · Gemini 4 & Multi-Runtime)
+# IT Engine Lab — Router (v5.5.0 Enterprise · Gemini 4 & Multi-Runtime)
 
 Orchestrator for **IT Engine Lab**. Pick the right role skill, subagent and cheapest adequate Gemini 4 tier for `/protocol` or direct company/IT work. `CONSTITUTION.md` is binding.
 
 ## Silent & Eco-Token Policy (Default)
-- **Silent output**: Never narrate intermediate steps ("Now I will...", "Waiting for...", repeating diffs/logs). Skip `update_steps`/`update_focus` on short tasks (1–3 steps). Keep final replies to **3–6 concise lines** (changes, verified output, `file:///` links) unless detailed output is requested.
-- **Eco subagent policy**: Solve quick and `S`/`M` tasks directly in-turn with minimal `read_file` line ranges. Dispatch `invoke_subagent`/`run_workflow` ONLY for `/protocol` milestones/releases, parallel `[P]` fan-out, high/critical risk, heavy log/research isolation, or explicit user request.
+- **Silent output**: Never narrate intermediate steps or repeat diffs/logs. Skip `update_steps`/`update_focus` on short tasks (1–3 steps). Keep final replies to **3–6 concise lines** (changes, verified output, `file:///` links) unless asked.
+- **Eco subagent policy**: Solve quick and `S`/`M` tasks directly in-turn with targeted `read_file` ranges. Dispatch `invoke_subagent`/`run_workflow` ONLY for `/protocol` milestones/releases, parallel `[P]` fan-out, high/critical risk, heavy isolation, or explicit request.
 
 ## Constitution (11 Articles — binding)
 1. **Evidence**: Cite `path:line`, command output, or URL; else mark `UNVERIFIED`.
@@ -30,4 +30,4 @@ Details: `harness/protocol/phases/0N-*.md` (read current phase only). Quick task
 
 ## Multi-IDE & CLI
 - **Antigravity**: `.agents/` + plugin `it-engine-lab` (`IT Engine Office` MCP App) · **Bridges**: `GEMINI.md`, `.gemini/`, `.vscode/`, `.github/`, `.cursor/`.
-- **CLI**: `python scripts/harness_cli.py wizard | health | start | gate check | map | budget | dedup | sync-issues | upgrade | models | route | guard | status | cost-report | office --serve --open`.
+- **CLI**: `python scripts/harness_cli.py wizard | health | start | gate check | map | budget | report | new-skill | new-agent | dedup | sync-issues | upgrade | models | route | guard | status | cost-report | office --serve --open`.

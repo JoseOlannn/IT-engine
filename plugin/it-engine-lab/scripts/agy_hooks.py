@@ -44,6 +44,45 @@ from routing_engine import (  # noqa: E402
 )
 
 
+_POLICY_CACHE: dict[tuple[str, int, int], list[tuple[str, re.Pattern[str], str]]] = {}
+
+
+def load_compiled_policy(restrictions_file: Path) -> list[tuple[str, re.Pattern[str], str]]:
+    """Load and cache compiled regex rules from critical-actions.txt keyed by (path, mtime_ns, size)."""
+    if not restrictions_file.is_file():
+        return []
+    try:
+        st = restrictions_file.stat()
+        key = (str(restrictions_file.resolve()), st.st_mtime_ns, st.st_size)
+    except OSError:
+        return []
+    cached = _POLICY_CACHE.get(key)
+    if cached is not None:
+        return cached
+    rules: list[tuple[str, re.Pattern[str], str]] = []
+    try:
+        for raw_line in restrictions_file.read_text(encoding="utf-8", errors="replace").splitlines():
+            line = raw_line.strip()
+            if not line or line.startswith("#") or " ::: " not in line:
+                continue
+            parts = line.split(" ::: ", 2)
+            if len(parts) != 3:
+                continue
+            decision, pattern, reason = parts[0].strip().lower(), parts[1], parts[2].strip()
+            if not pattern:
+                continue
+            try:
+                rules.append((decision, re.compile(pattern, re.IGNORECASE), reason))
+            except re.error:
+                continue
+    except Exception:
+        return []
+    if len(_POLICY_CACHE) > 16:
+        _POLICY_CACHE.clear()
+    _POLICY_CACHE[key] = rules
+    return rules
+
+
 def utc_now() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
@@ -1114,31 +1153,15 @@ def handle_guard_command(ctx: Context) -> dict[str, Any]:
         if msg not in ask_reasons:
             ask_reasons.append(msg)
 
-    # 1) Policy file rules
-    if ctx.restrictions_file.is_file():
-        try:
-            for raw_line in ctx.restrictions_file.read_text(encoding="utf-8", errors="replace").splitlines():
-                line = raw_line.strip()
-                if not line or line.startswith("#") or " ::: " not in line:
-                    continue
-                parts = line.split(" ::: ", 2)
-                if len(parts) != 3:
-                    continue
-                decision, pattern, reason = parts[0].strip().lower(), parts[1], parts[2].strip()
-                if not pattern:
-                    continue
-                try:
-                    if re.search(pattern, scan, re.IGNORECASE):
-                        if reason == "cluster mutation or pod access" and is_kubectl_all_dry_run(scan):
-                            continue
-                        if decision == "deny":
-                            add_deny(reason)
-                        elif decision in ("ask", "force_ask"):
-                            add_ask(reason)
-                except re.error:
-                    continue
-        except Exception:
-            pass
+    # 1) Policy file rules (compiled & cached via _POLICY_CACHE)
+    for decision, compiled_rx, reason in load_compiled_policy(ctx.restrictions_file):
+        if compiled_rx.search(scan):
+            if reason == "cluster mutation or pod access" and is_kubectl_all_dry_run(scan):
+                continue
+            if decision == "deny":
+                add_deny(reason)
+            elif decision in ("ask", "force_ask"):
+                add_ask(reason)
 
     # 2) Production context detection
     prod_pat = os.environ.get(

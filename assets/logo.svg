@@ -1,38 +1,39 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="IT Engine Lab Logo">
-  <title>IT Engine Lab — Architectural Studio</title>
+  <title>IT Engine Lab — Warm Editorial Craft Studio</title>
   <defs>
-    <linearGradient id="studioBg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#18181b"/>
-      <stop offset="100%" stop-color="#27272a"/>
+    <linearGradient id="studioPaper" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFDF8"/>
+      <stop offset="100%" stop-color="#F6F4EE"/>
     </linearGradient>
-    <linearGradient id="tealGlow" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#2dd4bf"/>
-      <stop offset="100%" stop-color="#0f766e"/>
+    <linearGradient id="sunAccent" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F6CE55"/>
+      <stop offset="100%" stop-color="#EE921D"/>
     </linearGradient>
   </defs>
-  <rect x="8" y="8" width="240" height="240" rx="48" fill="url(#studioBg)" stroke="#3f3f46" stroke-width="4"/>
-  <!-- Architectural isometric blueprint grid -->
-  <g stroke="#3f3f46" stroke-width="1.5" opacity="0.7">
-    <line x1="128" y1="36" x2="208" y2="82"/>
-    <line x1="128" y1="36" x2="48" y2="82"/>
-    <line x1="48" y1="82" x2="48" y2="174"/>
-    <line x1="208" y1="82" x2="208" y2="174"/>
-    <line x1="48" y1="174" x2="128" y2="220"/>
-    <line x1="208" y1="174" x2="128" y2="220"/>
+  <rect x="10" y="10" width="236" height="236" rx="52" fill="#3B2818"/>
+  <rect x="10" y="6" width="236" height="232" rx="52" fill="url(#studioPaper)" stroke="#3B2818" stroke-width="5"/>
+  <!-- Editorial studio grid -->
+  <g stroke="#D6CCB8" stroke-width="1.5" opacity="0.85">
+    <line x1="128" y1="36" x2="206" y2="80"/>
+    <line x1="128" y1="36" x2="50" y2="80"/>
+    <line x1="50" y1="80" x2="50" y2="168"/>
+    <line x1="206" y1="80" x2="206" y2="168"/>
+    <line x1="50" y1="168" x2="128" y2="212"/>
+    <line x1="206" y1="168" x2="128" y2="212"/>
   </g>
-  <!-- Isometric studio facets -->
-  <polygon points="128,46 198,86 128,126 58,86" fill="#27272a" stroke="#e7e5e0" stroke-width="2.5" stroke-linejoin="round"/>
-  <polygon points="58,86 128,126 128,206 58,166" fill="#202227" stroke="#a1a1aa" stroke-width="2.2" stroke-linejoin="round"/>
-  <polygon points="198,86 128,126 128,206 198,166" fill="#18191c" stroke="#0f766e" stroke-width="2.4" stroke-linejoin="round"/>
-  <!-- Orchestrator core & 4 Gemini tier connectors -->
-  <line x1="128" y1="126" x2="128" y2="70" stroke="#2dd4bf" stroke-width="3" stroke-linecap="round"/>
-  <line x1="128" y1="126" x2="82" y2="152" stroke="#94a3b8" stroke-width="2.5" stroke-linecap="round"/>
-  <line x1="128" y1="126" x2="174" y2="152" stroke="#2dd4bf" stroke-width="3" stroke-linecap="round"/>
-  <circle cx="128" cy="70" r="8" fill="#e7e5e0"/>
-  <circle cx="82" cy="152" r="7" fill="#64748b"/>
-  <circle cx="174" cy="152" r="7" fill="#2dd4bf"/>
-  <circle cx="128" cy="126" r="18" fill="#18181b" stroke="url(#tealGlow)" stroke-width="4.5"/>
-  <circle cx="128" cy="126" r="7" fill="#2dd4bf"/>
-  <!-- Precision corner register marks -->
-  <path d="M40 56 V40 H56 M200 40 H216 V56 M40 200 V216 H56 M200 216 H216 V200" fill="none" stroke="#0f766e" stroke-width="3" stroke-linecap="round"/>
+  <!-- Isometric studio facets (Lumire palette) -->
+  <polygon points="128,46 196,86 128,126 60,86" fill="url(#sunAccent)" stroke="#3B2818" stroke-width="4" stroke-linejoin="round"/>
+  <polygon points="60,86 128,126 128,202 60,162" fill="#FFFDF8" stroke="#3B2818" stroke-width="4" stroke-linejoin="round"/>
+  <polygon points="196,86 128,126 128,202 196,162" fill="#5A9446" stroke="#3B2818" stroke-width="4" stroke-linejoin="round"/>
+  <!-- Orchestrator core & Gemini 4 tier connectors -->
+  <line x1="128" y1="126" x2="128" y2="72" stroke="#3B2818" stroke-width="3.5" stroke-linecap="round"/>
+  <line x1="128" y1="126" x2="84" y2="150" stroke="#3B2818" stroke-width="3" stroke-linecap="round"/>
+  <line x1="128" y1="126" x2="172" y2="150" stroke="#FFFDF8" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="128" cy="72" r="8" fill="#FFFDF8" stroke="#3B2818" stroke-width="3"/>
+  <circle cx="84" cy="150" r="7.5" fill="#5B9CE6" stroke="#3B2818" stroke-width="3"/>
+  <circle cx="172" cy="150" r="7.5" fill="#F6CE55" stroke="#3B2818" stroke-width="3"/>
+  <circle cx="128" cy="126" r="19" fill="#FFFDF8" stroke="#3B2818" stroke-width="5"/>
+  <circle cx="128" cy="126" r="8" fill="#5B9CE6"/>
+  <!-- Precision editorial corner marks -->
+  <path d="M42 58 V42 H58 M198 42 H214 V58 M42 194 V210 H58 M198 210 H214 V194" fill="none" stroke="#EE921D" stroke-width="3.5" stroke-linecap="round"/>
 </svg>

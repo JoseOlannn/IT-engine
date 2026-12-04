@@ -284,7 +284,7 @@ def copy_ide_bridges(src_root: Path, target: Path) -> None:
         hook_src = src_root / "scripts" / "agy_hooks_src.py"
     if hook_src.is_file():
         shutil.copy2(hook_src, scripts_dst / "agy_hooks.py")
-    for fname in ("routing_engine.py", "office_roster.py", "office_data.py", "render_office_snapshot.py", "office_mcp_server.py", "harness_gates.py", "harness_cli.py"):
+    for fname in ("routing_engine.py", "office_roster.py", "office_data.py", "render_office_snapshot.py", "office_mcp_server.py", "harness_gates.py", "harness_scaffold.py", "harness_cli.py"):
         cand = (src_root / ".agents" / "scripts" / fname) if (src_root / ".agents" / "scripts" / fname).is_file() else (src_root / "scripts" / fname)
         if cand.is_file():
             shutil.copy2(cand, scripts_dst / fname)

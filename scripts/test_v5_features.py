@@ -192,3 +192,59 @@ def run_v5_checks(check: Callable[[str, bool, str], None]) -> None:
         and "Warm Editorial Craft" in ov_doc and "Forest Teal" not in ov_doc and "windows-latest" in ci_yml and "setup-node" in ci_yml,
         f"strict_rc={p_strict.returncode} passed={strict_j.get('passed')} verify={all_have_verify} tmps={leftover_tmps} sk={lean_sk_after} ag={lean_ag_after}",
     )
+
+    # 5. v5.5.0 Warm Editorial Craft unification, Office minimap/hotkeys/replay, CLI scaffolds, report & _POLICY_CACHE
+    import re as _re
+
+    logo_svg = (ROOT / "assets" / "logo.svg").read_text(encoding="utf-8")
+    banner_svg = (ROOT / "assets" / "banner.svg").read_text(encoding="utf-8")
+    office_root = ROOT / "assets" / "office"
+    office_files = sorted(p for p in office_root.rglob("*") if p.is_file())
+    over_limit = [(str(p.relative_to(ROOT)), len(p.read_text(encoding="utf-8").splitlines())) for p in office_files if len(p.read_text(encoding="utf-8").splitlines()) >= 220]
+    emoji_rx = _re.compile(r"[\U0001F300-\U0001FAFF\u2600-\u27BF]")
+    emoji_hits = [str(p.relative_to(ROOT)) for p in office_files if emoji_rx.search(p.read_text(encoding="utf-8"))]
+    main_js = (office_root / "js" / "main.js").read_text(encoding="utf-8")
+    panels_js = (office_root / "js" / "ui-panels.js").read_text(encoding="utf-8")
+    world_js = (office_root / "js" / "renderer-world.js").read_text(encoding="utf-8")
+    topbar_html = (office_root / "components" / "topbar.html").read_text(encoding="utf-8")
+    check(
+        "v5.5.0 Lumire visual unification + Office minimap, hotkeys, replay & <220 lines / 0 emoji hygiene",
+        "#3B2818" in logo_svg and "#2dd4bf" not in logo_svg
+        and "RELEASE v5.5.0" in banner_svg and "#3B2818" in banner_svg and "#2dd4bf" not in banner_svg
+        and "#0f766e" not in panels_js and "rgba(15,118,110" not in world_js
+        and "drawMiniMap" in main_js and "ROOM_HOTKEYS" in main_js and "previewFeedItem" in panels_js
+        and "5.5" in topbar_html and len(office_files) == 18 and not over_limit and not emoji_hits,
+        f"files={len(office_files)} over={over_limit} emoji={emoji_hits}",
+    )
+
+    with tempfile.TemporaryDirectory() as tmp_v55:
+        ws55 = Path(tmp_v55) / "repo55"
+        ws55.mkdir(parents=True, exist_ok=True)
+        subprocess.run([sys.executable, str(installer), "--into", str(ws55), "--profile", "enterprise"], capture_output=True, text=True, timeout=25)
+        p_ns = subprocess.run([sys.executable, str(cli), "new-skill", "role-rust-systems", "--description", "Rust async systems specialist", "--workspace", str(ws55), "--json"], capture_output=True, text=True, timeout=15)
+        p_ns_bad = subprocess.run([sys.executable, str(cli), "new-skill", "credentials", "--workspace", str(ws55), "--json"], capture_output=True, text=True, timeout=15)
+        p_na = subprocess.run([sys.executable, str(cli), "new-agent", "data-auditor", "--tier", "T2", "--readonly", "--workspace", str(ws55), "--json"], capture_output=True, text=True, timeout=15)
+        p_na_bad = subprocess.run([sys.executable, str(cli), "new-agent", "bad-agent", "--tools", "nonexistent_tool", "--workspace", str(ws55), "--json"], capture_output=True, text=True, timeout=15)
+        val_script = ws55 / ".agents" / "skills" / "harness-doctor" / "scripts" / "validate.py"
+        p_val = subprocess.run([sys.executable, str(val_script), str(ws55)], capture_output=True, text=True, timeout=25)
+        rep_out = ws55 / "PROJECT-REPORT.md"
+        p_rep = subprocess.run([sys.executable, str(cli), "report", "--workspace", str(ws55), "--out", str(rep_out), "--json"], capture_output=True, text=True, timeout=15)
+        rep_txt = rep_out.read_text(encoding="utf-8") if rep_out.is_file() else ""
+
+        # _POLICY_CACHE verification
+        pol_file = Path(tmp_v55) / "crit.txt"
+        pol_file.write_text("deny ::: rm -rf / ::: wipe root\n", encoding="utf-8")
+        r1 = hk_mod.load_compiled_policy(pol_file)
+        r2 = hk_mod.load_compiled_policy(pol_file)
+        pol_file.write_text("deny ::: rm -rf / ::: wipe root\nask ::: deploy prod ::: prod deploy\n", encoding="utf-8")
+        r3 = hk_mod.load_compiled_policy(pol_file)
+
+        check(
+            "v5.5.0 CLI new-skill, new-agent (validate.py PASS), report (PROJECT-REPORT.md) & _POLICY_CACHE",
+            p_ns.returncode == 0 and p_ns_bad.returncode != 0
+            and p_na.returncode == 0 and p_na_bad.returncode != 0
+            and p_val.returncode == 0 and "0 fail" in p_val.stdout and "0 warn" in p_val.stdout
+            and p_rep.returncode == 0 and "## Gates Summary" in rep_txt and "## FinOps & Gemini 4 Routing Budget" in rep_txt
+            and r1 is r2 and len(r1) == 1 and len(r3) == 2,
+            f"ns={p_ns.returncode}/{p_ns_bad.returncode} na={p_na.returncode}/{p_na_bad.returncode} val={p_val.returncode} rep={p_rep.returncode} cache={r1 is r2}/{len(r1)}/{len(r3)}",
+        )

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds the native Antigravity + Multi-IDE/CLI Enterprise harness v5.0.0 in the workspace root and plugin/it-engine-lab/
+"""Builds the native Antigravity + Multi-IDE/CLI Enterprise harness v5.5.0 in the workspace root and plugin/it-engine-lab/
 from the cloned upstream repository at ./it-engine-lab/ and local source modules.
 """
 
@@ -76,13 +76,13 @@ AGENT_CONFIGS = {
 }
 
 
-AGENTS_MD_ROUTER = """# IT Engine Lab — Router (v5.0.0 Enterprise · Gemini 4 & Multi-Runtime)
+AGENTS_MD_ROUTER = """# IT Engine Lab — Router (v5.5.0 Enterprise · Gemini 4 & Multi-Runtime)
 
 Orchestrator for **IT Engine Lab**. Pick the right role skill, subagent and cheapest adequate Gemini 4 tier for `/protocol` or direct company/IT work. `CONSTITUTION.md` is binding.
 
 ## Silent & Eco-Token Policy (Default)
-- **Silent output**: Never narrate intermediate steps ("Now I will...", "Waiting for...", repeating diffs/logs). Skip `update_steps`/`update_focus` on short tasks (1–3 steps). Keep final replies to **3–6 concise lines** (changes, verified output, `file:///` links) unless detailed output is requested.
-- **Eco subagent policy**: Solve quick and `S`/`M` tasks directly in-turn with minimal `read_file` line ranges. Dispatch `invoke_subagent`/`run_workflow` ONLY for `/protocol` milestones/releases, parallel `[P]` fan-out, high/critical risk, heavy log/research isolation, or explicit user request.
+- **Silent output**: Never narrate intermediate steps or repeat diffs/logs. Skip `update_steps`/`update_focus` on short tasks (1–3 steps). Keep final replies to **3–6 concise lines** (changes, verified output, `file:///` links) unless asked.
+- **Eco subagent policy**: Solve quick and `S`/`M` tasks directly in-turn with targeted `read_file` ranges. Dispatch `invoke_subagent`/`run_workflow` ONLY for `/protocol` milestones/releases, parallel `[P]` fan-out, high/critical risk, heavy isolation, or explicit request.
 
 ## Constitution (11 Articles — binding)
 1. **Evidence**: Cite `path:line`, command output, or URL; else mark `UNVERIFIED`.
@@ -108,7 +108,7 @@ Details: `harness/protocol/phases/0N-*.md` (read current phase only). Quick task
 
 ## Multi-IDE & CLI
 - **Antigravity**: `.agents/` + plugin `it-engine-lab` (`IT Engine Office` MCP App) · **Bridges**: `GEMINI.md`, `.gemini/`, `.vscode/`, `.github/`, `.cursor/`.
-- **CLI**: `python scripts/harness_cli.py wizard | health | start | gate check | map | budget | dedup | sync-issues | upgrade | models | route | guard | status | cost-report | office --serve --open`.
+- **CLI**: `python scripts/harness_cli.py wizard | health | start | gate check | map | budget | report | new-skill | new-agent | dedup | sync-issues | upgrade | models | route | guard | status | cost-report | office --serve --open`.
 """
 
 
@@ -340,7 +340,7 @@ Usa la herramienta nativa `run_workflow` apuntando a los scripts en `harness/wor
 """
 
 
-PLUGIN_README_MD = """# IT Engine Lab — Plugin Multi-Entorno para Antigravity, Gemini CLI, VS Code y Cursor (v5.0.0)
+PLUGIN_README_MD = """# IT Engine Lab — Plugin Multi-Entorno para Antigravity, Gemini CLI, VS Code y Cursor (v5.5.0)
 
 Port nativo multi-entorno del harness [IT Engine Lab](https://github.com/isaialejandro/it-engine-lab) usando Python 3 estándar.
 
@@ -636,8 +636,8 @@ def main() -> int:
     # 4. Agents
     agents_dir = base_cfg / "agents"
     agent_files = sorted(agents_dir.glob("*.md"))
-    if len(agent_files) != 17:
-        warn(f"expected 17 subagents in {agents_dir}, found {len(agent_files)}")
+    if len(agent_files) < 17:
+        warn(f"expected >= 17 subagents in {agents_dir}, found {len(agent_files)}")
     bad_agents = 0
     for af in agent_files:
         parsed = parse_frontmatter(af.read_text(encoding="utf-8", errors="replace"))
@@ -1166,7 +1166,7 @@ def sync_workspace_scripts_and_assets() -> None:
     agents_scripts = WORKSPACE_ROOT / ".agents" / "scripts"
     agents_scripts.mkdir(parents=True, exist_ok=True)
     shutil.copy2(WORKSPACE_ROOT / "scripts" / "agy_hooks_src.py", agents_scripts / "agy_hooks.py")
-    for name in ("routing_engine.py", "office_roster.py", "office_data.py", "office_mcp_server.py", "render_office_snapshot.py", "harness_gates.py", "harness_cli.py"):
+    for name in ("routing_engine.py", "office_roster.py", "office_data.py", "office_mcp_server.py", "render_office_snapshot.py", "harness_gates.py", "harness_scaffold.py", "harness_cli.py"):
         shutil.copy2(WORKSPACE_ROOT / "scripts" / name, agents_scripts / name)
 
     # Remove obsolete monolithic office_template.html if present; bundle in-memory from assets/office/
@@ -1270,6 +1270,7 @@ def build_inventory_file() -> None:
         ".agents/scripts/office_mcp_server.py",
         ".agents/scripts/render_office_snapshot.py",
         ".agents/scripts/harness_gates.py",
+        ".agents/scripts/harness_scaffold.py",
         ".agents/scripts/harness_cli.py",
         ".agents/assets/office/index.html",
         ".agents/assets/office/js/renderer-details.js",
@@ -1316,8 +1317,8 @@ def build_plugin_bundle() -> None:
     plugin_json = {
         "name": "it-engine-lab",
         "displayName": "IT Engine Lab",
-        "version": "5.0.0",
-        "description": "Enterprise & engineering multi-runtime harness (v5.0.0 · 51 specialists, 50 skills, 17 subagents, 108 guardrails & 3D Studio Office).",
+        "version": "5.5.0",
+        "description": "Enterprise & engineering multi-runtime harness (v5.5.0 · 51 specialists, 50 skills, 17 subagents, 108 guardrails & 3D Studio Office).",
         "logo": "assets/logo.svg",
         "suggestedPrompts": [
             "Open the Virtual Agent Office with /virtual-office",
@@ -1377,11 +1378,11 @@ def build_plugin_bundle() -> None:
 def build_multi_ide_bridges(root: Path) -> None:
     """Generate native Gemini CLI, VS Code (MCP/Tasks/Copilot), Cursor, and universal CLI configs."""
     gemini_md = (
-        "# IT Engine Lab — Gemini CLI / Multi-IDE (v5.0.0)\n\n"
+        "# IT Engine Lab — Gemini CLI / Multi-IDE (v5.5.0)\n\n"
         "Sigue `CONSTITUTION.md` y `AGENTS.md` (tiers Gemini 4 en `harness/models/routing.yaml`).\n"
         "Modo silencioso: responde en 3-6 líneas sin narrar pasos intermedios.\n\n"
         "CLI (`python scripts/harness_cli.py`):\n"
-        "`wizard | health | start | gate check | map | budget | dedup | sync-issues | upgrade | models | route | guard | status | cost-report | office --serve --open`\n"
+        "`wizard | health | start | gate check | map | budget | report | new-skill | new-agent | dedup | sync-issues | upgrade | models | route | guard | status | cost-report | office --serve --open`\n"
     )
     (root / "GEMINI.md").write_text(gemini_md, encoding="utf-8")
 
@@ -1496,7 +1497,7 @@ def build_multi_ide_bridges(root: Path) -> None:
     gh_dir = root / ".github"
     gh_dir.mkdir(parents=True, exist_ok=True)
     copilot_md = (
-        "# IT Engine Lab — VS Code Copilot & Multi-Agent Instructions (v5.0.0)\n\n"
+        "# IT Engine Lab — VS Code Copilot & Multi-Agent Instructions (v5.5.0)\n\n"
         "Aplica las reglas de `CONSTITUTION.md` y el flujo `spec.md -> plan.md -> tasks.md` (`AGENTS.md`).\n\n"
         "- **Evidencia obligatoria**: cita `path:line` o salida de comando; si no se verificó, marca `UNVERIFIED`.\n"
         "- **Secretos**: nunca leas `.env` ni imprimas credenciales; usa `.env.example`.\n"
@@ -1526,10 +1527,10 @@ def build_multi_ide_bridges(root: Path) -> None:
     cursor_rules.mkdir(parents=True, exist_ok=True)
     cursor_core = (
         "---\n"
-        "description: IT Engine Lab Core Governance & Gemini 4 Routing (v5.0.0)\n"
+        "description: IT Engine Lab Core Governance & Gemini 4 Routing (v5.5.0)\n"
         "alwaysApply: true\n"
         "---\n\n"
-        "# IT Engine Lab — Reglas Constitucionales (v5.0.0)\n\n"
+        "# IT Engine Lab — Reglas Constitucionales (v5.5.0)\n\n"
         "- Sigue `CONSTITUTION.md` (11 artículos) y `AGENTS.md`: `spec.md -> plan.md -> tasks.md` antes de implementar.\n"
         "- Evidencia obligatoria (`path:line` o comando + salida) o marca `UNVERIFIED`.\n"
         "- Nunca imprimas ni commits secretos; usa `python scripts/harness_cli.py install-git-hooks`.\n"
@@ -1625,7 +1626,7 @@ def main() -> int:
     build_templates(WORKSPACE_ROOT / "templates")
     build_plugin_bundle()
 
-    print("Done (IT Engine Lab Multi-Runtime v5.0.0).")
+    print("Done (IT Engine Lab Multi-Runtime v5.5.0).")
     return 0
 
 

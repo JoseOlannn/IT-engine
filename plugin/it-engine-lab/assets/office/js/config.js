@@ -9,8 +9,8 @@ const DEFAULT_PHASES = [
 ];
 
 const THEMES = {
-  day: { sky:["#F6F4EE","#EFE9DC"], slab:"#E8DFC9", slabSide:"#C7B79A", woodFloor:"#EAD8B9", aiFloor:"#DCEBF9", bizFloor:"#FAE8BE", labFloor:"#3B2D22", tileFloor:"#F5EFE2", suiteFloor:"#EFE9DE", grass:"#78AB5A", grassEdge:"#4A7C3A", wallTop:"#FFFDF8", wallLeft:"#E5DBC8", wallRight:"#C7B89E", glass:"rgba(91,156,230,0.22)", accent:"#4A7C3A", lampGlow:0.0, screenGlow:0.2, labelBg:"#FFFDF8", labelFg:"#3B2818" },
-  sunset: { sky:["#F5E7CE","#FBEEDB"], slab:"#DFC9A6", slabSide:"#BA9B6E", woodFloor:"#DFC092", aiFloor:"#D9E3ED", bizFloor:"#F7DFA0", labFloor:"#433124", tileFloor:"#F3E4CB", suiteFloor:"#EADBC0", grass:"#82AB53", grassEdge:"#507834", wallTop:"#FFF7E8", wallLeft:"#DFC9A6", wallRight:"#BA9B6E", glass:"rgba(238,146,29,0.20)", accent:"#EE921D", lampGlow:0.55, screenGlow:0.45, labelBg:"#FFF8EB", labelFg:"#3B2818" },
+  day: { sky:["#F6F4EE","#EFE9DC"], slab:"#E8DFC9", slabSide:"#C7B79A", woodFloor:"#EAD8B9", aiFloor:"#DCEBF9", bizFloor:"#FAE8BE", labFloor:"#E8E2D4", tileFloor:"#F5EFE2", suiteFloor:"#EFE9DE", grass:"#78AB5A", grassEdge:"#4A7C3A", wallTop:"#FFFDF8", wallLeft:"#E5DBC8", wallRight:"#C7B89E", glass:"rgba(91,156,230,0.22)", accent:"#4A7C3A", lampGlow:0.0, screenGlow:0.2, labelBg:"#FFFDF8", labelFg:"#3B2818" },
+  sunset: { sky:["#F5E7CE","#FBEEDB"], slab:"#DFC9A6", slabSide:"#BA9B6E", woodFloor:"#DFC092", aiFloor:"#D9E3ED", bizFloor:"#F7DFA0", labFloor:"#DECBB0", tileFloor:"#F3E4CB", suiteFloor:"#EADBC0", grass:"#82AB53", grassEdge:"#507834", wallTop:"#FFF7E8", wallLeft:"#DFC9A6", wallRight:"#BA9B6E", glass:"rgba(238,146,29,0.20)", accent:"#EE921D", lampGlow:0.55, screenGlow:0.45, labelBg:"#FFF8EB", labelFg:"#3B2818" },
   night: { sky:["#1C1510","#241B14"], slab:"#2E2219", slabSide:"#1A120C", woodFloor:"#4A3727", aiFloor:"#1E3145", bizFloor:"#46351A", labFloor:"#261C15", tileFloor:"#32251B", suiteFloor:"#2B2017", grass:"#345229", grassEdge:"#5A9446", wallTop:"#403024", wallLeft:"#2E2219", wallRight:"#1F1610", glass:"rgba(107,169,232,0.18)", accent:"#7EC068", lampGlow:0.9, screenGlow:0.75, labelBg:"#281E17", labelFg:"#FFFDF8" }
 };
 

@@ -4,29 +4,29 @@ function pushAccessory(hx, hy, bx, torsoTop, sc, staff) {
     ctx.fillStyle = "#d97706"; ctx.beginPath();
     ctx.moveTo(hx - 4.5 * sc, hy - 6.5 * sc); ctx.lineTo(hx - 3.5 * sc, hy - 11 * sc); ctx.lineTo(hx, hy - 12 * sc); ctx.lineTo(hx + 3.5 * sc, hy - 11 * sc); ctx.lineTo(hx + 4.5 * sc, hy - 6.5 * sc); ctx.closePath(); ctx.fill();
   } else if (acc === "headphones") {
-    ctx.strokeStyle = "#3f3f46"; ctx.lineWidth = 1.6 * sc; ctx.beginPath(); ctx.arc(hx, hy - 1 * sc, 6.9 * sc, Math.PI, 0); ctx.stroke();
-    ctx.fillStyle = "#0f766e"; ctx.fillRect(hx - 7.5 * sc, hy - 2 * sc, 2.2 * sc, 4 * sc); ctx.fillRect(hx + 5.3 * sc, hy - 2 * sc, 2.2 * sc, 4 * sc);
+    ctx.strokeStyle = "#3B2818"; ctx.lineWidth = 1.6 * sc; ctx.beginPath(); ctx.arc(hx, hy - 1 * sc, 6.9 * sc, Math.PI, 0); ctx.stroke();
+    ctx.fillStyle = "#4A7C3A"; ctx.fillRect(hx - 7.5 * sc, hy - 2 * sc, 2.2 * sc, 4 * sc); ctx.fillRect(hx + 5.3 * sc, hy - 2 * sc, 2.2 * sc, 4 * sc);
   } else if (acc === "glasses") {
-    ctx.strokeStyle = "#18181b"; ctx.lineWidth = 1.1 * sc; ctx.strokeRect(hx - 3.8 * sc, hy - 1.4 * sc, 3.2 * sc, 2.4 * sc); ctx.strokeRect(hx + 0.6 * sc, hy - 1.4 * sc, 3.2 * sc, 2.4 * sc);
+    ctx.strokeStyle = "#3B2818"; ctx.lineWidth = 1.1 * sc; ctx.strokeRect(hx - 3.8 * sc, hy - 1.4 * sc, 3.2 * sc, 2.4 * sc); ctx.strokeRect(hx + 0.6 * sc, hy - 1.4 * sc, 3.2 * sc, 2.4 * sc);
   } else if (acc === "visor") {
-    ctx.fillStyle = "rgba(15,118,110,0.82)"; roundRectPath(ctx, hx - 4.5 * sc, hy - 2.0 * sc, 9 * sc, 3.0 * sc, 1.4 * sc); ctx.fill();
+    ctx.fillStyle = "rgba(91,156,230,0.84)"; roundRectPath(ctx, hx - 4.5 * sc, hy - 2.0 * sc, 9 * sc, 3.0 * sc, 1.4 * sc); ctx.fill();
   } else if (acc === "cap") {
-    ctx.fillStyle = staff.shirt || "#3f3f46"; ctx.beginPath(); ctx.arc(hx, hy - 2.5 * sc, 6.5 * sc, Math.PI, 0); ctx.fill(); ctx.fillRect(hx - 1 * sc, hy - 3.6 * sc, 8.2 * sc, 2 * sc);
+    ctx.fillStyle = staff.shirt || "#5C432C"; ctx.beginPath(); ctx.arc(hx, hy - 2.5 * sc, 6.5 * sc, Math.PI, 0); ctx.fill(); ctx.fillRect(hx - 1 * sc, hy - 3.6 * sc, 8.2 * sc, 2 * sc);
   } else if (acc === "badge") {
-    ctx.fillStyle = "#d97706"; ctx.fillRect(bx + 2 * sc, torsoTop + 3.5 * sc, 3 * sc, 3.6 * sc);
+    ctx.fillStyle = "#EE921D"; ctx.fillRect(bx + 2 * sc, torsoTop + 3.5 * sc, 3 * sc, 3.6 * sc);
   } else if (acc === "magnifier") {
-    ctx.strokeStyle = "#52525b"; ctx.lineWidth = 1.4 * sc; ctx.beginPath(); ctx.arc(bx + 9 * sc, torsoTop + 5 * sc, 3 * sc, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = "#5C432C"; ctx.lineWidth = 1.4 * sc; ctx.beginPath(); ctx.arc(bx + 9 * sc, torsoTop + 5 * sc, 3 * sc, 0, Math.PI * 2); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(bx + 11 * sc, torsoTop + 7 * sc); ctx.lineTo(bx + 13 * sc, torsoTop + 10 * sc); ctx.stroke();
   } else if (acc === "bolt") {
-    ctx.fillStyle = "#d97706"; ctx.beginPath();
+    ctx.fillStyle = "#EE921D"; ctx.beginPath();
     ctx.moveTo(hx + 4 * sc, hy - 11 * sc); ctx.lineTo(hx + 1 * sc, hy - 7 * sc); ctx.lineTo(hx + 4 * sc, hy - 7 * sc); ctx.lineTo(hx + 1 * sc, hy - 3 * sc); ctx.closePath(); ctx.fill();
   } else if (acc === "sparkles") {
-    ctx.fillStyle = "#0f766e"; ctx.beginPath(); ctx.arc(hx - 6 * sc, hy - 9 * sc, 1.9 * sc, 0, Math.PI * 2); ctx.arc(hx + 6 * sc, hy - 10 * sc, 1.6 * sc, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#5A9446"; ctx.beginPath(); ctx.arc(hx - 6 * sc, hy - 9 * sc, 1.9 * sc, 0, Math.PI * 2); ctx.arc(hx + 6 * sc, hy - 10 * sc, 1.6 * sc, 0, Math.PI * 2); ctx.fill();
   } else if (acc === "db") {
-    ctx.fillStyle = "#334155"; ctx.fillRect(bx + 7 * sc, torsoTop + 5 * sc, 5 * sc, 6 * sc);
-    ctx.fillStyle = "#e2e8f0"; ctx.fillRect(bx + 7 * sc, torsoTop + 6.5 * sc, 5 * sc, 1.2 * sc); ctx.fillRect(bx + 7 * sc, torsoTop + 9 * sc, 5 * sc, 1.2 * sc);
+    ctx.fillStyle = "#3B2818"; ctx.fillRect(bx + 7 * sc, torsoTop + 5 * sc, 5 * sc, 6 * sc);
+    ctx.fillStyle = "#F6CE55"; ctx.fillRect(bx + 7 * sc, torsoTop + 6.5 * sc, 5 * sc, 1.2 * sc); ctx.fillRect(bx + 7 * sc, torsoTop + 9 * sc, 5 * sc, 1.2 * sc);
   } else if (acc === "megaphone") {
-    ctx.fillStyle = "#b45309"; ctx.beginPath(); ctx.moveTo(bx + 7 * sc, torsoTop + 6 * sc); ctx.lineTo(bx + 13 * sc, torsoTop + 4 * sc); ctx.lineTo(bx + 13 * sc, torsoTop + 9 * sc); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#B4690E"; ctx.beginPath(); ctx.moveTo(bx + 7 * sc, torsoTop + 6 * sc); ctx.lineTo(bx + 13 * sc, torsoTop + 4 * sc); ctx.lineTo(bx + 13 * sc, torsoTop + 9 * sc); ctx.closePath(); ctx.fill();
   }
 }
 
@@ -47,8 +47,8 @@ function drawHandoffBeams(t, theme) {
   ctx.font = "600 10px ui-sans-serif, system-ui, sans-serif";
   const tw = ctx.measureText(tag).width + 12;
   roundRectPath(ctx, mx - tw * 0.5, my - 8, tw, 16, 5);
-  ctx.fillStyle = "#0f766e"; ctx.fill();
-  ctx.fillStyle = "#f0fdfa"; ctx.textBaseline = "middle"; ctx.fillText(tag, mx - tw * 0.5 + 6, my);
+  ctx.fillStyle = "#4A7C3A"; ctx.fill();
+  ctx.fillStyle = "#FFFDF8"; ctx.textBaseline = "middle"; ctx.fillText(tag, mx - tw * 0.5 + 6, my);
   ctx.restore();
 }
 
@@ -68,7 +68,7 @@ function pushPerson(drawList, staff, rt, t, theme) {
 
       ctx.save();
       if (dimIdle) ctx.globalAlpha = 0.25;
-      ctx.fillStyle = "rgba(24,24,27,0.20)";
+      ctx.fillStyle = "rgba(59,40,24,0.20)";
       ctx.beginPath(); ctx.ellipse(base.sx, base.sy + 2 * sc, 9 * sc, 4.5 * sc, 0, 0, Math.PI * 2); ctx.fill();
       if (isWorking) {
         const pulse = 0.55 + 0.45 * Math.sin(t * 3.8);
@@ -111,8 +111,8 @@ function pushPerson(drawList, staff, rt, t, theme) {
         ctx.beginPath(); ctx.moveTo(base.sx + 6 * sc, torsoTop + 3 * sc); ctx.lineTo(base.sx + 8.5 * sc, torsoTop + 9 * sc - armSwing); ctx.stroke();
       }
 
-      if (rt.mode === "coffee" && !moving) { ctx.fillStyle = "#f5f5f4"; ctx.fillRect(base.sx + 7.5 * sc, torsoTop + 5 * sc + Math.sin(t * 3 + seed) * sc, 3.4 * sc, 4 * sc); }
-      else if (staff.accessory === "tablet" || staff.accessory === "clipboard") { ctx.fillStyle = staff.accessory === "tablet" ? "#0f766e" : "#b45309"; ctx.fillRect(base.sx + 7 * sc, torsoTop + 5.5 * sc, 4.5 * sc, 5.5 * sc); }
+      if (rt.mode === "coffee" && !moving) { ctx.fillStyle = "#FFFDF8"; ctx.fillRect(base.sx + 7.5 * sc, torsoTop + 5 * sc + Math.sin(t * 3 + seed) * sc, 3.4 * sc, 4 * sc); }
+      else if (staff.accessory === "tablet" || staff.accessory === "clipboard") { ctx.fillStyle = staff.accessory === "tablet" ? "#4A7C3A" : "#B4690E"; ctx.fillRect(base.sx + 7 * sc, torsoTop + 5.5 * sc, 4.5 * sc, 5.5 * sc); }
       else if (staff.accessory === "shield") { ctx.fillStyle = "#9f1239"; ctx.beginPath(); ctx.arc(base.sx - 9 * sc, torsoTop + 8 * sc, 3.6 * sc, 0, Math.PI * 2); ctx.fill(); }
 
       const hx = head.sx, hy = head.sy, lookX = moving ? (rt.facingX || 0) * 1.1 * sc : (isTyping ? Math.sin(t * 2.1 + seed) * 0.7 * sc : 0);
@@ -187,4 +187,5 @@ function drawScene(t) {
   drawRoomBanner(4.2, 9.8, "Hub AI, Automatizacion y FinOps", theme);
   drawRoomBanner(4.4, 12.75, "Growth, Marketing y Negocio", theme);
   drawRoomBanner(14.5, 9.8, "Ingenieria, QA, Sec y SRE", theme);
+  if (typeof drawMiniMap === "function") drawMiniMap(w, h, theme);
 }

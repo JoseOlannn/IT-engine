@@ -61,17 +61,24 @@ function setTab(tabName) {
   renderDrawer();
 }
 
+function previewFeedItem(idx) {
+  const item = (STATE.activity_feed || [])[idx];
+  if (!item) return;
+  const id = item.agent || "orquestador";
+  SELECTED_ID = id;
+  if (typeof VIEW_MODE !== "undefined" && VIEW_MODE === "flow" && typeof toggleViewMode === "function") toggleViewMode();
+  const rt = AGENTS_RUNTIME[id], seat = SEAT_SPOTS[id];
+  if (rt || seat) { CAM.targetX = rt ? rt.curX : seat.x; CAM.targetZ = rt ? rt.curZ : seat.z; CAM.targetZoom = Math.max(CAM.targetZoom, 32); }
+  if (rt) { rt.bubbleText = item.summary || rt.bubbleText; rt.hot = true; }
+  renderDrawer();
+}
 function selectAgent(id) {
   SELECTED_ID = id;
   const rt = AGENTS_RUNTIME[id], seat = SEAT_SPOTS[id];
   if (rt || seat) { CAM.targetX = rt ? rt.curX : seat.x; CAM.targetZ = rt ? rt.curZ : seat.z; }
   openInspector("staff");
 }
-
-function filterPhase(pNum) {
-  PHASE_FILTER = PHASE_FILTER === pNum ? 0 : pNum;
-  openInspector("staff");
-}
+function filterPhase(pNum) { PHASE_FILTER = PHASE_FILTER === pNum ? 0 : pNum; openInspector("staff"); }
 
 function renderLiveBanner() {
   const stepEl = document.getElementById("live-step-line");
@@ -156,11 +163,11 @@ function renderDrawer() {
       <div class="card">
         <div class="card-title">Salud, Modelos y Artefactos</div>
         <div style="font-size:11px;margin-bottom:5px;">Hooks: <b>${STATE.health?.hooks_alive ? "ACTIVO" : "EN ESPERA"}</b>${STATE.health?.stale_seconds != null ? (" (" + STATE.health.stale_seconds + "s)") : ""} · Subagentes reales: <b>${STATE.health?.real_subagent_runs || 0}</b></div>
-        <div style="font-size:10px;color:#52525b;margin-bottom:5px;">Rutas T0/T1f/T1/T2/T3: <b>${(STATE.health?.route_counts?.T0 || 0)}/${(STATE.health?.route_counts?.T1_fast || 0)}/${(STATE.health?.route_counts?.T1 || 0)}/${(STATE.health?.route_counts?.T2 || 0)}/${(STATE.health?.route_counts?.T3 || 0)}</b></div>
+        <div style="font-size:10px;color:#6F5A45;margin-bottom:5px;">Rutas T0/T1f/T1/T2/T3: <b>${(STATE.health?.route_counts?.T0 || 0)}/${(STATE.health?.route_counts?.T1_fast || 0)}/${(STATE.health?.route_counts?.T1 || 0)}/${(STATE.health?.route_counts?.T2 || 0)}/${(STATE.health?.route_counts?.T3 || 0)}</b></div>
         <div style="font-size:11px;margin-bottom:6px;">Skills: <b>${m.skills_count || 50}</b> · Roles: <b>${m.roles_count || 33}</b> · Agentes: <b>${m.subagents_count || 17}</b> · Tareas: <b>${tasksDone}/${tasksTotal}</b> · Guardrails: <b>${m.policy_total || 108}</b></div>
-        ${(STATE.artifacts || []).map(a => '<div style="display:flex;justify-content:space-between;padding:2px 0;font-size:11px;border-top:1px solid #f4f4f5;"><span>' + escHtml(a.name) + '</span><span>' + (a.exists ? 'OK' : '--') + '</span></div>').join("")}
+        ${(STATE.artifacts || []).map(a => '<div style="display:flex;justify-content:space-between;padding:2px 0;font-size:11px;border-top:1px solid #EFE9DC;"><span>' + escHtml(a.name) + '</span><span>' + (a.exists ? 'OK' : '--') + '</span></div>').join("")}
         <div style="margin-top:6px;"><button class="tb-btn" onclick="runOfficeGateCheck()">Verificar G1-G7</button><div id="gate-check-out" style="margin-top:5px;display:flex;flex-wrap:wrap;gap:4px;font-size:10px;"></div></div>
-        <div style="margin-top:6px;padding-top:6px;border-top:1px solid #e4e4e7;font-size:10px;color:#52525b;display:flex;gap:8px;flex-wrap:wrap;"><span><i class="leg-dot" style="background:#0f766e;"></i>Activo</span><span><i class="leg-dot" style="background:#0284c7;"></i>Handoff</span><span><i class="leg-dot" style="background:#b45309;"></i>Pausa</span><span>Controles: WASD · Q/E · Rueda</span></div>
+        <div style="margin-top:6px;padding-top:6px;border-top:1px solid #D6CCB8;font-size:10px;color:#6F5A45;display:flex;gap:8px;flex-wrap:wrap;"><span><i class="leg-dot" style="background:#4A7C3A;"></i>Activo</span><span><i class="leg-dot" style="background:#3E7EC7;"></i>Handoff</span><span><i class="leg-dot" style="background:#B4690E;"></i>Pausa</span><span>Teclas: 1-7 · Espacio · F · /</span></div>
       </div>`;
     return;
   }
@@ -168,9 +175,9 @@ function renderDrawer() {
   if (ACTIVE_TAB === "activity") {
     const feed = (STATE.activity_feed || []).slice(0, 20);
     body.innerHTML = `<div class="card"><div class="card-title">Linea de Tiempo Real (${feed.length})</div>` +
-      feed.map(f => {
+      feed.map((f, idx) => {
         const st = STATE.staff.find(x => x.id === f.agent);
-        return `<div class="feed-item" style="cursor:pointer;" onclick="selectAgent('${escHtml(f.agent)}')">
+        return `<div class="feed-item" style="cursor:pointer;" onclick="previewFeedItem(${idx})">
           <div class="feed-meta"><b>${escHtml(st ? st.name : f.agent)}</b><span>${escHtml(f.model || f.source || f.kind)} · ${escHtml((f.ts || "").slice(11, 19))}</span></div>
           <div>${escHtml(f.summary)}</div>
         </div>`;
@@ -186,7 +193,7 @@ function renderDrawer() {
   if (ACTIVE_TAB === "guardrail") {
     const rules = (STATE.policy_rules || []).slice(0, 18);
     body.innerHTML = `<div class="card"><div class="card-title">Seguridad y Guardrails (${m.policy_total || 108})</div><div style="font-size:11px;">Bloqueos: <b>${m.guard_blocks || 0}</b> · Confirmaciones: <b>${m.guard_asks || 0}</b> · Sin verificar: <b>${m.unverified ? "Si" : "No"}</b></div></div><div class="card"><div class="card-title">Reglas Activas</div>` +
-      rules.map(r => '<div style="font-size:11px;padding:4px 0;border-top:1px solid #f4f4f5;"><span class="chip">' + escHtml(r.action || r.d) + '</span> <code>' + escHtml(r.pattern || r.p) + '</code></div>').join("") + `</div>`;
+      rules.map(r => '<div style="font-size:11px;padding:4px 0;border-top:1px solid #EFE9DC;"><span class="chip">' + escHtml(r.action || r.d) + '</span> <code>' + escHtml(r.pattern || r.p) + '</code></div>').join("") + `</div>`;
     return;
   }
 
@@ -195,8 +202,8 @@ function renderDrawer() {
   const selEff = (selRt && selRt.working && selRt.liveEffort) || (selected && (selected.last_effort || selected.effort)) || "Medio";
   const filtered = STATE.staff.filter(s => (!STAFF_SEARCH || (s.name + " " + s.id + " " + s.model + " " + (s.last_effort || s.effort || "") + " " + s.duty + " " + (s.last_action || "")).toLowerCase().includes(STAFF_SEARCH.toLowerCase())) && (!PHASE_FILTER || (s.phases || []).includes(PHASE_FILTER)));
   const hist = (selected && selected.recent_actions) ? selected.recent_actions : [];
-  body.innerHTML = `${selected ? `<div class="card card-live"><div style="display:flex;justify-content:space-between;align-items:center;"><b style="font-size:13px;">${escHtml(selected.name)}</b><span class="chip chip-model">${escHtml(selected.last_model || selected.model)} · ${escHtml(selEff)}</span></div><div style="font-size:11px;color:#52525b;margin:5px 0;">${escHtml(selected.duty)}</div><div style="font-size:10px;font-weight:700;color:#0f766e;margin-top:6px;">ACTIVIDAD REAL (${selected.dispatches || 0})</div>${hist.length ? hist.map(h => '<div style="font-size:11px;margin-top:3px;">- ' + escHtml(h.summary) + '</div>').join("") : '<div style="font-size:11px;color:#71717a;margin-top:2px;">Libre en estudio esperando tarea.</div>'}<div class="prompt-box" style="margin-top:6px;">${escHtml(selected.prompt)}</div><button class="btn-primary" style="margin-top:6px;" onclick="copySelectedPrompt()">Copiar prompt</button></div>` : ''}<div style="display:flex;gap:6px;margin-bottom:8px;"><input class="input-sm" placeholder="Buscar agente, esfuerzo o accion..." value="${escHtml(STAFF_SEARCH)}" oninput="STAFF_SEARCH=this.value;renderDrawer();" />${PHASE_FILTER ? '<button class="tb-btn" onclick="PHASE_FILTER=0;renderDrawer();">F' + PHASE_FILTER + ' x</button>' : ''}</div>` +
-    filtered.map(s => { const rt = AGENTS_RUNTIME[s.id]; const eff = (rt && rt.working && rt.liveEffort) || s.last_effort || s.effort || "Medio"; return `<div class="staff-row ${s.id === SELECTED_ID ? 'selected' : ''}" onclick="selectAgent('${escHtml(s.id)}')"><div style="min-width:0;flex:1;"><div style="font-weight:700;font-size:12px;">${escHtml(s.name)} <span style="font-weight:500;color:#71717a;font-size:10px;">· ${escHtml(s.last_model || s.model)} (${escHtml(eff)})</span></div><div style="font-size:10px;color:${s.last_action ? '#0f766e' : '#71717a'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escHtml(s.last_action || s.room)}</div></div><span class="chip">${s.dispatches || 0}</span></div>`; }).join("");
+  body.innerHTML = `${selected ? `<div class="card card-live"><div style="display:flex;justify-content:space-between;align-items:center;"><b style="font-size:13px;">${escHtml(selected.name)}</b><span class="chip chip-model">${escHtml(selected.last_model || selected.model)} · ${escHtml(selEff)}</span></div><div style="font-size:11px;color:#6F5A45;margin:5px 0;">${escHtml(selected.duty)}</div><div style="font-size:10px;font-weight:700;color:#4A7C3A;margin-top:6px;">ACTIVIDAD REAL (${selected.dispatches || 0})</div>${hist.length ? hist.map(h => '<div style="font-size:11px;margin-top:3px;">- ' + escHtml(h.summary) + '</div>').join("") : '<div style="font-size:11px;color:#6F5A45;margin-top:2px;">Libre en estudio esperando tarea.</div>'}<div class="prompt-box" style="margin-top:6px;">${escHtml(selected.prompt)}</div><button class="btn-primary" style="margin-top:6px;" onclick="copySelectedPrompt()">Copiar prompt</button></div>` : ''}<div style="display:flex;gap:6px;margin-bottom:8px;"><input id="staff-search-input" class="input-sm" placeholder="Buscar agente, esfuerzo o accion... (/)" value="${escHtml(STAFF_SEARCH)}" oninput="STAFF_SEARCH=this.value;renderDrawer();" />${PHASE_FILTER ? '<button class="tb-btn" onclick="PHASE_FILTER=0;renderDrawer();">F' + PHASE_FILTER + ' x</button>' : ''}</div>` +
+    filtered.map(s => { const rt = AGENTS_RUNTIME[s.id]; const eff = (rt && rt.working && rt.liveEffort) || s.last_effort || s.effort || "Medio"; return `<div class="staff-row ${s.id === SELECTED_ID ? 'selected' : ''}" onclick="selectAgent('${escHtml(s.id)}')"><div style="min-width:0;flex:1;"><div style="font-weight:700;font-size:12px;">${escHtml(s.name)} <span style="font-weight:500;color:#6F5A45;font-size:10px;">· ${escHtml(s.last_model || s.model)} (${escHtml(eff)})</span></div><div style="font-size:10px;color:${s.last_action ? '#4A7C3A' : '#6F5A45'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escHtml(s.last_action || s.room)}</div></div><span class="chip">${s.dispatches || 0}</span></div>`; }).join("");
 }
 
 function copySelectedPrompt() {

@@ -273,8 +273,8 @@ def main() -> int:
     # 4. Agents
     agents_dir = base_cfg / "agents"
     agent_files = sorted(agents_dir.glob("*.md"))
-    if len(agent_files) != 17:
-        warn(f"expected 17 subagents in {agents_dir}, found {len(agent_files)}")
+    if len(agent_files) < 17:
+        warn(f"expected >= 17 subagents in {agents_dir}, found {len(agent_files)}")
     bad_agents = 0
     for af in agent_files:
         parsed = parse_frontmatter(af.read_text(encoding="utf-8", errors="replace"))

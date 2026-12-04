@@ -57,13 +57,13 @@ function pushPrism(drawList, x, y, z, w, h, d, topCol, leftCol, rightCol, border
 }
 
 function drawScreenPixels(px, py, pw, ph, kind, t, theme) {
-  ctx.fillStyle = "#18181b"; ctx.fillRect(px - pw * 0.5, py - ph, pw, ph);
+  ctx.fillStyle = "#2B1D12"; ctx.fillRect(px - pw * 0.5, py - ph, pw, ph);
   const step = Math.floor(t * 2.5) % 4;
   if (kind === "radar" || kind === "sec") {
     ctx.strokeStyle = theme.accent; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(px, py - ph * 0.5, Math.min(pw, ph) * 0.32, 0, Math.PI * 2); ctx.stroke();
-    ctx.fillStyle = "#e11d48"; ctx.fillRect(px + (step - 2), py - ph * 0.6, 2, 2);
+    ctx.fillStyle = "#EE921D"; ctx.fillRect(px + (step - 2), py - ph * 0.6, 2, 2);
   } else if (kind === "kpi" || kind === "finops" || kind === "metrics") {
-    [theme.accent, "#94a3b8", "#e2e8f0"].forEach((col, i) => {
+    [theme.accent, "#F6CE55", "#5B9CE6"].forEach((col, i) => {
       const bh = 2 + ((i + step) % 3) * (ph * 0.22);
       ctx.fillStyle = col; ctx.fillRect(px - pw * 0.32 + i * (pw * 0.22), py - 2 - bh, pw * 0.16, bh);
     });
@@ -80,11 +80,11 @@ function pushMonitor(drawList, x, y, z, screenKind, t, theme) {
     draw: () => {
       const p = isoProject(x, y + 0.52, z), pw = Math.max(10, CAM.zoom * 0.42), ph = Math.max(7, CAM.zoom * 0.28);
       if (theme.screenGlow > 0.15) {
-        ctx.fillStyle = "rgba(45,212,191," + (0.10 * theme.screenGlow) + ")";
+        ctx.fillStyle = "rgba(246,206,85," + (0.12 * theme.screenGlow) + ")";
         ctx.beginPath(); ctx.ellipse(p.sx, p.sy + 4, pw * 0.72, ph * 0.42, 0, 0, Math.PI * 2); ctx.fill();
       }
-      ctx.fillStyle = "#52525b"; ctx.fillRect(p.sx - 1.5, p.sy, 3, 4);
-      ctx.fillStyle = "#27272a"; ctx.fillRect(p.sx - pw * 0.5 - 1, p.sy - ph - 1, pw + 2, ph + 2);
+      ctx.fillStyle = "#5C432C"; ctx.fillRect(p.sx - 1.5, p.sy, 3, 4);
+      ctx.fillStyle = "#3B2818"; ctx.fillRect(p.sx - pw * 0.5 - 1, p.sy - ph - 1, pw + 2, ph + 2);
       drawScreenPixels(p.sx, p.sy, pw, ph, screenKind, t, theme);
     }
   });
@@ -113,8 +113,8 @@ function buildWorldDrawList(drawList, t, theme) {
   pushFloorPoly(8.9, 4.2, 21.6, 9.4, 0, theme.tileFloor, ink);
   drawFloorGrid(8.9, 4.2, 21.6, 9.4, 1.6, 1.3, "rgba(59,40,24,0.08)");
   pushFloorPoly(8.9, 0.4, 21.6, 4.2, 0, theme.suiteFloor, ink);
-  pushFloorPoly(8.9, 9.5, 21.6, 15.5, 0, theme.labFloor, "rgba(255,255,255,0.10)");
-  drawFloorGrid(8.9, 9.5, 21.6, 15.5, 2.0, 2.0, "rgba(255,255,255,0.06)");
+  pushFloorPoly(8.9, 9.5, 21.6, 15.5, 0, theme.labFloor, ink);
+  drawFloorGrid(8.9, 9.5, 21.6, 15.5, 2.0, 2.0, CURRENT_THEME === "night" ? "rgba(255,253,248,0.06)" : "rgba(59,40,24,0.08)");
   const hallCol = CURRENT_THEME === "night" ? "#35281E" : "#F2EADF";
   pushFloorPoly(8.45, 0.44, 8.95, 15.45, 0.004, hallCol, ink);
   pushFloorPoly(8.45, 4.22, 21.55, 4.92, 0.004, hallCol, ink);
@@ -130,67 +130,67 @@ function buildWorldDrawList(drawList, t, theme) {
 
   for (let i = 0; i < 4; i++) {
     const sx = 9.0 + i * 3.1;
-    drawRug(sx + 0.25, 1.1, sx + 2.85, 3.7, "rgba(15,118,110,0.07)", "rgba(82,82,91,0.16)");
-    pushPrism(drawList, sx, 0, 4.12, 2.32, 1.0, 0.08, theme.glass, theme.glass, theme.glass, "rgba(82,82,91,0.30)");
-    pushFloorPoly(sx + 2.35, 4.08, sx + 3.05, 4.24, 0.006, "rgba(15,118,110,0.14)", null);
+    drawRug(sx + 0.25, 1.1, sx + 2.85, 3.7, "rgba(90,148,70,0.09)", "rgba(59,40,24,0.22)");
+    pushPrism(drawList, sx, 0, 4.12, 2.32, 1.0, 0.08, theme.glass, theme.glass, theme.glass, "rgba(59,40,24,0.34)");
+    pushFloorPoly(sx + 2.35, 4.08, sx + 3.05, 4.24, 0.006, "rgba(90,148,70,0.16)", null);
     if (i > 0) pushPrism(drawList, sx, 0, 0.44, 0.12, 1.25, 3.7, theme.wallTop, theme.wallLeft, theme.wallRight);
     const suiteStaff = STATE.staff.filter(st => st.room === ("suite-" + (i + 1)));
     const screens = suiteStaff.length ? suiteStaff.map(st => st.screen || "arch") : ["arch"];
-    drawDeskStation(drawList, sx + 0.30, 1.65, 2.30, 0.72, "#FAF6EE", "#C4B199", screens, t, theme, true);
+    drawDeskStation(drawList, sx + 0.30, 1.65, 2.30, 0.72, "#FFFDF8", "#C7B89E", screens, t, theme, true);
   }
 
-  pushPrism(drawList, 0.85, 0, 7.05, 0.72, 0.42, 1.45, "#57534e", "#44403c", "#292524");
-  pushPrism(drawList, 0.85, 0.42, 7.05, 0.22, 0.36, 1.45, "#78716c", "#57534e", "#44403c");
+  pushPrism(drawList, 0.85, 0, 7.05, 0.72, 0.42, 1.45, "#6F5A45", "#5C432C", "#3B2818");
+  pushPrism(drawList, 0.85, 0.42, 7.05, 0.22, 0.36, 1.45, "#8C7055", "#6F5A45", "#4D3723");
   pushPrism(drawList, 6.2, 0, 0.52, 1.8, 1.2, 0.35, "#78350f", "#5c2b0e", "#451a03");
   [0.7, 8.3, 20.9].forEach(px => drawLayeredPlant(drawList, px, 0.6, t));
   drawLayeredPlant(drawList, 0.7, 14.8, t);
-  pushPrism(drawList, 1.8, 0.25, 0.48, 3.4, 1.1, 0.1, "#fafaf9", "#e7e5e4", "#d6d3d1", "#78716c");
+  pushPrism(drawList, 1.8, 0.25, 0.48, 3.4, 1.1, 0.1, "#FFFDF8", "#EFE9DC", "#D6CCB8", "#3B2818");
 
   [[1.1,1.65],[4.7,1.65],[1.1,4.05],[4.7,4.05]].forEach((pos, idx) => {
-    drawDeskStation(drawList, pos[0], pos[1], 2.8, 0.72, "#f5f5f4", "#a8a29e", [idx % 2 === 0 ? "arch" : "etl", idx % 2 === 0 ? "ui" : "kpi"], t, theme, idx === 2);
+    drawDeskStation(drawList, pos[0], pos[1], 2.8, 0.72, "#FFFDF8", "#D6CCB8", [idx % 2 === 0 ? "arch" : "etl", idx % 2 === 0 ? "ui" : "kpi"], t, theme, idx === 2);
   });
-  drawDeskStation(drawList, 3.8, 6.55, 3.9, 0.72, "#f5f5f4", "#a8a29e", ["ui", "kpi", "ml"], t, theme, false);
+  drawDeskStation(drawList, 3.8, 6.55, 3.9, 0.72, "#FFFDF8", "#D6CCB8", ["ui", "kpi", "ml"], t, theme, false);
   [[1.0,10.1],[4.7,10.1]].forEach((pos, idx) => {
-    drawDeskStation(drawList, pos[0], pos[1], 3.0, 0.72, "#f4f4f5", "#94a3b8", [idx === 0 ? "ml" : "db", idx === 0 ? "cicd" : "finops"], t, theme, idx === 0);
+    drawDeskStation(drawList, pos[0], pos[1], 3.0, 0.72, "#FFFDF8", "#C7B89E", [idx === 0 ? "ml" : "db", idx === 0 ? "cicd" : "finops"], t, theme, idx === 0);
   });
-  drawDeskStation(drawList, 0.8, 12.55, 3.7, 0.64, "#fafaf9", "#a8a29e", ["kpi", "web", "docs"], t, theme, true);
-  drawDeskStation(drawList, 5.05, 12.55, 2.6, 0.64, "#fafaf9", "#a8a29e", ["kpi", "finops"], t, theme, false);
+  drawDeskStation(drawList, 0.8, 12.55, 3.7, 0.64, "#FFFDF8", "#DFC9A6", ["kpi", "web", "docs"], t, theme, true);
+  drawDeskStation(drawList, 5.05, 12.55, 2.6, 0.64, "#FFFDF8", "#DFC9A6", ["kpi", "finops"], t, theme, false);
   [[1.0,14.15],[4.7,14.15]].forEach((pos, idx) => {
-    drawDeskStation(drawList, pos[0], pos[1], 3.0, 0.64, "#fafaf9", "#a8a29e", [idx === 0 ? "web" : "docs", idx === 0 ? "kpi" : "finops"], t, theme, idx === 0);
+    drawDeskStation(drawList, pos[0], pos[1], 3.0, 0.64, "#FFFDF8", "#DFC9A6", [idx === 0 ? "web" : "docs", idx === 0 ? "kpi" : "finops"], t, theme, idx === 0);
   });
 
-  pushFloorPoly(13.2, 5.05, 16.4, 6.25, 0.005, "rgba(24,24,27,0.10)", null);
-  pushPrism(drawList, 13.4, 0, 5.15, 2.8, 0.45, 1.0, "#9a6b3f", "#78512d", "#5c3c20", "rgba(0,0,0,0.15)");
-  pushPrism(drawList, 13.3, 0.45, 4.55, 2.8, 1.0, 0.1, "#18181b", "#27272a", "#09090b");
+  pushFloorPoly(13.2, 5.05, 16.4, 6.25, 0.005, "rgba(59,40,24,0.12)", null);
+  pushPrism(drawList, 13.4, 0, 5.15, 2.8, 0.45, 1.0, "#9a6b3f", "#78512d", "#5c3c20", "rgba(59,40,24,0.22)");
+  pushPrism(drawList, 13.3, 0.45, 4.55, 2.8, 1.0, 0.1, "#3B2818", "#4D3723", "#2B1D12");
   drawList.push({ depth: isoProject(14.7, 0.9, 4.62).depth + 0.05, draw: () => { const p = isoProject(14.7, 0.95, 4.66); drawScreenPixels(p.sx, p.sy, Math.max(20, CAM.zoom * 1.1), Math.max(11, CAM.zoom * 0.5), "finops", t, theme); } });
   [13.9, 14.9, 15.9].forEach(mx => drawChairSimple(drawList, mx, 6.35));
 
-  pushPrism(drawList, 17.8, 0, 5.15, 2.6, 0.52, 0.78, "#f5f5f4", "#d6d3d1", "#a8a29e");
-  pushPrism(drawList, 18.4, 0.52, 5.27, 0.6, 0.5, 0.45, "#27272a", "#18181b", "#09090b");
+  pushPrism(drawList, 17.8, 0, 5.15, 2.6, 0.52, 0.78, "#FFFDF8", "#E5DBC8", "#C7B89E");
+  pushPrism(drawList, 18.4, 0.52, 5.27, 0.6, 0.5, 0.45, "#4D3723", "#3B2818", "#2B1D12");
   [18.3, 19.6].forEach(bx => drawBarStool(drawList, bx, 6.45));
   drawList.push({ depth: isoProject(18.7, 1.1, 5.5).depth + 0.05, draw: () => {
     for (let s = 0; s < 2; s++) {
       const rise = (t * 0.65 + s * 0.5) % 1, sp = isoProject(18.7 + Math.sin(t * 1.8 + s) * 0.05, 1.05 + rise * 0.55, 5.5);
-      ctx.fillStyle = "rgba(255,255,255," + (0.45 * (1 - rise)) + ")"; ctx.beginPath(); ctx.arc(sp.sx, sp.sy, 2 + rise * 2.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "rgba(255,253,248," + (0.55 * (1 - rise)) + ")"; ctx.beginPath(); ctx.arc(sp.sx, sp.sy, 2 + rise * 2.5, 0, Math.PI * 2); ctx.fill();
     }
   } });
 
-  drawDeskStation(drawList, 13.2, 7.25, 3.9, 0.72, "#e7e5e4", "#a8a29e", ["docs", "cicd", "retro"], t, theme, false);
-  drawDeskStation(drawList, 18.85, 11.85, 1.9, 0.66, "#e4e4e7", "#71717a", ["vault"], t, theme, true);
-  drawDeskStation(drawList, 18.65, 13.85, 2.5, 0.66, "#e4e4e7", "#71717a", ["server", "cicd"], t, theme, false);
+  drawDeskStation(drawList, 13.2, 7.25, 3.9, 0.72, "#FAF6EE", "#D6CCB8", ["docs", "cicd", "retro"], t, theme, false);
+  drawDeskStation(drawList, 18.85, 11.85, 1.9, 0.66, "#FAF6EE", "#C4B199", ["vault"], t, theme, true);
+  drawDeskStation(drawList, 18.65, 13.85, 2.5, 0.66, "#FAF6EE", "#C4B199", ["server", "cicd"], t, theme, false);
 
   [[9.3,9.85],[12.4,9.85],[15.5,9.85],[9.3,11.85],[12.4,11.85],[15.5,11.85]].forEach((pos, idx) => {
-    drawDeskStation(drawList, pos[0], pos[1], 2.5, 0.66, "#f4f4f5", "#71717a", [idx % 2 === 0 ? "code" : "diff", idx % 2 === 0 ? "test" : "metrics"], t, theme, idx % 3 === 0);
+    drawDeskStation(drawList, pos[0], pos[1], 2.5, 0.66, "#FFFDF8", "#C7B89E", [idx % 2 === 0 ? "code" : "diff", idx % 2 === 0 ? "test" : "metrics"], t, theme, idx % 3 === 0);
   });
   [[9.3,13.85],[12.9,13.85]].forEach((pos, idx) => {
-    drawDeskStation(drawList, pos[0], pos[1], 2.8, 0.66, "#f4f4f5", "#71717a", [idx === 0 ? "diff" : "metrics", idx === 0 ? "metrics" : "radar"], t, theme, idx === 0);
+    drawDeskStation(drawList, pos[0], pos[1], 2.8, 0.66, "#FFFDF8", "#C7B89E", [idx === 0 ? "diff" : "metrics", idx === 0 ? "metrics" : "radar"], t, theme, idx === 0);
   });
   [18.8, 20.1].forEach((rx, rIdx) => {
-    pushPrism(drawList, rx, 0, 9.85, 0.85, 1.45, 0.75, "#3f3f46", "#18181b", "#09090b", "#52525b");
+    pushPrism(drawList, rx, 0, 9.85, 0.85, 1.45, 0.75, "#5C432C", "#3B2818", "#2B1D12", "#6F5A45");
     drawList.push({ depth: isoProject(rx + 0.4, 0.7, 10.63).depth + 0.04, draw: () => {
       for (let row = 0; row < 5; row++) {
         const lp = isoProject(rx + 0.2 + (row % 2) * 0.25, 0.25 + row * 0.22, 10.63), on = Math.sin(t * 4 + row * 1.9 + rIdx * 2.5) > -0.2;
-        ctx.fillStyle = on ? (row === 0 ? "#d97706" : theme.accent) : "#27272a"; ctx.fillRect(lp.sx, lp.sy, 3, 2);
+        ctx.fillStyle = on ? (row === 0 ? "#F6CE55" : theme.accent) : "#2B1D12"; ctx.fillRect(lp.sx, lp.sy, 3, 2);
       }
     } });
   });

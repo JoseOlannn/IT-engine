@@ -1,4 +1,4 @@
-# Oficina Virtual — Architectural Studio (`v5.0.0 Enterprise`)
+# Oficina Virtual — Architectural Studio (`v5.5.0 Enterprise`)
 
 Visualiza en tiempo real a los **51 especialistas del equipo** en **7 departamentos** (incluyendo el ala **Growth, Marketing y Negocio**), su colaboración física autónoma y los niveles de esfuerzo de Gemini 4.
 
@@ -22,9 +22,10 @@ Puedes utilizar la Oficina Virtual de 3 formas distintas según tus necesidades:
 
 ---
 
-## Características de Architectural Studio (`v5.4`)
+## Características de Architectural Studio (`v5.5`)
 
-1. **Estética Warm Editorial Craft (`Lumire`) y Logo SVG Propio (18 módulos `< 220` líneas bajo `assets/office/`):** Paleta crema editorial (`#F6F4EE` / `#FFFDF8`), tinta espresso (`#3B2818`), verde botánico (`#5A9446`), azul cerúleo (`#5B9CE6`) y acento dorado (`#F6CE55`), emblema SVG propio incrustado en topbar y Flujo 2D, y **cero emojis** en toda la interfaz.
+1. **Estética Warm Editorial Craft (`Lumire`) 100% Unificada (18 módulos `< 220` líneas bajo `assets/office/` + `assets/logo.svg` + `assets/banner.svg`):** Paleta crema editorial (`#F6F4EE` / `#FFFDF8`), tinta espresso (`#3B2818`), verde botánico (`#5A9446`), azul cerúleo (`#5B9CE6`) y acento dorado (`#F6CE55`), mobiliario/suelo de laboratorio armonizado y **cero emojis** en toda la interfaz.
+2. **Minimapa / Radar 2D Interactivo (`drawMiniMap`) + Atajos de Teclado:** Esquina superior derecha del canvas con las 7 salas, agentes activos y viewport clicable (**click-to-pan**). Atajos rápidos: `1`–`7` (enfocar sala), `Espacio` (alternar Enfoque), `F` (Estudio 3D / Flujo 2D), `/` (abrir buscador de Staff) y clic en eventos de **Actividad** (`previewFeedItem`) para resaltar al agente en el mapa.
 2. **Plano Arquitectónico Real, Sillas 1-a-1 y Pasillos sin Colisiones:** `deskSlotX()` alinea a los 51 especialistas detrás de su escritorio con silla, respaldo, monitor y teclado; `planPath()` + `exitToCorridor()` enrutan por puertas y pasillos rodeando el Patio Jardín sin atravesar muros. El dock `#cam-dock` inferior izquierdo reúne **Rot -45 / 0 deg / Rot +45** y zoom **`-` / `+`** junto con paneo `WASD` rotado.
 3. **Salud Viva, FinOps (`ui-finops.js`) y Botón `Verificar G1-G7`:** Muestra el último pulso de hooks (`ACTIVO` / `EN ESPERA`), despachos reales por slot, cambios recientes de esfuerzo (`T0..T3`) y el botón **`Verificar G1-G7`** conectado a `office_run_gate_check` (`/api/gates`).
 4. **Módulo Detallado `renderer-details.js`:** Renderiza ventanas con haces de luz diurna conscientes del ángulo de cámara, escritorios con sillas individuales y teclados, alfombras de área, plantas con macetas y mesa de juntas.
