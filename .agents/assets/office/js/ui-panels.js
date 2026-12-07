@@ -4,49 +4,36 @@ function setTheme(name) {
   document.body.classList.remove("theme-day", "theme-sunset", "theme-night");
   document.body.classList.add("theme-" + name);
   const b = document.getElementById("btn-theme");
-  const labels = { day: "Dia", sunset: "Tarde", night: "Noche" };
-  if (b) b.textContent = labels[name] || "Dia";
+  if (b) b.textContent = ({ day: "Dia", sunset: "Tarde", night: "Noche" })[name] || "Dia";
 }
-
-function cycleTheme() {
-  const order = ["day", "sunset", "night"];
-  setTheme(order[(order.indexOf(CURRENT_THEME) + 1) % order.length]);
-}
-
+function cycleTheme() { const o = ["day", "sunset", "night"]; setTheme(o[(o.indexOf(CURRENT_THEME) + 1) % 3]); }
 function toggleFocusMode() {
   FOCUS_MODE = !FOCUS_MODE;
   const b = document.getElementById("btn-focus");
   if (b) { b.classList.toggle("active", FOCUS_MODE); b.setAttribute("aria-pressed", String(FOCUS_MODE)); b.textContent = FOCUS_MODE ? "Enfoque" : "Todos (51)"; }
 }
-
 function toggleAutoFollow() {
   AUTO_FOLLOW = !AUTO_FOLLOW;
   const b = document.getElementById("btn-follow");
   if (b) { b.classList.toggle("active", AUTO_FOLLOW); b.setAttribute("aria-pressed", String(AUTO_FOLLOW)); }
   if (AUTO_FOLLOW) LAST_AUTO_ROOM = "";
 }
-
 function rotateCam(dir) { CAM.targetAngle = (CAM.targetAngle || 0) + dir * (Math.PI / 4); }
 function resetCamAngle() { CAM.targetAngle = 0; }
 function zoomCam(delta) { CAM.targetZoom = Math.max(15, Math.min(48, CAM.targetZoom + delta)); }
-
 function focusRoom(roomKey) {
   ACTIVE_ROOM = roomKey || "all";
   if (typeof CAM === "undefined") return;
   const v = ROOM_VIEWS[ACTIVE_ROOM] || ROOM_VIEWS.all;
   CAM.targetX = v.x; CAM.targetZ = v.z; CAM.targetZoom = v.zoom;
-  document.querySelectorAll(".room-pill").forEach(btn => {
-    btn.classList.toggle("active", btn.getAttribute("data-room") === ACTIVE_ROOM);
-  });
+  document.querySelectorAll(".room-pill").forEach(btn => btn.classList.toggle("active", btn.getAttribute("data-room") === ACTIVE_ROOM));
 }
-
 function toggleInspector() {
   INSPECTOR_OPEN = !INSPECTOR_OPEN;
   document.getElementById("inspector").classList.toggle("hidden", !INSPECTOR_OPEN);
   document.getElementById("btn-inspector").classList.toggle("active", INSPECTOR_OPEN);
   resizeCanvas();
 }
-
 function openInspector(tabName) {
   INSPECTOR_OPEN = true;
   document.getElementById("inspector").classList.remove("hidden");
@@ -54,7 +41,6 @@ function openInspector(tabName) {
   if (tabName) setTab(tabName);
   resizeCanvas();
 }
-
 function setTab(tabName) {
   ACTIVE_TAB = tabName;
   document.querySelectorAll(".ins-tab").forEach(btn => btn.classList.toggle("active", btn.getAttribute("data-tab") === tabName));
@@ -164,9 +150,12 @@ function renderDrawer() {
         <div class="card-title">Salud, Modelos y Artefactos</div>
         <div style="font-size:11px;margin-bottom:5px;">Hooks: <b>${STATE.health?.hooks_alive ? "ACTIVO" : "EN ESPERA"}</b>${STATE.health?.stale_seconds != null ? (" (" + STATE.health.stale_seconds + "s)") : ""} · Subagentes reales: <b>${STATE.health?.real_subagent_runs || 0}</b></div>
         <div style="font-size:10px;color:#6F5A45;margin-bottom:5px;">Rutas T0/T1f/T1/T2/T3: <b>${(STATE.health?.route_counts?.T0 || 0)}/${(STATE.health?.route_counts?.T1_fast || 0)}/${(STATE.health?.route_counts?.T1 || 0)}/${(STATE.health?.route_counts?.T2 || 0)}/${(STATE.health?.route_counts?.T3 || 0)}</b></div>
-        <div style="font-size:11px;margin-bottom:6px;">Skills: <b>${m.skills_count || 50}</b> · Roles: <b>${m.roles_count || 33}</b> · Agentes: <b>${m.subagents_count || 17}</b> · Tareas: <b>${tasksDone}/${tasksTotal}</b> · Guardrails: <b>${m.policy_total || 108}</b></div>
-        ${(STATE.artifacts || []).map(a => '<div style="display:flex;justify-content:space-between;padding:2px 0;font-size:11px;border-top:1px solid #EFE9DC;"><span>' + escHtml(a.name) + '</span><span>' + (a.exists ? 'OK' : '--') + '</span></div>').join("")}
-        <div style="margin-top:6px;"><button class="tb-btn" onclick="runOfficeGateCheck()">Verificar G1-G7</button><div id="gate-check-out" style="margin-top:5px;display:flex;flex-wrap:wrap;gap:4px;font-size:10px;"></div></div>
+        <div style="font-size:11px;margin-bottom:6px;">Skills: <b>${m.skills_count || 50}</b> · Roles: <b>${m.roles_count || 33}</b> · Agentes: <b>${m.subagents_count || 17}</b> · Tareas: <b>${tasksDone}/${tasksTotal}</b> · Guardrails: <b>${m.policy_total || 120}</b></div>
+        ${(STATE.artifacts || []).map(a => '<div style="display:flex;justify-content:space-between;padding:2px 0;font-size:11px;border-top:1px solid #EFE9DC;' + (a.exists ? 'cursor:pointer;' : '') + '"' + (a.exists ? (' onclick="previewOfficeArtifact(\'' + escHtml(a.name) + '\')" title="Clic para leer artefacto"') : '') + '><span>' + escHtml(a.name) + '</span><span>' + (a.exists ? 'Leer' : '--') + '</span></div>').join("")}
+        <div id="artifact-preview-out">${(typeof _UI_CACHE !== "undefined" && _UI_CACHE.artifactHtml) || ""}</div>
+        <div class="action-row"><button class="tb-btn" onclick="runOfficeGateCheck()">Verificar G1-G7</button><button class="tb-btn" onclick="runOfficeDoctor()">Ejecutar Doctor</button><button class="tb-btn" onclick="previewOfficeArtifact('PROGRESS.md')">PROGRESS</button></div>
+        <div id="gate-check-out" style="margin-top:5px;display:flex;flex-wrap:wrap;gap:4px;font-size:10px;">${(typeof _UI_CACHE !== "undefined" && _UI_CACHE.gatesHtml) || ""}</div>
+        <div id="doctor-check-out" style="margin-top:4px;font-size:10px;">${(typeof _UI_CACHE !== "undefined" && _UI_CACHE.doctorHtml) || ""}</div>
         <div style="margin-top:6px;padding-top:6px;border-top:1px solid #D6CCB8;font-size:10px;color:#6F5A45;display:flex;gap:8px;flex-wrap:wrap;"><span><i class="leg-dot" style="background:#4A7C3A;"></i>Activo</span><span><i class="leg-dot" style="background:#3E7EC7;"></i>Handoff</span><span><i class="leg-dot" style="background:#B4690E;"></i>Pausa</span><span>Teclas: 1-7 · Espacio · F · /</span></div>
       </div>`;
     return;
@@ -192,7 +181,8 @@ function renderDrawer() {
 
   if (ACTIVE_TAB === "guardrail") {
     const rules = (STATE.policy_rules || []).slice(0, 18);
-    body.innerHTML = `<div class="card"><div class="card-title">Seguridad y Guardrails (${m.policy_total || 108})</div><div style="font-size:11px;">Bloqueos: <b>${m.guard_blocks || 0}</b> · Confirmaciones: <b>${m.guard_asks || 0}</b> · Sin verificar: <b>${m.unverified ? "Si" : "No"}</b></div></div><div class="card"><div class="card-title">Reglas Activas</div>` +
+    const tester = typeof renderGuardTesterHtml === "function" ? renderGuardTesterHtml() : "";
+    body.innerHTML = tester + `<div class="card"><div class="card-title">Seguridad y Guardrails (${m.policy_total || 120})</div><div style="font-size:11px;">Bloqueos: <b>${m.guard_blocks || 0}</b> · Confirmaciones: <b>${m.guard_asks || 0}</b> · Sin verificar: <b>${m.unverified ? "Si" : "No"}</b></div></div><div class="card"><div class="card-title">Reglas Activas</div>` +
       rules.map(r => '<div style="font-size:11px;padding:4px 0;border-top:1px solid #EFE9DC;"><span class="chip">' + escHtml(r.action || r.d) + '</span> <code>' + escHtml(r.pattern || r.p) + '</code></div>').join("") + `</div>`;
     return;
   }
@@ -200,15 +190,28 @@ function renderDrawer() {
   const selected = STATE.staff.find(s => s.id === SELECTED_ID) || STATE.staff[0];
   const selRt = selected && AGENTS_RUNTIME[selected.id];
   const selEff = (selRt && selRt.working && selRt.liveEffort) || (selected && (selected.last_effort || selected.effort)) || "Medio";
-  const filtered = STATE.staff.filter(s => (!STAFF_SEARCH || (s.name + " " + s.id + " " + s.model + " " + (s.last_effort || s.effort || "") + " " + s.duty + " " + (s.last_action || "")).toLowerCase().includes(STAFF_SEARCH.toLowerCase())) && (!PHASE_FILTER || (s.phases || []).includes(PHASE_FILTER)));
   const hist = (selected && selected.recent_actions) ? selected.recent_actions : [];
-  body.innerHTML = `${selected ? `<div class="card card-live"><div style="display:flex;justify-content:space-between;align-items:center;"><b style="font-size:13px;">${escHtml(selected.name)}</b><span class="chip chip-model">${escHtml(selected.last_model || selected.model)} · ${escHtml(selEff)}</span></div><div style="font-size:11px;color:#6F5A45;margin:5px 0;">${escHtml(selected.duty)}</div><div style="font-size:10px;font-weight:700;color:#4A7C3A;margin-top:6px;">ACTIVIDAD REAL (${selected.dispatches || 0})</div>${hist.length ? hist.map(h => '<div style="font-size:11px;margin-top:3px;">- ' + escHtml(h.summary) + '</div>').join("") : '<div style="font-size:11px;color:#6F5A45;margin-top:2px;">Libre en estudio esperando tarea.</div>'}<div class="prompt-box" style="margin-top:6px;">${escHtml(selected.prompt)}</div><button class="btn-primary" style="margin-top:6px;" onclick="copySelectedPrompt()">Copiar prompt</button></div>` : ''}<div style="display:flex;gap:6px;margin-bottom:8px;"><input id="staff-search-input" class="input-sm" placeholder="Buscar agente, esfuerzo o accion... (/)" value="${escHtml(STAFF_SEARCH)}" oninput="STAFF_SEARCH=this.value;renderDrawer();" />${PHASE_FILTER ? '<button class="tb-btn" onclick="PHASE_FILTER=0;renderDrawer();">F' + PHASE_FILTER + ' x</button>' : ''}</div>` +
-    filtered.map(s => { const rt = AGENTS_RUNTIME[s.id]; const eff = (rt && rt.working && rt.liveEffort) || s.last_effort || s.effort || "Medio"; return `<div class="staff-row ${s.id === SELECTED_ID ? 'selected' : ''}" onclick="selectAgent('${escHtml(s.id)}')"><div style="min-width:0;flex:1;"><div style="font-weight:700;font-size:12px;">${escHtml(s.name)} <span style="font-weight:500;color:#6F5A45;font-size:10px;">· ${escHtml(s.last_model || s.model)} (${escHtml(eff)})</span></div><div style="font-size:10px;color:${s.last_action ? '#4A7C3A' : '#6F5A45'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escHtml(s.last_action || s.room)}</div></div><span class="chip">${s.dispatches || 0}</span></div>`; }).join("");
+  body.innerHTML = `${selected ? `<div class="card card-live"><div style="display:flex;justify-content:space-between;align-items:center;"><b style="font-size:13px;">${escHtml(selected.name)}</b><span class="chip chip-model">${escHtml(selected.last_model || selected.model)} · ${escHtml(selEff)}</span></div><div style="font-size:11px;color:#6F5A45;margin:5px 0;">${escHtml(selected.duty)}</div><div style="font-size:10px;font-weight:700;color:#4A7C3A;margin-top:6px;">ACTIVIDAD REAL (${selected.dispatches || 0})</div>${hist.length ? hist.map(h => '<div style="font-size:11px;margin-top:3px;">- ' + escHtml(h.summary) + '</div>').join("") : '<div style="font-size:11px;color:#6F5A45;margin-top:2px;">Libre en estudio esperando tarea.</div>'}<div id="selected-prompt-box" class="prompt-box" style="margin-top:6px;cursor:text;" title="Clic para seleccionar" onclick="if(typeof _selectElementText==='function')_selectElementText(this);">${escHtml(selected.prompt)}</div><div class="action-row"><button id="btn-copy-prompt" class="btn-primary" style="flex:1;" onclick="copySelectedPrompt(this)">Copiar prompt</button><button id="btn-send-prompt" class="tb-btn" onclick="if(typeof sendSelectedPromptToChat==='function')sendSelectedPromptToChat(this);else copySelectedPrompt(this);" title="Enviar directo al chat de Antigravity (MCP) o copiar">Enviar al chat</button></div><div id="prompt-copy-feedback" style="font-size:10px;color:#4A7C3A;font-weight:700;min-height:14px;margin-top:3px;">${escHtml((typeof _UI_CACHE !== "undefined" && _UI_CACHE.copyFeedback) || "")}</div></div>` : ''}<div style="display:flex;gap:6px;margin-bottom:8px;"><input id="staff-search-input" class="input-sm" placeholder="Buscar agente, esfuerzo o accion... (/)" value="${escHtml(STAFF_SEARCH)}" oninput="STAFF_SEARCH=this.value;renderStaffList();" />${PHASE_FILTER ? '<button class="tb-btn" onclick="PHASE_FILTER=0;renderDrawer();">F' + PHASE_FILTER + ' x</button>' : ''}</div><div id="staff-list"></div>`;
+  renderStaffList();
 }
 
-function copySelectedPrompt() {
+function renderStaffList() {
+  const listEl = document.getElementById("staff-list");
+  if (!listEl) return;
+  const filtered = STATE.staff.filter(s => (!STAFF_SEARCH || (s.name + " " + s.id + " " + s.model + " " + (s.last_effort || s.effort || "") + " " + s.duty + " " + (s.last_action || "")).toLowerCase().includes(STAFF_SEARCH.toLowerCase())) && (!PHASE_FILTER || (s.phases || []).includes(PHASE_FILTER)));
+  listEl.innerHTML = filtered.map(s => { const rt = AGENTS_RUNTIME[s.id]; const eff = (rt && rt.working && rt.liveEffort) || s.last_effort || s.effort || "Medio"; return `<div class="staff-row ${s.id === SELECTED_ID ? 'selected' : ''}" onclick="selectAgent('${escHtml(s.id)}')"><div style="min-width:0;flex:1;"><div style="font-weight:700;font-size:12px;">${escHtml(s.name)} <span style="font-weight:500;color:#6F5A45;font-size:10px;">· ${escHtml(s.last_model || s.model)} (${escHtml(eff)})</span></div><div style="font-size:10px;color:${s.last_action ? '#4A7C3A' : '#6F5A45'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escHtml(s.last_action || s.room)}</div></div><span class="chip">${s.dispatches || 0}</span></div>`; }).join("") || '<div style="font-size:11px;color:#6F5A45;padding:6px;">Sin coincidencias.</div>';
+}
+
+function copySelectedPrompt(btnEl) {
   const sel = STATE.staff.find(s => s.id === SELECTED_ID);
-  if (sel && navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(sel.prompt).catch(() => {});
+  if (!sel || !sel.prompt) return;
+  const btn = btnEl || document.getElementById("btn-copy-prompt");
+  const box = document.getElementById("selected-prompt-box");
+  if (typeof copyTextSafe === "function") { copyTextSafe(sel.prompt, btn, "Copiar prompt", box); return; }
+  let ok = false;
+  try { const ta = document.createElement("textarea"); ta.value = sel.prompt; document.body.appendChild(ta); ta.select(); ok = document.execCommand("copy"); document.body.removeChild(ta); } catch (_) {}
+  if (!ok && navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(sel.prompt).catch(() => {});
+  if (btn) { btn.textContent = ok ? "Copiado!" : "Pulsa Ctrl+C"; setTimeout(() => { btn.textContent = "Copiar prompt"; }, 2000); }
 }
 function escHtml(v) { return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
 function fmtBytes(b) { return !b ? "0 B" : (b < 1024 ? (b + " B") : ((b / 1024).toFixed(1) + " KB")); }

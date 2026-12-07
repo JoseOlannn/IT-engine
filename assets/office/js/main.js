@@ -87,6 +87,10 @@ window.addEventListener("keydown", e => {
   KEYS[k] = true;
   if (k === "q") rotateCam(-1);
   else if (k === "e") rotateCam(1);
+  else if (k === "0") resetCamAngle();
+  else if (k === "+" || k === "=") zoomCam(4);
+  else if (k === "-") zoomCam(-4);
+  else if (e.key === "Escape" && typeof closeArtifactPreview === "function") closeArtifactPreview();
   else if (k >= "1" && k <= "7") { focusRoom(ROOM_HOTKEYS[Number(k) - 1]); }
   else if (e.code === "Space" || k === " ") { e.preventDefault(); toggleFocusMode(); }
   else if (k === "f" && typeof toggleViewMode === "function") { toggleViewMode(); }

@@ -1,4 +1,4 @@
-# Oficina Virtual — Architectural Studio (`v5.5.0 Enterprise`)
+# Oficina Virtual — Architectural Studio Control Center (`v6.0.0 Enterprise`)
 
 Visualiza en tiempo real a los **51 especialistas del equipo** en **7 departamentos** (incluyendo el ala **Growth, Marketing y Negocio**), su colaboración física autónoma y los niveles de esfuerzo de Gemini 4.
 
@@ -22,9 +22,10 @@ Puedes utilizar la Oficina Virtual de 3 formas distintas según tus necesidades:
 
 ---
 
-## Características de Architectural Studio (`v5.5`)
+## Características de Architectural Studio Control Center (`v6.0`)
 
-1. **Estética Warm Editorial Craft (`Lumire`) 100% Unificada (18 módulos `< 220` líneas bajo `assets/office/` + `assets/logo.svg` + `assets/banner.svg`):** Paleta crema editorial (`#F6F4EE` / `#FFFDF8`), tinta espresso (`#3B2818`), verde botánico (`#5A9446`), azul cerúleo (`#5B9CE6`) y acento dorado (`#F6CE55`), mobiliario/suelo de laboratorio armonizado y **cero emojis** en toda la interfaz.
+1. **Estética Warm Editorial Craft (`Lumire`) 100% Unificada (19 módulos `< 220` líneas bajo `assets/office/` + `assets/logo.svg` + `assets/banner.svg`):** Paleta crema editorial (`#F6F4EE` / `#FFFDF8`), tinta espresso (`#3B2818`), verde botánico (`#5A9446`), azul cerúleo (`#5B9CE6`) y acento dorado (`#F6CE55`), mobiliario/suelo de laboratorio armonizado y **cero emojis** en toda la interfaz.
+2. **Control Center Interactivo (`ui-actions.js` · 9 tools MCP + HTTP API):** Accesos rápidos **`Doctor`** y **`Handoff`** en la barra superior, controles en el Inspector para **Ejecutar Doctor (`validate.py`)**, **Auditar Tokens (`token-audit`)**, **Generar/Copiar `HANDOFF.md`**, **Simulador dry-run de Guardrails (120 reglas)**, **visor seguro de artefactos** (`spec.md`, `plan.md`, `tasks.md`, `PROGRESS.md`, `HANDOFF.md`), botones **`Copiar prompt`** (portapapeles nativo OS vía `office_copy_text` / `/api/copy`) + **`Enviar al chat`** (SEP-1865 `ui/message`) y **Tablero Kanban de Tareas SDD** en la vista **Flujo 2D**.
 2. **Minimapa / Radar 2D Interactivo (`drawMiniMap`) + Atajos de Teclado:** Esquina superior derecha del canvas con las 7 salas, agentes activos y viewport clicable (**click-to-pan**). Atajos rápidos: `1`–`7` (enfocar sala), `Espacio` (alternar Enfoque), `F` (Estudio 3D / Flujo 2D), `/` (abrir buscador de Staff) y clic en eventos de **Actividad** (`previewFeedItem`) para resaltar al agente en el mapa.
 2. **Plano Arquitectónico Real, Sillas 1-a-1 y Pasillos sin Colisiones:** `deskSlotX()` alinea a los 51 especialistas detrás de su escritorio con silla, respaldo, monitor y teclado; `planPath()` + `exitToCorridor()` enrutan por puertas y pasillos rodeando el Patio Jardín sin atravesar muros. El dock `#cam-dock` inferior izquierdo reúne **Rot -45 / 0 deg / Rot +45** y zoom **`-` / `+`** junto con paneo `WASD` rotado.
 3. **Salud Viva, FinOps (`ui-finops.js`) y Botón `Verificar G1-G7`:** Muestra el último pulso de hooks (`ACTIVO` / `EN ESPERA`), despachos reales por slot, cambios recientes de esfuerzo (`T0..T3`) y el botón **`Verificar G1-G7`** conectado a `office_run_gate_check` (`/api/gates`).
@@ -34,4 +35,21 @@ Puedes utilizar la Oficina Virtual de 3 formas distintas según tus necesidades:
 7. **Auto-Sala:** Centra automáticamente la cámara en la sala del agente activo (se libera en cuanto mueves el mapa manualmente).
 8. **Vista Dual `Estudio 3D / Flujo 2D` (`ui-flow.js`):** Alterna entre la vista tridimensional del estudio y un flujo 2D limpio con el pipeline de fases `G1 -> G7`, estado de hooks, medidor de esfuerzo y tarjetas de especialistas activos.
 9. **Vida Autónoma y Colaboración Física:** Cuando un agente consulta o delega a otro (`caller -> callee`), camina físicamente hacia su compañero con un haz animado; los agentes libres descansan en el sofá lounge, toman café o pasean por el estudio.
-10. **Protecciones del Sistema:** Concurrencia segura, rotación automática de `audit.jsonl` (límite de 500 líneas) y cierre limpio en MCP.
+10. **Protecciones del Sistema:** Concurrencia segura, rotación automática de `audit.jsonl` (límite de 500 líneas), caché `_UI_CACHE` anti-borrado en refrescos de 1.5s y cierre limpio en MCP.
+
+---
+
+## Matriz UX/UI: Qué es Interactivo (En Vivo) vs Qué es Visual / Decorativo
+
+| Elemento / Zona | Tipo | Qué hace exactamente |
+|---|---|---|
+| **`Doctor` / `Handoff`** (topbar) y **`Ejecutar Doctor` / `Verificar G1-G7` / `PROGRESS`** (En Vivo) | **Interactivo real (MCP + `--serve`)** | Ejecuta `validate.py`, `evaluate_gates`, genera `HANDOFF.md` y lee artefactos whitelisted en vivo |
+| **`Auditar Tokens` / `Generar Handoff`** (pestaña Modelos) | **Interactivo real (MCP + `--serve`)** | Mide consumo exacto de tokens por workspace/plugins y genera relevo copiable para `/compact` |
+| **`Copiar prompt`** (pestaña Equipo) y **`Copiar`** (Handoff / Reset CLI) | **Interactivo real (OS Clipboard)** | Escribe directo al portapapeles nativo (Win32 `CF_UNICODETEXT` / `pbcopy` / `xclip`) vía `office_copy_text` o `/api/copy` + fallback seleccionable |
+| **`Enviar al chat`** (pestaña Equipo) | **Interactivo real (MCP Antigravity)** | Envía el prompt del especialista seleccionado directo al chat activo mediante SEP-1865 `ui/message` |
+| **Buscador de Equipo (`/`), filtros de fase `G1..G7`, clic en personaje o evento de Actividad** | **Interactivo local (siempre)** | Filtra en tiempo real sin perder foco (`renderStaffList()`), enfoca cámara al agente y muestra historial real |
+| **Simulador de Guardrails** (pestaña Guardrail) | **Interactivo real + fallback local** | Evalúa cualquier comando en dry-run contra las 120 reglas (`DENY` / `FORCE_ASK` / `ALLOW`) sin ejecutarlo |
+| **Salas (`1`–`7`), Minimapa RADAR, cámara (`Q`/`E`/`0`/`+`/`-`/drag/`WASD`), `Dia/Tarde/Noche`, `Enfoque`, `Auto-Sala`, `Flujo 2D`, `Panel`** | **Interactivo visual (siempre)** | Controlan la vista 3D/2D, iluminación, enfoque de agentes activos y navegación por teclado/ratón |
+| **Badge `EN VIVO MCP` / `EN VIVO HTTP`** | **Interactivo (clic fuerza sync)** | Muestra transporte activo (`mcp` / `http` / `snapshot`) y hora de última sincronización cada `1.5s` |
+| **Mobiliario 3D, plantas, ventanas con haces de luz, racks, sofá, café y paseo autónomo cuando no hay tarea activa** | **Decorativo / Ambiental** | Da contexto visual a las 7 salas; cuando entra una tarea real (`audit.jsonl`/`live-activity.json`), los agentes involucrados se animan y caminan en colaboración (`caller -> callee`) |
+| **Snapshot estático (`.html` abierto sin `--serve` ni MCP)** | **Solo lectura local** | Mantiene 3D, búsqueda, cámara, temas, Flujo 2D y simulador local de guardrails; las acciones de servidor (`Doctor`, `Token Audit`, `Leer artefacto`) muestran aviso para abrir `--serve` o el panel MCP |

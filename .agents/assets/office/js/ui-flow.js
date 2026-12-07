@@ -5,11 +5,13 @@ function toggleViewMode() {
   const cvEl = document.getElementById("canvas");
   const rbEl = document.getElementById("room-bar");
   const hbEl = document.getElementById("hud-bottom");
+  const cdEl = document.getElementById("cam-dock");
   const btn = document.getElementById("btn-view");
   if (flowEl) flowEl.classList.toggle("hidden", !isFlow);
   if (cvEl) cvEl.classList.toggle("hidden", isFlow);
   if (rbEl) rbEl.classList.toggle("hidden", isFlow);
   if (hbEl) hbEl.classList.toggle("hidden", isFlow);
+  if (cdEl) cdEl.classList.toggle("hidden", isFlow);
   if (btn) btn.classList.toggle("active", isFlow);
   if (isFlow) renderFlowView();
   else resizeCanvas();
@@ -70,6 +72,19 @@ function renderFlowView() {
     ? `<div class="flow-handoff"><span><b>En curso:</b> ${escHtml(activePartner)} · ${escHtml(live.active_summary || live.current_focus || "Ejecutando")}</span><span class="chip chip-model">${escHtml(live.model_name || "Gemini 4 Carbon")} · ${escHtml(activeEff)}</span></div>`
     : "";
 
+  const allTasks = Array.isArray(STATE.tasks) ? STATE.tasks : [];
+  const tPend = allTasks.filter(t => t.status === "pending");
+  const tBlk = allTasks.filter(t => t.status === "blocked");
+  const tDone = allTasks.filter(t => t.status === "done" || t.done);
+  const taskBoardHtml = allTasks.length
+    ? `<div class="flow-sec"><div class="card-title">Tablero de Tareas SDD (${tDone.length}/${allTasks.length} listas)</div><div class="task-board">` +
+      [["Pendientes", tPend], ["Bloqueadas", tBlk], ["Completadas", tDone]].map(([lbl, arr]) =>
+        `<div class="task-col"><div style="font-size:10px;font-weight:700;color:#6F5A45;margin-bottom:4px;">${lbl} (${arr.length})</div>` +
+        (arr.slice(0, 6).map(t => `<div class="task-pill"><b>${escHtml(t.id || "T")}</b> <span class="chip">${escHtml(t.tier || "T1")}</span> ${escHtml(String(t.title || "").slice(0, 56))}</div>`).join("") || '<div style="font-size:10px;color:#9A8873;">Sin items</div>') +
+        `</div>`
+      ).join("") + `</div></div>`
+    : "";
+
   const hooksOk = STATE.health && STATE.health.hooks_alive;
   const miniLogo = '<svg viewBox="0 0 256 256" width="16" height="16" style="border-radius:4px;vertical-align:middle;"><rect x="8" y="8" width="240" height="240" rx="52" fill="#3B2818"/><polygon points="128,48 198,88 128,128 58,88" fill="#F6CE55" stroke="#3B2818" stroke-width="8"/><circle cx="128" cy="128" r="24" fill="#5B9CE6"/></svg>';
   el.innerHTML = `
@@ -85,6 +100,7 @@ function renderFlowView() {
       ${handoffHtml}
       <div class="flow-gates">${gatesHtml}</div>
     </div>
+    ${taskBoardHtml}
     <div class="flow-sec">
       <div class="card-title">Conocimiento / Esfuerzo Adaptativo Activo</div>
       <div class="flow-effort">${effHtml}</div>
@@ -95,9 +111,9 @@ function renderFlowView() {
     </div>`;
 }
 
-function copyResetCli() {
+function copyResetCli(btnEl) {
   const cmd = "python scripts/harness_cli.py reset --idle";
-  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(cmd).catch(() => {});
-  const btn = document.getElementById("btn-copy-reset");
-  if (btn) { btn.textContent = "Copiado"; setTimeout(() => { btn.textContent = "Copiar reset CLI"; }, 1600); }
+  if (typeof copyTextSafe === "function") {
+    copyTextSafe(cmd, btnEl || document.getElementById("btn-copy-reset"), "Copiar reset CLI");
+  }
 }

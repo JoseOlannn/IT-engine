@@ -7,10 +7,13 @@ and Antigravity MCP Apps (SEP-1865 + aux_pane / global entrypoints).
 
 from __future__ import annotations
 
+import ctypes
 import json
 import os
+import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 from typing import Any
 
@@ -19,14 +22,210 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
+from harness_eco import audit_token_footprint, generate_handoff_snapshot  # noqa: E402
 from harness_gates import evaluate_gates  # noqa: E402
+from harness_meta import HARNESS_VERSION  # noqa: E402
 from office_data import collect_office_state  # noqa: E402
 from render_office_snapshot import find_roots, render_office_html  # noqa: E402
 
 
 APP_URI = "ui://it-engine-lab/office.html"
-SERVER_INFO = {"name": "it-engine-lab-office", "version": "5.0.0"}
+SERVER_INFO = {"name": "it-engine-lab-office", "version": HARNESS_VERSION}
 FRAMING_MODE: str | None = None  # "line" or "cl"
+
+ALLOWED_ARTIFACTS: dict[str, tuple[str, ...]] = {
+    "spec.md": ("spec", "spec.md"),
+    "plan.md": ("spec", "plan.md"),
+    "tasks.md": ("spec", "tasks.md"),
+    "credentials.md": ("spec", "credentials.md"),
+    "runbook.md": ("spec", "runbook.md"),
+    "PROGRESS.md": ("state", "PROGRESS.md"),
+    "DECISIONS.md": ("state", "DECISIONS.md"),
+    "HANDOFF.md": ("state", "HANDOFF.md"),
+    "CODEBASE-MAP.md": ("state", "CODEBASE-MAP.md"),
+    "LESSONS.md": ("feedback", "LESSONS.md"),
+    "BRAND-CONTEXT.md": ("company", "BRAND-CONTEXT.md"),
+}
+
+
+def copy_text_to_os_clipboard(text: str) -> dict[str, Any]:
+    """Copy UTF-8 text directly to the host OS clipboard (pure Python stdlib, bypasses iframe sandbox)."""
+    val = str(text or "")
+    if not val:
+        return {"ok": False, "error": "empty text"}
+    if len(val) > 65536:
+        val = val[:65536]
+    if os.environ.get("IT_ENGINE_LAB_CLIPBOARD_DRYRUN") == "1":
+        return {"ok": True, "backend": "dryrun", "length": len(val)}
+
+    if os.name == "nt":
+        try:
+            u32 = ctypes.windll.user32
+            k32 = ctypes.windll.kernel32
+            k32.GlobalAlloc.argtypes = [ctypes.c_uint, ctypes.c_size_t]
+            k32.GlobalAlloc.restype = ctypes.c_void_p
+            k32.GlobalLock.argtypes = [ctypes.c_void_p]
+            k32.GlobalLock.restype = ctypes.c_void_p
+            k32.GlobalUnlock.argtypes = [ctypes.c_void_p]
+            k32.GlobalUnlock.restype = ctypes.c_int
+            k32.GlobalFree.argtypes = [ctypes.c_void_p]
+            k32.GlobalFree.restype = ctypes.c_void_p
+            u32.OpenClipboard.argtypes = [ctypes.c_void_p]
+            u32.OpenClipboard.restype = ctypes.c_int
+            u32.EmptyClipboard.argtypes = []
+            u32.EmptyClipboard.restype = ctypes.c_int
+            u32.SetClipboardData.argtypes = [ctypes.c_uint, ctypes.c_void_p]
+            u32.SetClipboardData.restype = ctypes.c_void_p
+            u32.CloseClipboard.argtypes = []
+            u32.CloseClipboard.restype = ctypes.c_int
+
+            raw_u16 = (val + "\x00").encode("utf-16-le")
+            hmem = k32.GlobalAlloc(0x0002, len(raw_u16))
+            if not hmem:
+                raise OSError("GlobalAlloc failed")
+            ptr = k32.GlobalLock(hmem)
+            if not ptr:
+                k32.GlobalFree(hmem)
+                raise OSError("GlobalLock failed")
+            ctypes.memmove(ptr, raw_u16, len(raw_u16))
+            k32.GlobalUnlock(hmem)
+
+            opened = False
+            for _ in range(5):
+                if u32.OpenClipboard(None):
+                    opened = True
+                    break
+                time.sleep(0.02)
+            if not opened:
+                k32.GlobalFree(hmem)
+                raise OSError("OpenClipboard busy")
+            try:
+                u32.EmptyClipboard()
+                if not u32.SetClipboardData(13, hmem):  # CF_UNICODETEXT = 13
+                    k32.GlobalFree(hmem)
+                    raise OSError("SetClipboardData failed")
+            finally:
+                u32.CloseClipboard()
+            return {"ok": True, "backend": "win32", "length": len(val)}
+        except Exception as exc:
+            clip_bin = shutil.which("clip")
+            if clip_bin:
+                try:
+                    subprocess.run([clip_bin], input=val.encode("utf-16-le"), check=True, timeout=5)
+                    return {"ok": True, "backend": "clip.exe", "length": len(val)}
+                except Exception:
+                    pass
+            return {"ok": False, "error": str(exc)}
+
+    for cmd in (["pbcopy"], ["wl-copy"], ["xclip", "-selection", "clipboard"], ["xsel", "--clipboard", "--input"]):
+        if shutil.which(cmd[0]):
+            try:
+                subprocess.run(cmd, input=val.encode("utf-8"), check=True, timeout=5)
+                return {"ok": True, "backend": cmd[0], "length": len(val)}
+            except Exception:
+                continue
+    return {"ok": False, "error": "No OS clipboard utility found"}
+
+
+def run_office_doctor(project_root: Path, harness_root: Path) -> dict[str, Any]:
+    candidates = [
+        project_root / ".agents" / "skills" / "harness-doctor" / "scripts" / "validate.py",
+        harness_root / "skills" / "harness-doctor" / "scripts" / "validate.py",
+        harness_root / ".agents" / "skills" / "harness-doctor" / "scripts" / "validate.py",
+    ]
+    val_script = next((p for p in candidates if p.is_file()), None)
+    if val_script is None:
+        return {"ok": False, "returncode": 1, "output": "validate.py not found in workspace or plugin.", "target": str(project_root)}
+    target = harness_root if (harness_root / "plugin.json").is_file() and not (project_root / ".agents").is_dir() else project_root
+    proc = subprocess.run(
+        [sys.executable, str(val_script), str(target)],
+        capture_output=True,
+        text=True,
+        timeout=25,
+    )
+    out = (proc.stdout + "\n" + proc.stderr).strip()
+    return {"ok": proc.returncode == 0, "returncode": proc.returncode, "output": out, "target": str(target)}
+
+
+def run_office_guard_test(project_root: Path, harness_root: Path, command: str) -> dict[str, Any]:
+    cmd_str = (command or "").strip()
+    if not cmd_str:
+        return {"ok": False, "decision": "allow", "reason": "empty command", "command": ""}
+    candidates = [
+        project_root / ".agents" / "scripts" / "agy_hooks.py",
+        harness_root / ".agents" / "scripts" / "agy_hooks.py",
+        harness_root / "scripts" / "agy_hooks.py",
+        SCRIPT_DIR / "agy_hooks.py",
+        SCRIPT_DIR / "agy_hooks_src.py",
+    ]
+    hook_script = next((p for p in candidates if p.is_file()), None)
+    if hook_script is None:
+        return {"ok": False, "decision": "error", "reason": "agy_hooks.py not found", "command": cmd_str}
+    payload = {"toolCall": {"name": "run_command", "args": {"CommandLine": cmd_str}}, "cwd": str(project_root)}
+    env = dict(os.environ)
+    env["IT_ENGINE_LAB_AUDIT"] = "0"
+    env["IT_ENGINE_LAB_ACTIVE_POINTER"] = "0"
+    proc = subprocess.run(
+        [sys.executable, str(hook_script), "guard-command"],
+        input=json.dumps(payload),
+        capture_output=True,
+        text=True,
+        timeout=15,
+        env=env,
+    )
+    try:
+        res = json.loads((proc.stdout or "").strip() or "{}")
+    except Exception:
+        res = {"decision": "error", "reason": (proc.stdout + proc.stderr).strip()}
+    return {
+        "ok": proc.returncode == 0,
+        "command": cmd_str,
+        "decision": str(res.get("decision") or "allow"),
+        "reason": str(res.get("reason") or "allowed by policy"),
+    }
+
+
+def read_whitelisted_artifact(project_root: Path, name: str, max_chars: int = 12000) -> dict[str, Any]:
+    clean = str(name or "").strip()
+    if "/" in clean or "\\" in clean or ".." in clean or clean not in ALLOWED_ARTIFACTS:
+        return {"ok": False, "name": clean, "error": f"Artifact not in read-only whitelist: {clean}"}
+    kind, fname = ALLOWED_ARTIFACTS[clean]
+    if kind == "spec":
+        from office_data import parse_progress  # noqa: E402
+
+        prog, _ = parse_progress(project_root / "harness" / "state" / "PROGRESS.md")
+        slug = str(prog.get("slug") or prog.get("project") or "none").strip()
+        if not slug or slug == "none":
+            return {"ok": False, "name": clean, "error": "No active project slug in PROGRESS.md"}
+        target = project_root / "harness" / "specs" / "projects" / slug / fname
+    elif kind == "state":
+        target = project_root / "harness" / "state" / fname
+    elif kind == "feedback":
+        target = project_root / "harness" / "feedback" / fname
+    else:
+        target = project_root / "harness" / "company" / fname
+
+    try:
+        resolved = target.resolve()
+        root_res = project_root.resolve()
+        if root_res not in resolved.parents:
+            return {"ok": False, "name": clean, "error": "Path escapes workspace root"}
+    except Exception:
+        return {"ok": False, "name": clean, "error": "Invalid artifact path"}
+
+    if not resolved.is_file():
+        return {"ok": False, "name": clean, "exists": False, "error": f"File not found: {clean}"}
+    txt = resolved.read_text(encoding="utf-8", errors="replace")
+    truncated = len(txt) > max_chars
+    return {
+        "ok": True,
+        "name": clean,
+        "exists": True,
+        "path": str(resolved.relative_to(project_root.resolve()).as_posix()),
+        "lines": len(txt.splitlines()),
+        "truncated": truncated,
+        "content": txt[:max_chars],
+    }
 
 
 def read_message() -> dict[str, Any] | None:
@@ -71,7 +270,7 @@ def tools_definition() -> list[dict[str, Any]]:
         {
             "name": "open_virtual_office",
             "title": "IT Engine Office",
-            "description": "Open the live production IT Engine Lab Architectural Studio Office showing all 51 specialists (17 subagents, 33 specialist roles, Orquestador), 50 skills, 7 departments, live telemetry, and 108 guardrails.",
+            "description": f"Open the live production IT Engine Lab v{HARNESS_VERSION} Control Center Office showing 51 specialists, 50 skills, 7 departments, live telemetry, and 120 guardrails.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
@@ -97,9 +296,7 @@ def tools_definition() -> list[dict[str, Any]]:
             "description": "Fetch fresh live telemetry for the Virtual Agent Office (project phase, tasks, audit stream, and metrics).",
             "inputSchema": {
                 "type": "object",
-                "properties": {
-                    "workspace_path": {"type": "string"},
-                },
+                "properties": {"workspace_path": {"type": "string"}},
             },
             "_meta": {"ui": {"visibility": ["model", "app"]}},
         },
@@ -109,9 +306,7 @@ def tools_definition() -> list[dict[str, Any]]:
             "description": "Run the IT Engine Lab validate.py self-check and return pass/warn/fail diagnostics.",
             "inputSchema": {
                 "type": "object",
-                "properties": {
-                    "workspace_path": {"type": "string"},
-                },
+                "properties": {"workspace_path": {"type": "string"}},
             },
             "_meta": {"ui": {"visibility": ["model", "app"]}},
         },
@@ -121,11 +316,70 @@ def tools_definition() -> list[dict[str, Any]]:
             "description": "Validate G1-G7 protocol artifacts, test logs, and LESSONS evidence cleanly.",
             "inputSchema": {
                 "type": "object",
-                "properties": {
-                    "workspace_path": {"type": "string"},
-                },
+                "properties": {"workspace_path": {"type": "string"}},
             },
             "_meta": {"ui": {"visibility": ["model", "app"]}},
+        },
+        {
+            "name": "office_token_audit",
+            "title": "Run Live Token Audit",
+            "description": "Compute exact per-turn static token footprint across workspace rules, skills, and active global plugins.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {"workspace_path": {"type": "string"}},
+            },
+            "_meta": {"ui": {"visibility": ["model", "app"]}},
+        },
+        {
+            "name": "office_generate_handoff",
+            "title": "Generate Compact Handoff",
+            "description": "Generate <=35-line harness/state/HANDOFF.md (~250 tokens) ready to copy for /compact or a fresh chat.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {"workspace_path": {"type": "string"}},
+            },
+            "_meta": {"ui": {"visibility": ["model", "app"]}},
+        },
+        {
+            "name": "office_test_guard",
+            "title": "Simulate Guardrail Policy",
+            "description": "Dry-run a shell command against IT Engine Lab's 120 guardrail rules without executing it.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "command": {"type": "string", "description": "Shell command to test against policy rules."},
+                    "workspace_path": {"type": "string"},
+                },
+                "required": ["command"],
+            },
+            "_meta": {"ui": {"visibility": ["model", "app"]}},
+        },
+        {
+            "name": "office_read_artifact",
+            "title": "Read Whitelisted Project Artifact",
+            "description": "Read a whitelisted project markdown artifact (spec.md, plan.md, tasks.md, PROGRESS.md, HANDOFF.md, etc.).",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "name": {"type": "string", "description": "Artifact filename from the read-only whitelist."},
+                    "workspace_path": {"type": "string"},
+                },
+                "required": ["name"],
+            },
+            "_meta": {"ui": {"visibility": ["model", "app"]}},
+        },
+        {
+            "name": "office_copy_text",
+            "title": "Copy Text to OS Clipboard",
+            "description": "App-only helper to copy a prompt, handoff, or CLI command directly to the host OS clipboard.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "text": {"type": "string", "description": "Text to copy to OS clipboard."},
+                },
+                "required": ["text"],
+            },
+            "_meta": {"ui": {"visibility": ["app"]}},
         },
     ]
 
@@ -139,7 +393,7 @@ def handle_tool_call(name: str, args: dict[str, Any]) -> dict[str, Any]:
         proj = state["project"]
         m = state["metrics"]
         summary = (
-            f"IT Engine Office v5.6.0 ({state['mode']} mode) | Workspace: {state['workspace']} | "
+            f"IT Engine Office v{HARNESS_VERSION} ({state['mode']} mode) | Workspace: {state['workspace']} | "
             f"Project: {proj.get('display_name', proj['name'])} (phase {proj['phase']}/7, status={proj['phase_status']}) | "
             f"Skills: {m['skills_count']}, Subagents: {m['subagents_count']}, Guardrails: {m['policy_total']}"
         )
@@ -152,29 +406,11 @@ def handle_tool_call(name: str, args: dict[str, Any]) -> dict[str, Any]:
         return res
 
     if name == "office_run_doctor":
-        candidates = [
-            project_root / ".agents" / "skills" / "harness-doctor" / "scripts" / "validate.py",
-            harness_root / "skills" / "harness-doctor" / "scripts" / "validate.py",
-            harness_root / ".agents" / "skills" / "harness-doctor" / "scripts" / "validate.py",
-        ]
-        val_script = next((p for p in candidates if p.is_file()), None)
-        if val_script is None:
-            return {
-                "isError": True,
-                "content": [{"type": "text", "text": "validate.py not found in workspace or plugin."}],
-            }
-        target = harness_root if (harness_root / "plugin.json").is_file() and not (project_root / ".agents").is_dir() else project_root
-        proc = subprocess.run(
-            [sys.executable, str(val_script), str(target)],
-            capture_output=True,
-            text=True,
-            timeout=25,
-        )
-        out = (proc.stdout + "\n" + proc.stderr).strip()
+        rep = run_office_doctor(project_root, harness_root)
         return {
-            "content": [{"type": "text", "text": out}],
-            "structuredContent": {"returncode": proc.returncode, "output": out, "target": str(target)},
-            "isError": proc.returncode != 0,
+            "content": [{"type": "text", "text": rep["output"]}],
+            "structuredContent": rep,
+            "isError": not rep["ok"],
         }
 
     if name == "office_run_gate_check":
@@ -183,6 +419,50 @@ def handle_tool_call(name: str, args: dict[str, Any]) -> dict[str, Any]:
         return {
             "content": [{"type": "text", "text": summary}],
             "structuredContent": report,
+        }
+
+    if name == "office_token_audit":
+        rep = audit_token_footprint(project_root, harness_root)
+        summary = (
+            f"Token Audit: ~{rep['total_tokens_per_turn']} tok/turn "
+            f"(workspace ~{rep['workspace_tokens_per_turn']}, plugins ~{rep['plugins_tokens_per_turn']}, "
+            f"potential savings ~{rep['potential_savings_tokens_per_turn']} tok/turn)"
+        )
+        return {"content": [{"type": "text", "text": summary}], "structuredContent": rep}
+
+    if name == "office_generate_handoff":
+        rep = generate_handoff_snapshot(project_root, harness_root)
+        content_txt = ""
+        try:
+            content_txt = Path(rep["path"]).read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            pass
+        rep["content"] = content_txt
+        summary = f"Handoff generated: {rep['path']} ({rep['lines']} lines, ~{rep['est_tokens']} tok)"
+        return {"content": [{"type": "text", "text": summary}], "structuredContent": rep}
+
+    if name == "office_test_guard":
+        cmd = str(args.get("command") or "")
+        rep = run_office_guard_test(project_root, harness_root, cmd)
+        summary = f"Guard [{rep['decision']}]: {rep['reason']}"
+        return {"content": [{"type": "text", "text": summary}], "structuredContent": rep}
+
+    if name == "office_read_artifact":
+        aname = str(args.get("name") or "")
+        rep = read_whitelisted_artifact(project_root, aname)
+        if not rep.get("ok"):
+            return {"isError": True, "content": [{"type": "text", "text": str(rep.get("error") or "Error")}], "structuredContent": rep}
+        return {
+            "content": [{"type": "text", "text": f"{rep['name']} ({rep['lines']} lines)"}],
+            "structuredContent": rep,
+        }
+
+    if name == "office_copy_text":
+        rep = copy_text_to_os_clipboard(str(args.get("text") or ""))
+        return {
+            "isError": not rep.get("ok"),
+            "content": [{"type": "text", "text": "Copied" if rep.get("ok") else str(rep.get("error") or "Copy failed")}],
+            "structuredContent": rep,
         }
 
     return {
@@ -235,7 +515,7 @@ def dispatch(req: dict[str, Any]) -> dict[str, Any] | None:
                     {
                         "uri": APP_URI,
                         "name": "IT Engine Lab Virtual Office",
-                        "description": "Interactive Virtual Office UI for IT Engine Lab agents, 7-phase pipeline, and security guardrails.",
+                        "description": "Interactive Virtual Office Control Center UI for IT Engine Lab agents, 7-phase pipeline, and security guardrails.",
                         "mimeType": "text/html;profile=mcp-app",
                     }
                 ]
@@ -299,10 +579,7 @@ def main() -> int:
             break
         resp = dispatch(msg)
         if resp is not None:
-            try:
-                write_message(resp)
-            except (BrokenPipeError, OSError):
-                break
+            write_message(resp)
     return 0
 
 

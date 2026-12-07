@@ -1,16 +1,15 @@
-# Arquitectura, Multi-IDE y Cómo Extender el Harness (`v5.0.0 Enterprise`)
+# Arquitectura, Multi-IDE y Cómo Extender el Harness (`v6.0.0 Enterprise`)
 
 ## Estructura del Repositorio y Componentes Clave
 
 - **`AGENTS.md` / `GEMINI.md` / `CONSTITUTION.md`** — reglas siempre activas (11 Artículos), router y tabla de roles.
 - **`harness/models/routing.yaml` y `scripts/routing_engine.py`** — motor único y unificado de enrutamiento adaptativo multi-runtime y niveles de esfuerzo Gemini 4 (`Bajo` → `Muy Alto`), gestionando sincronización y persistencia por turno.
-- **`scripts/agy_hooks_src.py`** — guardrails (`108` reglas deny/ask), filtro de tests, auditoría en vivo (`audit.jsonl` con rotación automática a 500 eventos y deduplicación de `event: "route"` en ventana de 30s).
-- **`scripts/office_data.py`, `scripts/office_roster.py`, `scripts/render_office_snapshot.py`, `scripts/office_mcp_server.py`** — datos de telemetría, catálogo de 51 especialistas y servidor MCP (`open_virtual_office`, `office_get_state`, `office_run_doctor`, `office_run_gate_check`).
-- **`scripts/harness_gates.py`** — validador automático `gate check` (`G1..G7`), generador de `CODEBASE-MAP.md` (`map`), análisis `budget` + alerta `/compact`, `dedup`, `sync-issues` (`--dry-run`) y `upgrade` por perfil.
-- **`scripts/enterprise_pack_v5.py` y `harness/company/BRAND-CONTEXT.md`** — pack empresarial con 7 roles de negocio/marketing, 2 subagentes (`gtm-strategist`, `business-analyst`) y contexto reutilizable de marca.
-- **`scripts/harness_cli.py`** — CLI multi-entorno (`wizard`, `health [--json]`, `start [--template ...]`, `reset [--idle]`, `gate check`, `map`, `budget`, `dedup`, `sync-issues`, `upgrade`, `cost-report`, `install-git-hooks`, `models`, `route`, `guard`, `status`, `office`).
-- **`scripts/install_antigravity.py`** — soporta `--profile lean|tech|business|enterprise` y `--no-duplicate` junto a `--into` / `--ide-into` para evitar doble carga con el plugin global.
-- **`assets/office/`** — código fuente modular de la Oficina Virtual (**18 módulos** `<220` líneas c/u, cero emojis, paleta **Warm Editorial Craft**, logo SVG propio, rotación 360° real, sillas 1-a-1 y `planPath()` por pasillos).
+- **`scripts/harness_meta.py` y `scripts/harness_secrets.py`** — Single Source of Truth de versión (`6.0.0`), perfiles (`enterprise`/`tech`/`business`/`lean`), detector/reparador de drift (`drift --fix`) y motor unificado de detección de secretos (hooks + Gate G4 + `pre-commit`).
+- **`scripts/agy_hooks_src.py`** — guardrails (`120` reglas deny/ask), filtro `exec-test` ampliado con telemetría real de `saved_bytes`, auto-handoff en sesiones largas y `audit.jsonl` ASCII-safe con rotación automática.
+- **`scripts/office_data.py`, `scripts/office_roster.py`, `scripts/render_office_snapshot.py`, `scripts/office_mcp_server.py`** — telemetría en vivo, catálogo de 51 especialistas y servidor MCP con **9 tools** (`open_virtual_office`, `office_get_state`, `office_run_doctor`, `office_run_gate_check`, `office_token_audit`, `office_generate_handoff`, `office_test_guard`, `office_read_artifact`, `office_copy_text`).
+- **`scripts/harness_gates.py` y `scripts/harness_eco.py`** — validador `gate check`, `CODEBASE-MAP.md`, `budget`, `token-audit`, `handoff`, `dedup`, `sync-issues` y `upgrade` por perfil.
+- **`scripts/harness_cli.py` y `pyproject.toml`** — CLI universal (`python scripts/harness_cli.py` o `it-engine` tras `pip install -e .`): `wizard`, `health`, `drift`, `projects`, `token-audit`, `handoff`, `start`, `reset`, `gate check`, `map`, `budget`, `report`, `new-skill`, `new-agent`, `dedup`, `sync-issues`, `upgrade`, `cost-report`, `install-git-hooks`, `models`, `route`, `guard`, `status`, `office`.
+- **`assets/office/`** — código fuente modular del Control Center (**19 módulos** `<220` líneas c/u, cero emojis, paleta **Warm Editorial Craft**, `ui-actions.js`, rotación 360° real, minimapa y Tablero SDD).
 - **Control de Versiones y CI**: Repositorio Git en rama `main`, hook `pre-commit` de protección de secretos y matriz CI **`ubuntu-latest` + `windows-latest`** (`.github/workflows/ci.yml`).
 
 ---

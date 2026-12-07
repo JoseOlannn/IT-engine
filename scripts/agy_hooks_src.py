@@ -42,6 +42,11 @@ from routing_engine import (  # noqa: E402
     effort_for_tier,
     plugin_data_write_dirs,
 )
+try:
+    from harness_secrets import ALL_SECRET_PATTERNS as SECRET_PROMPT_PATTERNS, detect_secrets_in_text  # noqa: E402
+except Exception:
+    SECRET_PROMPT_PATTERNS = []  # type: ignore[assignment]
+    detect_secrets_in_text = None  # type: ignore[assignment]
 
 
 _POLICY_CACHE: dict[tuple[str, int, int], list[tuple[str, re.Pattern[str], str]]] = {}
@@ -241,7 +246,11 @@ class Context:
             self.mode = "plugin"
             self.harness_root = Path(plugin_root_env or str(SCRIPT_DIR.parent)).resolve()
         else:
-            self.harness_root = SCRIPT_DIR.parent.parent.resolve()
+            self.harness_root = (
+                SCRIPT_DIR.parent.parent.resolve()
+                if SCRIPT_DIR.parent.name == ".agents"
+                else SCRIPT_DIR.parent.resolve()
+            )
             self.mode = "workspace"
 
         ws_paths = payload.get("workspacePaths") or []
@@ -297,7 +306,7 @@ class Context:
         try:
             self.ensure_state_dir()
             with self.audit_file.open("a", encoding="utf-8") as fh:
-                fh.write(json.dumps(record, ensure_ascii=False) + "\n")
+                fh.write(json.dumps(record, ensure_ascii=True) + "\n")
             if self.audit_file.stat().st_size > 131072:
                 lines = self.audit_file.read_text(encoding="utf-8", errors="replace").splitlines()
                 if len(lines) > 550:
@@ -458,64 +467,19 @@ class Context:
 
 
 # ---------------------------------------------------------------------------
-# Secret detection (Constitution Art. IV)
+# Secret detection (Constitution Art. IV — delegated to harness_secrets.py)
 # ---------------------------------------------------------------------------
-
-SECRET_PROMPT_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
-    ("AWS access key", re.compile(r"\b(AKIA|ASIA)[0-9A-Z]{16}\b")),
-    (
-        "AWS secret key",
-        re.compile(
-            r"(aws_secret_access_key|secret[ _-]?(access[ _-]?)?key)[^A-Za-z0-9]{1,6}[A-Za-z0-9/+]{30,}",
-            re.IGNORECASE,
-        ),
-    ),
-    ("private key", re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----")),
-    (
-        "GitHub token",
-        re.compile(r"(ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}"),
-    ),
-    ("GitLab token", re.compile(r"glpat-[A-Za-z0-9_-]{20,}")),
-    ("Slack token", re.compile(r"xox[abprs]-[A-Za-z0-9-]{10,}")),
-    ("API key (sk-...)", re.compile(r"sk-(ant-|proj-)?[A-Za-z0-9_-]{20,}")),
-    ("Google API key", re.compile(r"AIza[0-9A-Za-z_-]{35}")),
-    (
-        "Azure key",
-        re.compile(
-            r"AccountKey=[A-Za-z0-9/+=]{40,}|SharedAccessSignature=|sig=[A-Za-z0-9%/+=]{30,}"
-        ),
-    ),
-    (
-        "JWT",
-        re.compile(r"eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}"),
-    ),
-    (
-        "password/token assignment",
-        re.compile(
-            r'(password|passwd|pwd|token|api[_-]?key|client[_-]?secret)[ "]*[:=][ "]*[^ "$<{][^ "]{7,}',
-            re.IGNORECASE,
-        ),
-    ),
-    ("credentials in a URL", re.compile(r"[a-z]+://[^/ :@]+:[^/ @]{6,}@", re.IGNORECASE)),
-]
-
 
 def detect_prompt_secrets(text: str) -> list[str]:
     if not text:
         return []
+    if detect_secrets_in_text is not None:
+        return detect_secrets_in_text(text, strict_only=False)
     one_line = text.replace("\n", " ").replace("\r", " ")
     found: list[str] = []
     for label, rx in SECRET_PROMPT_PATTERNS:
         if rx.search(one_line) and label not in found:
             found.append(label)
-    # Extra AWS 40-char base64 check excluding 40-hex git SHAs
-    nosha = re.sub(r"([^A-Za-z0-9/+])[0-9a-f]{40}([^A-Za-z0-9/+=]|$)", r"\1<sha>\2", one_line)
-    if (
-        re.search(r"[^A-Za-z0-9/+][A-Za-z0-9/+]{40}([^A-Za-z0-9/+=]|$)", nosha)
-        and re.search(r"(AKIA|ASIA|aws|secret)", one_line, re.IGNORECASE)
-        and "AWS secret key" not in found
-    ):
-        found.append("AWS secret key")
     return found
 
 
@@ -1007,9 +971,17 @@ def handle_pre_invocation(ctx: Context) -> dict[str, Any]:
                                 c_hi += 1
                     bkt = str(max(1, c_ev // 40))
                     if (c_ev >= 25 or c_hi >= 6) and cache.get("budgetWarnBucket") != bkt:
+                        handoff_note = "ejecuta `python scripts/harness_cli.py handoff` + `/compact` o baja tareas S/M a T0/T1."
+                        if os.environ.get("IT_ENGINE_LAB_AUTO_HANDOFF", "1") == "1":
+                            try:
+                                from harness_eco import generate_handoff_snapshot  # noqa: E402
+
+                                generate_handoff_snapshot(ctx.project_root, ctx.harness_root)
+                                handoff_note = "`harness/state/HANDOFF.md` actualizado automaticamente; listo para `/compact` o baja tareas S/M a T0/T1."
+                            except Exception:
+                                pass
                         chunks.append(
-                            f"[it-engine-lab][finops] Sesión larga ({c_ev} eventos, {c_hi} en T2+): "
-                            "ejecuta `python scripts/harness_cli.py handoff` + `/compact` o baja tareas S/M a T0/T1."
+                            f"[it-engine-lab][finops] Sesión larga ({c_ev} eventos, {c_hi} en T2+): {handoff_note}"
                         )
                         cache["budgetWarnBucket"] = bkt
                         cache_dirty = True
@@ -1065,11 +1037,15 @@ WRAPPER_PREFIX_RE = re.compile(
 )
 
 SIMPLE_TEST_RUNNER_RE = re.compile(
-    r"^\s*(pytest|python(?:3|\.exe)?\s+-m\s+(?:pytest|unittest)|python(?:3|\.exe)?\s+scripts[/\\]test_hooks\.py|"
+    r"^\s*(?:(?:uv\s+run|npx)\s+)?"
+    r"(pytest|python(?:3|\.exe)?\s+-m\s+(?:pytest|unittest)|"
+    r"python(?:3|\.exe)?\s+scripts[/\\](?:test_hooks|test_v5_features|run_evals_offline)\.py|"
+    r"python(?:3|\.exe)?\s+scripts[/\\]install_antigravity\.py\s+--test|"
     r"npm\s+(?:test|run\s+(?:test|build|lint))|pnpm\s+(?:test|build|lint)|yarn\s+(?:test|build|lint)|"
+    r"bun\s+test|vitest|jest|playwright\s+test|flutter\s+test|"
     r"go\s+(?:test|vet)|cargo\s+(?:test|check|build)|mvn\s+(?:test|verify)|gradle\s+test|"
     r"\./gradlew\s+test|dotnet\s+(?:test|build)|invoke-pester|"
-    r"ruff\s+check|mypy|eslint|npx\s+tsc)(\s|$)",
+    r"ruff\s+check|mypy|eslint|tsc|biome\s+check)(\s|$)",
     re.IGNORECASE,
 )
 
@@ -1287,8 +1263,9 @@ def handle_guard_command(ctx: Context) -> dict[str, Any]:
         ctx.ensure_state_dir()
         b64_cmd = base64.b64encode(cmd.strip().encode("utf-8")).decode("ascii")
         hook_path = Path(__file__).resolve()
+        py_inv = "python" if (os.name == "nt" and shutil.which("python")) else f'"{sys.executable}"'
         wrapped = (
-            f'"{sys.executable}" "{hook_path}" exec-test '
+            f'{py_inv} "{hook_path}" exec-test '
             f'--log "{ctx.test_log_file}" --cwd "{ctx.project_root}" --cmd-b64 {b64_cmd}'
         )
         return format_pretool_decision("allow", runtime=runtime, overwrite_cmd=wrapped)
@@ -1747,7 +1724,7 @@ def handle_post_edit(ctx: Context) -> dict[str, Any]:
 VERIFY_CMD_RE = re.compile(
     r"(^|[;&|]|\()\s*(?:sudo\s+|time\s+|env\s+)?(?:"
     r"pytest|python(?:3|\.exe)?\s+-m\s+(?:pytest|unittest|py_compile)|"
-    r"python(?:3|\.exe)?\s+[^\n]*(?:test_hooks\.py|validate\.py|run_evals_offline\.py)|"
+    r"python(?:3|\.exe)?\s+[^\n]*(?:test_hooks\.py|test_v[56]_features\.py|validate\.py|run_evals_offline\.py|install_antigravity\.py\s+--(?:test|check))|"
     r"[^\n]*agy_hooks\.py[\"']?\s+exec-test|"
     r"npm\s+(?:test|run\s+(?:test|lint|build|typecheck))|"
     r"pnpm\s+(?:test|lint|build)|yarn\s+(?:test|lint|build)|"
@@ -2250,14 +2227,34 @@ def handle_exec_test(argv: list[str]) -> int:
     highlights = [f"{idx}:{line}" for idx, line in enumerate(lines, 1) if TEST_ERR_RE.search(line)][:60]
     tail = lines[-40:] if len(lines) > 40 else lines
 
-    print(f"[it-engine-lab] test run exit={rc} — full output saved to: {log_path}")
+    out_lines = [f"[it-engine-lab] test run exit={rc} — full output saved to: {log_path}"]
     if highlights:
-        print("--- failure highlights ---")
-        for h in highlights:
-            print(h)
-    print("--- summary tail (last 40 lines) ---")
-    for t in tail:
-        print(t)
+        out_lines.append("--- failure highlights ---")
+        out_lines.extend(highlights)
+    out_lines.append("--- summary tail (last 40 lines) ---")
+    out_lines.extend(tail)
+    filtered_txt = "\n".join(out_lines) + "\n"
+    raw_bytes = len(output.encode("utf-8", errors="replace"))
+    filtered_bytes = len(filtered_txt.encode("utf-8", errors="replace"))
+    saved_bytes = max(0, raw_bytes - filtered_bytes)
+    if os.environ.get("IT_ENGINE_LAB_AUDIT", os.environ.get("IT_HARNESS_AUDIT", "1")) == "1":
+        try:
+            audit_f = log_path.parent / "audit.jsonl"
+            audit_f.parent.mkdir(parents=True, exist_ok=True)
+            rec = {
+                "ts": utc_now(),
+                "event": "test-filter",
+                "cmd": cmd[:180],
+                "rc": rc,
+                "raw_bytes": raw_bytes,
+                "filtered_bytes": filtered_bytes,
+                "saved_bytes": saved_bytes,
+            }
+            with audit_f.open("a", encoding="utf-8") as fh:
+                fh.write(json.dumps(rec, ensure_ascii=True) + "\n")
+        except Exception:
+            pass
+    sys.stdout.write(filtered_txt)
     return rc
 
 

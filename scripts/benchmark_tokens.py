@@ -271,9 +271,11 @@ def print_markdown(res: dict[str, Any]) -> None:
     s20 = st["session_20_turns"]
     dup = st["duplicate_vs_single_turn"]
 
+    from harness_meta import HARNESS_VERSION  # noqa: E402
+
     print(f"# Benchmark de Ahorro de Tokens — IT Engine Lab (base: {res['baseline_source']}, ~4 B/token)")
     print("")
-    print("| Métrica | Antes (97427ec) | Ahora (v5.6.0) | Ahorro |")
+    print(f"| Métrica | Antes (97427ec) | Ahora (v{HARNESS_VERSION}) | Ahorro |")
     print("|---|---:|---:|---:|")
     for label, key in (
         ("`AGENTS.md` (por turno)", "agents_md"),

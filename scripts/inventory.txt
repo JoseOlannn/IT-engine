@@ -2,6 +2,8 @@ AGENTS.md
 CONSTITUTION.md
 .agents/hooks.json
 .agents/scripts/agy_hooks.py
+.agents/scripts/harness_meta.py
+.agents/scripts/harness_secrets.py
 .agents/scripts/routing_engine.py
 .agents/scripts/office_roster.py
 .agents/scripts/office_data.py
@@ -14,6 +16,7 @@ CONSTITUTION.md
 .agents/assets/office/index.html
 .agents/assets/office/js/renderer-details.js
 .agents/assets/office/js/ui-finops.js
+.agents/assets/office/js/ui-actions.js
 .agents/assets/office/js/mcp-bridge.js
 harness/models/routing.yaml
 harness/restrictions/critical-actions.txt

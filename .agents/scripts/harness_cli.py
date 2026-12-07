@@ -31,6 +31,7 @@ from datetime import date
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
+from urllib.parse import parse_qs, urlparse
 
 
 SCRIPT_DIR = Path(__file__).resolve().parent
@@ -49,12 +50,23 @@ from harness_eco import (  # noqa: E402
     audit_token_footprint,
     generate_handoff_snapshot,
 )
+from harness_meta import (  # noqa: E402
+    HARNESS_VERSION,
+    check_sync_drift,
+    fix_sync_drift,
+)
 from harness_scaffold import (  # noqa: E402
     create_agent_scaffold,
     create_skill_scaffold,
     generate_project_report,
 )
 from office_data import STAFF_DEFS, collect_office_state  # noqa: E402
+from office_mcp_server import (  # noqa: E402
+    copy_text_to_os_clipboard,
+    read_whitelisted_artifact,
+    run_office_doctor,
+    run_office_guard_test,
+)
 from render_office_snapshot import find_roots, render_office_html  # noqa: E402
 from routing_engine import CRITICAL_TOUCHES, TIER_BY_KEY, TIER_TABLE, classify_work, plugin_data_read_dirs  # noqa: E402
 
@@ -576,7 +588,9 @@ def cmd_health(args: argparse.Namespace) -> int:
         and ws_skills.resolve() != global_plugin_skills.resolve()
     )
 
+    drift_info = check_sync_drift(project_root)
     payload = {
+        "version": HARNESS_VERSION,
         "workspace": st["workspace"],
         "project": proj.get("display_name", proj.get("name", "none")),
         "phase": proj.get("phase", 0),
@@ -600,13 +614,15 @@ def cmd_health(args: argparse.Namespace) -> int:
         },
         "pointers": pointers,
         "duplicate_plugin_active": duplicate_plugin_active,
+        "drift_count": drift_info["drift_count"],
+        "global_plugin_version": drift_info["global_plugin_version"],
     }
     if args.json:
         print(json.dumps(payload, indent=2, ensure_ascii=False))
         return 0
 
     status_lbl = "ACTIVO" if payload["hooks_alive"] else "EN ESPERA"
-    print(f"# IT Engine Lab v5.6.0 — Salud Viva y Cambio de Modelos @ {payload['workspace']}")
+    print(f"# IT Engine Lab v{HARNESS_VERSION} — Salud Viva y Cambio de Modelos @ {payload['workspace']}")
     print(f"- Proyecto: {payload['project']} (Fase {payload['phase']}/7)")
     print(f"- Pulso Hooks: **{status_lbl}** (último evento: {payload['last_event_ts'] or 'N/A'}, hace {payload['stale_seconds']}s)")
     print(f"- Turno/Esfuerzo activo: `{payload['live']['active_agent']}` · **{payload['live']['model_name']}** · {payload['live']['effort_es']} ({payload['live']['tier']})")
@@ -623,6 +639,8 @@ def cmd_health(args: argparse.Namespace) -> int:
     runs = payload["real_model_runs"]
     print(f"- Despachos reales por slot: Hydrogen[flash_lite]={runs.get('Gemini 4 Hydrogen [flash_lite]',0)} · Argon[flash]={runs.get('Gemini 4 Argon [flash]',0)} · Neon[flash]={runs.get('Gemini 4 Neon [flash]',0)} · Carbon[pro]={runs.get('Gemini 4 Carbon [pro]',0)} · Orquestador[inherit]={runs.get('Orquestador [inherit]',0)}")
     print(f"- Guardrails: {payload['guardrails']['blocks']} deny / {payload['guardrails']['asks']} force_ask")
+    if drift_info["drift_count"] > 0:
+        print(f"- [AVISO Drift] {drift_info['drift_count']} archivo(s) o versión desincronizados (global={drift_info['global_plugin_version'] or 'n/a'} vs v{HARNESS_VERSION}): ejecuta `python scripts/harness_cli.py drift --fix`.")
     if duplicate_plugin_active:
         print("- [AVISO Tokens] Plugin global + .agents/ activos a la vez (skills duplicadas); al editar este repo puedes pausar el plugin o usar /compact.")
     return 0
@@ -635,10 +653,16 @@ import subprocess
 import sys
 
 PATTERNS = [
-    ("AWS Access Key", re.compile(r"AKIA[0-9A-Z]{16}")),
+    ("AWS Access Key", re.compile(r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b")),
     ("Private Key Block", re.compile(r"-----BEGIN (?:RSA|EC|OPENSSH|DSA|PGP|PRIVATE) KEY-----")),
-    ("GitHub Token", re.compile(r"(?:ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})")),
-    ("Stripe Live Key", re.compile(r"sk_live_[0-9a-zA-Z]{16,}")),
+    ("GitHub Token", re.compile(r"(?:(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})")),
+    ("GitLab Token", re.compile(r"glpat-[A-Za-z0-9_-]{20,}")),
+    ("Stripe Live/Webhook Key", re.compile(r"\b(?:sk_live|rk_live|whsec)_[0-9a-zA-Z]{16,}\b")),
+    ("HuggingFace Token", re.compile(r"\bhf_[A-Za-z0-9]{24,}\b")),
+    ("npm Token", re.compile(r"\bnpm_[A-Za-z0-9]{24,}\b")),
+    ("PyPI Token", re.compile(r"\bpypi-[A-Za-z0-9_-]{32,}\b")),
+    ("SendGrid Key", re.compile(r"\bSG\.[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{20,}\b")),
+    ("API Key (sk-...)", re.compile(r"sk-(?:ant-|proj-)?[A-Za-z0-9_-]{20,}")),
     ("Google API Key", re.compile(r"AIza[0-9A-Za-z_-]{35}")),
     ("Slack Token", re.compile(r"xox[baprs]-[0-9A-Za-z-]{10,}")),
 ]
@@ -724,29 +748,49 @@ def cmd_office(args: argparse.Namespace) -> int:
             def log_message(self, format: str, *msg_args: Any) -> None:
                 return
 
+            def _send_json(self, code: int, obj: Any) -> None:
+                payload = json.dumps(obj, ensure_ascii=False).encode("utf-8")
+                self.send_response(code)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("Content-Length", str(len(payload)))
+                self.end_headers()
+                self.wfile.write(payload)
+
+            def _read_json_body(self) -> dict[str, Any]:
+                try:
+                    raw_len = min(8192, max(0, int(self.headers.get("Content-Length") or "0")))
+                except ValueError:
+                    raw_len = 0
+                if raw_len == 0:
+                    return {}
+                try:
+                    data = json.loads(self.rfile.read(raw_len).decode("utf-8", errors="replace"))
+                    return data if isinstance(data, dict) else {}
+                except Exception:
+                    return {}
+
             def do_GET(self) -> None:  # noqa: N802
                 req_ws, req_hr = find_roots(args.workspace)
-                req_path = self.path.split("?", 1)[0]
+                parsed = urlparse(self.path)
+                req_path = parsed.path
                 if req_path == "/api/state":
-                    payload = json.dumps(
-                        collect_office_state(req_ws, req_hr),
-                        ensure_ascii=False,
-                    ).encode("utf-8")
-                    self.send_response(200)
-                    self.send_header("Content-Type", "application/json; charset=utf-8")
-                    self.send_header("Cache-Control", "no-store")
-                    self.send_header("Content-Length", str(len(payload)))
-                    self.end_headers()
-                    self.wfile.write(payload)
+                    self._send_json(200, collect_office_state(req_ws, req_hr))
                     return
                 if req_path == "/api/gates":
-                    payload = json.dumps(evaluate_gates(req_ws), ensure_ascii=False).encode("utf-8")
-                    self.send_response(200)
-                    self.send_header("Content-Type", "application/json; charset=utf-8")
-                    self.send_header("Cache-Control", "no-store")
-                    self.send_header("Content-Length", str(len(payload)))
-                    self.end_headers()
-                    self.wfile.write(payload)
+                    self._send_json(200, evaluate_gates(req_ws))
+                    return
+                if req_path == "/api/doctor":
+                    self._send_json(200, run_office_doctor(req_ws, req_hr))
+                    return
+                if req_path == "/api/token-audit":
+                    self._send_json(200, audit_token_footprint(req_ws, req_hr))
+                    return
+                if req_path == "/api/artifact":
+                    qs = parse_qs(parsed.query)
+                    aname = (qs.get("name") or [""])[0]
+                    rep = read_whitelisted_artifact(req_ws, aname)
+                    self._send_json(200 if rep.get("ok") else 400, rep)
                     return
 
                 html, _ = render_office_html(str(req_ws), compact=compact)
@@ -758,9 +802,30 @@ def cmd_office(args: argparse.Namespace) -> int:
                 self.end_headers()
                 self.wfile.write(body)
 
+            def do_POST(self) -> None:  # noqa: N802
+                req_ws, req_hr = find_roots(args.workspace)
+                req_path = urlparse(self.path).path
+                body = self._read_json_body()
+                if req_path == "/api/handoff":
+                    rep = generate_handoff_snapshot(req_ws, req_hr)
+                    try:
+                        rep["content"] = Path(rep["path"]).read_text(encoding="utf-8", errors="replace")
+                    except OSError:
+                        rep["content"] = ""
+                    self._send_json(200, rep)
+                    return
+                if req_path == "/api/guard":
+                    cmd_str = str(body.get("command") or "")
+                    self._send_json(200, run_office_guard_test(req_ws, req_hr, cmd_str))
+                    return
+                if req_path == "/api/copy":
+                    self._send_json(200, copy_text_to_os_clipboard(str(body.get("text") or "")))
+                    return
+                self._send_json(404, {"ok": False, "error": f"Unknown endpoint: {req_path}"})
+
         server = ThreadingHTTPServer(("127.0.0.1", port), OfficeHandler)
         url = f"http://127.0.0.1:{port}/"
-        print(f"Serving Live 3D Virtual Office v5.6.0 @ {url} (polling /api/state every 1.5s) [Ctrl+C to stop]")
+        print(f"Serving Live 3D Virtual Office v{HARNESS_VERSION} @ {url} (polling /api/state every 1.5s) [Ctrl+C to stop]")
         if args.open:
             webbrowser.open(url)
         try:
@@ -786,7 +851,7 @@ def cmd_wizard(args: argparse.Namespace) -> int:
     project_root, harness_root = find_roots(args.workspace)
     menu = (
         "\n=====================================================\n"
-        "  IT Engine Lab v5.6.0 — Asistente Rápido en Español\n"
+        f"  IT Engine Lab v{HARNESS_VERSION} — Asistente Rápido en Español\n"
         "=====================================================\n"
         "  [1] Iniciar proyecto nuevo (0 tokens -> harness/specs/projects/)\n"
         "  [2] Abrir Oficina Virtual 3D en vivo (--serve --open)\n"
@@ -976,7 +1041,7 @@ def cmd_token_audit(args: argparse.Namespace) -> int:
     if args.json:
         print(json.dumps(res, ensure_ascii=False, indent=2))
     else:
-        print(f"# IT Engine Lab v5.6.0 — Token Audit @ {res['workspace']}")
+        print(f"# IT Engine Lab v{HARNESS_VERSION} — Token Audit @ {res['workspace']}")
         print(
             f"- Estático / turno: ~{res['total_tokens_per_turn']} tok "
             f"(workspace: ~{res['workspace_tokens_per_turn']} tok | plugins activos: ~{res['plugins_tokens_per_turn']} tok)"
@@ -1004,8 +1069,68 @@ def cmd_handoff(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_drift(args: argparse.Namespace) -> int:
+    project_root, _ = find_roots(args.workspace)
+    gdir = Path(args.global_plugin_dir).resolve() if getattr(args, "global_plugin_dir", None) else None
+    res = fix_sync_drift(project_root, global_plugin_dir=gdir) if args.fix else check_sync_drift(project_root, global_plugin_dir=gdir)
+    if args.json:
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+    else:
+        status = "SYNC OK (0 drift)" if res["ok"] else f"DRIFT DETECTED ({res['drift_count']})"
+        print(f"# IT Engine Lab v{HARNESS_VERSION} — Drift Check @ {res['workspace']} -> {status}")
+        print(f"- Checked files: {res['checked_files']} | local_plugin={res['local_plugin_version'] or 'n/a'} | global_plugin={res['global_plugin_version'] or 'n/a'}")
+        for d in res["drifted"][:25]:
+            print(f"  - [{d['scope']}] {d['path']} -> {d['reason']}")
+        if res.get("synced"):
+            print(f"- Synced targets: {', '.join(res['synced'])}")
+    return 0 if res["ok"] else 1
+
+
+def cmd_projects(args: argparse.Namespace) -> int:
+    project_root, _ = find_roots(args.workspace)
+    proj_dir = project_root / "harness" / "specs" / "projects"
+    prog_path = project_root / "harness" / "state" / "PROGRESS.md"
+    from office_data import parse_progress  # noqa: E402
+
+    prog, _ = parse_progress(prog_path)
+    active_slug = str(prog.get("slug") or prog.get("project") or "none").strip()
+
+    if args.switch:
+        target_slug = args.switch.strip()
+        if not (proj_dir / target_slug).is_dir():
+            err = {"ok": False, "error": f"Project slug not found: {target_slug}"}
+            print(json.dumps(err) if args.json else f"ERROR: {err['error']}", file=sys.stderr)
+            return 1
+        _update_progress_frontmatter(prog_path, target_slug, f"Switched active project to {target_slug}", reset_gates=False)
+        active_slug = target_slug
+
+    items: list[dict[str, Any]] = []
+    if proj_dir.is_dir():
+        for pd in sorted(p for p in proj_dir.iterdir() if p.is_dir()):
+            items.append(
+                {
+                    "slug": pd.name,
+                    "active": pd.name == active_slug,
+                    "spec": (pd / "spec.md").is_file(),
+                    "plan": (pd / "plan.md").is_file(),
+                    "tasks": (pd / "tasks.md").is_file(),
+                    "credentials": (pd / "credentials.md").is_file(),
+                }
+            )
+    payload = {"ok": True, "workspace": str(project_root), "active": active_slug, "count": len(items), "projects": items}
+    if args.json:
+        print(json.dumps(payload, ensure_ascii=False, indent=2))
+    else:
+        print(f"# IT Engine Lab v{HARNESS_VERSION} — SDD Projects ({len(items)}) | active={active_slug}")
+        for it in items:
+            mark = "*" if it["active"] else " "
+            flags = " ".join(k for k in ("spec", "plan", "tasks", "credentials") if it[k])
+            print(f"  [{mark}] {it['slug']:28s} ({flags or 'empty'})")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="IT Engine Lab Universal Multi-IDE & CLI Tool (v5.6.0)")
+    parser = argparse.ArgumentParser(description=f"IT Engine Lab Universal Multi-IDE & CLI Tool (v{HARNESS_VERSION})")
     sub = parser.add_subparsers(dest="subcmd", required=True)
 
     p_wizard = sub.add_parser("wizard", help="Interactive beginner-friendly Spanish menu")
@@ -1148,6 +1273,19 @@ def main(argv: list[str] | None = None) -> int:
     p_ho.add_argument("--out", help="Output Markdown path (default: harness/state/HANDOFF.md)")
     p_ho.add_argument("--json", action="store_true", help="Emit JSON output")
     p_ho.set_defaults(func=cmd_handoff)
+
+    p_dr = sub.add_parser("drift", help="Verify or repair SHA-256 & version drift across workspace, .agents/ and plugins")
+    p_dr.add_argument("--workspace", help="Workspace directory")
+    p_dr.add_argument("--global-plugin-dir", help="Override global plugin directory for inspection/testing")
+    p_dr.add_argument("--fix", action="store_true", help="Synchronize drifted copies automatically")
+    p_dr.add_argument("--json", action="store_true", help="Emit JSON output")
+    p_dr.set_defaults(func=cmd_drift)
+
+    p_pr = sub.add_parser("projects", help="List SDD projects in harness/specs/projects/ or switch active slug")
+    p_pr.add_argument("--workspace", help="Workspace directory")
+    p_pr.add_argument("--switch", help="Switch active project slug in harness/state/PROGRESS.md")
+    p_pr.add_argument("--json", action="store_true", help="Emit JSON output")
+    p_pr.set_defaults(func=cmd_projects)
 
     ns = parser.parse_args(argv)
     return int(ns.func(ns))

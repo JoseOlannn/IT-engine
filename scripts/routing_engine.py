@@ -133,8 +133,9 @@ MECHANICAL_DOCS_RE = re.compile(
 )
 FAST_LOOKUP_RE = re.compile(
     r"\b(research|busca|lookup|inspecciona|inspect|lista\b|consulta\b|query\b|\bsql\b|finops|costos?|"
-    r"costo|credenciales|credential|verifica\s+r[aá]pido|checa\b|estado\b|triage|"
-    r"pricing|ltv|cac|unit\s+economics|roi|crm|presupuesto)\b",
+    r"costo|credenciales|credential|verifica\s+r[aá]pido|checa\b|estado\b|status\b|triage|"
+    r"pricing|ltv|cac|unit\s+economics|roi|crm|presupuesto|qu[eé]\s+se\s+puede\s+mejorar|"
+    r"revisa\s+r[aá]pido|token.?audit|drift)\b",
     re.IGNORECASE,
 )
 IMPL_RE = re.compile(

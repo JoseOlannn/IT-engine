@@ -3,6 +3,7 @@ let _MCP_READY = false;
 let _MCP_INFLIGHT = false;
 let _POLL_INFLIGHT = false;
 let _MCP_LAST_INIT = 0;
+let _MCP_HOST_CAPS = {};
 const _MCP_PENDING = {};
 
 function _postToHost(msg) {
@@ -10,17 +11,17 @@ function _postToHost(msg) {
   try { window.parent.postMessage(msg, "*"); } catch (_) {}
 }
 
-function mcpCallTool(name, args) {
+function _mcpRequest(method, params) {
   return new Promise((resolve, reject) => {
     const id = _MCP_NEXT_ID++;
-    const timer = setTimeout(() => {
-      delete _MCP_PENDING[id];
-      reject(new Error("MCP timeout"));
-    }, 4500);
+    const timer = setTimeout(() => { delete _MCP_PENDING[id]; reject(new Error("MCP timeout")); }, 4500);
     _MCP_PENDING[id] = { resolve, reject, timer };
-    _postToHost({ jsonrpc: "2.0", id: id, method: "tools/call", params: { name: name, arguments: args || {} } });
+    _postToHost({ jsonrpc: "2.0", id: id, method: method, params: params || {} });
   });
 }
+
+function mcpCallTool(name, args) { return _mcpRequest("tools/call", { name: name, arguments: args || {} }); }
+function mcpSendMessage(text) { return _mcpRequest("ui/message", { role: "user", content: [{ type: "text", text: String(text || "") }] }); }
 
 function applyIncomingState(nextState, modeTag) {
   if (!nextState || typeof nextState !== "object") return;
@@ -30,13 +31,19 @@ function applyIncomingState(nextState, modeTag) {
   if (typeof syncRuntimeAgents === "function") syncRuntimeAgents();
   if (typeof updateTopHud === "function") updateTopHud();
   if (typeof renderLiveBanner === "function") renderLiveBanner();
-  if (typeof renderDrawer === "function") renderDrawer();
+  const actEl = document.activeElement;
+  const insEl = document.getElementById("inspector");
+  const typingInInspector = Boolean(actEl && insEl && insEl.contains(actEl) && (actEl.tagName === "INPUT" || actEl.tagName === "TEXTAREA"));
+  if (typeof renderDrawer === "function" && !typingInInspector) renderDrawer();
   if (typeof renderFlowView === "function" && VIEW_MODE === "flow") renderFlowView();
 }
 
+function isStandaloneHttp() {
+  return Boolean(window.location && window.location.protocol && window.location.protocol.startsWith("http") && (!window.parent || window.parent === window));
+}
+
 function initMcpBridge() {
-  const isHttp = window.location.protocol && window.location.protocol.startsWith("http");
-  if (isHttp) {
+  if (isStandaloneHttp()) {
     TRANSPORT_MODE = "http";
     return;
   }
@@ -45,8 +52,9 @@ function initMcpBridge() {
 
   const initId = _MCP_NEXT_ID++;
   _MCP_PENDING[initId] = {
-    resolve: () => {
+    resolve: res => {
       _MCP_READY = true;
+      _MCP_HOST_CAPS = (res && res.hostCapabilities) || {};
       TRANSPORT_MODE = "mcp";
       _postToHost({ jsonrpc: "2.0", method: "ui/notifications/initialized", params: {} });
       pollLiveStateNow();
@@ -60,7 +68,7 @@ function initMcpBridge() {
     method: "ui/initialize",
     params: {
       protocolVersion: "2026-01-26",
-      appInfo: { name: "IT Engine Office", version: "5.0.0" },
+      appInfo: { name: "IT Engine Office", version: "6.0.0" },
       appCapabilities: {}
     }
   });
@@ -68,8 +76,7 @@ function initMcpBridge() {
 
 function pollLiveStateNow() {
   if (_POLL_INFLIGHT) return;
-  const isHttp = window.location.protocol && window.location.protocol.startsWith("http");
-  if (isHttp) {
+  if (isStandaloneHttp()) {
     _POLL_INFLIGHT = true;
     fetch("/api/state", { cache: "no-store" })
       .then(r => r.ok ? r.json() : null)
@@ -112,7 +119,7 @@ window.addEventListener("message", ev => {
   }
   if ((msg.method === "ui/notifications/tool-result" || msg.method === "ui/notifications/tool-input") && msg.params) {
     _MCP_READY = true;
-    const nextState = msg.params.structuredContent || msg.params.state;
+    const nextState = msg.params.structuredContent || (msg.params.result && msg.params.result.structuredContent) || msg.params.state;
     if (nextState) applyIncomingState(nextState, "mcp");
     return;
   }

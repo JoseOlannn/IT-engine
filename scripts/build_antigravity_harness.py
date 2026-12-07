@@ -8,10 +8,15 @@ from __future__ import annotations
 import json
 import re
 import shutil
+import sys
 import tempfile
 from pathlib import Path
 
-HARNESS_VERSION = "5.6.0"
+SCRIPT_DIR = Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+
+from harness_meta import HARNESS_VERSION, RUNTIME_SCRIPT_FILES  # noqa: E402
 
 
 WORKSPACE_ROOT = Path(__file__).resolve().parent.parent
@@ -95,7 +100,7 @@ Orchestrator for **IT Engine Lab**. Pick the right role skill, subagent and chea
 ## Skills (50), Subagents (17) & Gemini 4 Tiers
 - **33 `role-*`** (26 tech + 7 enterprise/GTM/legal/finance) + **17 cross-cutting** (`--profile tech|business|enterprise|lean`).
 - **Tiers**: `T0` Hydrogen (`flash_lite`: docs, copy, `/retro`) · `T1_fast` Argon (`flash`: research, FinOps, credentials) · `T1` Neon (`flash`: `S/M` code, tests, UX) · `T2` Carbon (`pro`: Orchestrator, G1–G3, `architect`, `critic`, security, `debugger`, `evaluator`) · `T3` Carbon+`/boost` (critical/`prod`/`IAM`/SEV1).
-- **CLI** (`python scripts/harness_cli.py`): `wizard|health|token-audit|handoff|start|gate check|map|budget|report|new-skill|new-agent|dedup|upgrade|route|guard|office --serve --open`.
+- **CLI** (`python scripts/harness_cli.py` o `it-engine`): `wizard|health|drift|projects|token-audit|handoff|start|gate check|map|budget|report|new-skill|new-agent|dedup|upgrade|route|guard|office --serve --open`.
 """
 
 
@@ -112,6 +117,20 @@ ask ::: (^|[;&| ])(winget|choco|scoop)[ ]+(install|uninstall|upgrade|remove)([ ]
 ask ::: \\|[ ]*(invoke-expression|iex)([ ]|$) ::: piping downloaded content into Invoke-Expression (iex)
 ask ::: (^|[;&| ])(invoke-webrequest|iwr|invoke-restmethod|irm)[ ]+[^;&|]*-method[ ]+(post|put|patch|delete)([ ]|$) ::: HTTP mutation through PowerShell web cmdlets
 ask ::: (^|[;&| ])(powershell|pwsh)(\\.exe)?[ ]+[^;&|]*(-encodedcommand|-enc)([ ]|$) ::: encoded PowerShell command can hide a critical action
+
+# ---- Modern Cloud, SaaS & Supply-Chain (v6.0) -----------------------------------------------
+deny ::: (^|[;&| ])git[ ]+push[^;&|]*--mirror([ ]|$) ::: git push --mirror overwrites all remote refs
+deny ::: (^|[;&| ])supabase[ ]+(db[ ]+reset[^;&|]*--linked|projects[ ]+delete)([ ]|$) ::: destructive Supabase linked database reset or project deletion
+deny ::: (^|[;&| ])mongosh[^;&|]*dropDatabase\\s*\\( ::: dropping a MongoDB database via mongosh
+deny ::: (^|[;&| ])(remove-azresourcegroup|remove-azstorageaccount)([ ]|$) ::: destructive Azure PowerShell resource removal
+ask ::: (^|[;&| ])(gh|glab)[ ]+(secret|variable)[ ]+(delete|remove)([ ]|$) ::: deleting CI/CD secrets or variables
+ask ::: (^|[;&| ])supabase[ ]+db[ ]+(reset|push)([ ]|$) ::: Supabase database reset or schema push
+ask ::: (^|[;&| ])twine[ ]+upload([ ]|$) ::: publishing Python package to PyPI
+ask ::: (^|[;&| ])npm[ ]+publish[^;&|]*--access[ ]+public([ ]|$) ::: publishing public npm package
+ask ::: (^|[;&| ])stripe[ ][^;&|]*--live([ ]|$) ::: Stripe CLI command targeting live mode
+ask ::: (^|[;&| ])aws[ ]+ecr[ ]+batch-delete-image([ ]|$) ::: deleting container images from AWS ECR
+ask ::: (^|[;&| ])clear-content[ ]+[^;&|]*(c:\\\\|c:/|\\$env:|/etc/) ::: clearing contents of a system or root file on Windows
+ask ::: (^|[;&| ])chmod[ ]+[0-7]*777[ ]+/(etc|usr|var|bin|sbin|root|boot)([ /]|$) ::: world-writable permissions on a system directory
 """
 
 
@@ -285,7 +304,7 @@ name: virtual-office
 description: >-
   Open or render the IT Engine Lab Virtual Agent Office ("La Oficina Virtual de Agentes")
   showing all 7 enterprise/engineering departments, 17 subagents, 33 specialist roles, 7-phase pipeline,
-  live steps & model/effort telemetry, task board, and 108 security guardrails. Use whenever the user asks to see the agents,
+  live steps & model/effort telemetry, interactive control center, task board, and 120 security guardrails. Use whenever the user asks to see the agents,
   office view, dashboard, visual status, or invokes /virtual-office.
 ---
 
@@ -327,7 +346,7 @@ Usa la herramienta nativa `run_workflow` apuntando a los scripts en `harness/wor
 """
 
 
-PLUGIN_README_MD = """# IT Engine Lab — Plugin Multi-Entorno para Antigravity, Gemini CLI, VS Code y Cursor (v5.6.0)
+PLUGIN_README_MD = f"""# IT Engine Lab — Plugin Multi-Entorno para Antigravity, Gemini CLI, VS Code y Cursor (v{HARNESS_VERSION})
 
 Port nativo multi-entorno del harness [IT Engine Lab](https://github.com/isaialejandro/it-engine-lab) usando Python 3 estándar.
 
@@ -343,8 +362,8 @@ Port nativo multi-entorno del harness [IT Engine Lab](https://github.com/isaiale
 
 - **Constitución (11 Artículos) + Router (`rules/AGENTS.md` + `GEMINI.md`)** y **11 Reglas con `trigger: glob`** (`--rules-into` / `--ide-into`).
 - **17 Subagentes (`agents/*.md`)**, **50 Skills (`skills/*/SKILL.md`)** y **Workflows Paralelos (`harness/workflows/*.py`)**.
-- **Puentes VS Code, Cursor y CLI (`scripts/harness_cli.py wizard | start | cost-report | office --serve`)**.
-- **Oficina Virtual Architectural Studio (`IT Engine Office` MCP App)** con **51 especialistas** y 108 guardrails.
+- **Puentes VS Code, Cursor y CLI (`scripts/harness_cli.py wizard | health | drift | projects | token-audit | handoff | start | office --serve`)**.
+- **Oficina Virtual Architectural Studio (`IT Engine Office` MCP App)** con **51 especialistas**, Control Center interactivo y **120 guardrails**.
 """
 
 
@@ -1065,6 +1084,8 @@ def build_harness_tree(dst_harness: Path, preserve_user_state: bool = False) -> 
         "state/audit.jsonl",
         "state/live-activity.json",
         "state/last-test-output.log",
+        "state/CODEBASE-MAP.md",
+        "state/HANDOFF.md",
         "feedback/LESSONS.md",
     )
     if preserve_user_state and dst_harness.exists():
@@ -1088,11 +1109,14 @@ def build_harness_tree(dst_harness: Path, preserve_user_state: bool = False) -> 
             shutil.rmtree(dst_harness)
         shutil.copytree(src_harness, dst_harness)
 
-    # Critical actions + Windows/PowerShell rules
+    # Critical actions + Windows/PowerShell + v6.0 modern cloud/SaaS rules
     crit_path = dst_harness / "restrictions" / "critical-actions.txt"
     crit_txt = crit_path.read_text(encoding="utf-8").rstrip()
     if "# ---- Windows & PowerShell" not in crit_txt:
         crit_path.write_text(crit_txt + "\n" + WINDOWS_CRITICAL_RULES.lstrip("\n"), encoding="utf-8")
+    elif "# ---- Modern Cloud, SaaS & Supply-Chain" not in crit_txt:
+        v6_block = WINDOWS_CRITICAL_RULES.split("# ---- Modern Cloud, SaaS & Supply-Chain", 1)[1]
+        crit_path.write_text(crit_txt + "\n\n# ---- Modern Cloud, SaaS & Supply-Chain" + v6_block, encoding="utf-8")
 
     # Antigravity routing.yaml
     (dst_harness / "models" / "routing.yaml").write_text(ANTIGRAVITY_ROUTING_YAML, encoding="utf-8")
@@ -1153,7 +1177,7 @@ def sync_workspace_scripts_and_assets() -> None:
     agents_scripts = WORKSPACE_ROOT / ".agents" / "scripts"
     agents_scripts.mkdir(parents=True, exist_ok=True)
     shutil.copy2(WORKSPACE_ROOT / "scripts" / "agy_hooks_src.py", agents_scripts / "agy_hooks.py")
-    for name in ("routing_engine.py", "office_roster.py", "office_data.py", "office_mcp_server.py", "render_office_snapshot.py", "harness_gates.py", "harness_scaffold.py", "harness_eco.py", "harness_cli.py"):
+    for name in RUNTIME_SCRIPT_FILES:
         shutil.copy2(WORKSPACE_ROOT / "scripts" / name, agents_scripts / name)
 
     # Remove obsolete monolithic office_template.html if present; bundle in-memory from assets/office/
@@ -1251,18 +1275,11 @@ def build_inventory_file() -> None:
         "CONSTITUTION.md",
         ".agents/hooks.json",
         ".agents/scripts/agy_hooks.py",
-        ".agents/scripts/routing_engine.py",
-        ".agents/scripts/office_roster.py",
-        ".agents/scripts/office_data.py",
-        ".agents/scripts/office_mcp_server.py",
-        ".agents/scripts/render_office_snapshot.py",
-        ".agents/scripts/harness_gates.py",
-        ".agents/scripts/harness_scaffold.py",
-        ".agents/scripts/harness_eco.py",
-        ".agents/scripts/harness_cli.py",
+        *[f".agents/scripts/{fn}" for fn in RUNTIME_SCRIPT_FILES],
         ".agents/assets/office/index.html",
         ".agents/assets/office/js/renderer-details.js",
         ".agents/assets/office/js/ui-finops.js",
+        ".agents/assets/office/js/ui-actions.js",
         ".agents/assets/office/js/mcp-bridge.js",
         "harness/models/routing.yaml",
         "harness/restrictions/critical-actions.txt",
@@ -1306,7 +1323,7 @@ def build_plugin_bundle() -> None:
         "name": "it-engine-lab",
         "displayName": "IT Engine Lab",
         "version": HARNESS_VERSION,
-        "description": f"Enterprise & engineering multi-runtime harness (v{HARNESS_VERSION} · 51 specialists, 50 skills, 17 subagents, 108 guardrails & 3D Studio Office).",
+        "description": f"Enterprise & engineering multi-runtime harness (v{HARNESS_VERSION} · 51 specialists, 50 skills, 17 subagents, 120 guardrails & 3D Control Center Office).",
         "logo": "assets/logo.svg",
         "suggestedPrompts": [
             "Open the Virtual Agent Office with /virtual-office",
@@ -1368,7 +1385,7 @@ def build_multi_ide_bridges(root: Path) -> None:
     gemini_md = (
         f"# IT Engine Lab — Gemini CLI / Multi-IDE (v{HARNESS_VERSION})\n\n"
         "Sigue `CONSTITUTION.md` y `AGENTS.md` (`harness/models/routing.yaml`). Respuesta silenciosa: 3-6 líneas.\n"
-        "CLI (`python scripts/harness_cli.py`): `wizard|health|token-audit|handoff|start|gate check|map|budget|report|new-skill|new-agent|dedup|upgrade|route|guard|office --serve --open`\n"
+        "CLI (`python scripts/harness_cli.py` | `it-engine`): `wizard|health|drift|projects|token-audit|handoff|start|gate check|map|budget|report|new-skill|new-agent|dedup|upgrade|route|guard|office --serve --open`\n"
     )
     (root / "GEMINI.md").write_text(gemini_md, encoding="utf-8")
 
@@ -1474,6 +1491,62 @@ def build_multi_ide_bridges(root: Path) -> None:
                 "type": "shell",
                 "command": "python",
                 "args": [".agents/scripts/harness_cli.py", "status"],
+                "problemMatcher": [],
+            },
+            {
+                "label": "IT Engine: Verificar Compuertas G1-G7 (gate check)",
+                "type": "shell",
+                "command": "python",
+                "args": [".agents/scripts/harness_cli.py", "gate", "check"],
+                "problemMatcher": [],
+            },
+            {
+                "label": "IT Engine: Auditoria de Tokens (token-audit)",
+                "type": "shell",
+                "command": "python",
+                "args": [".agents/scripts/harness_cli.py", "token-audit"],
+                "problemMatcher": [],
+            },
+            {
+                "label": "IT Engine: Generar Handoff /compact (handoff)",
+                "type": "shell",
+                "command": "python",
+                "args": [".agents/scripts/harness_cli.py", "handoff"],
+                "problemMatcher": [],
+            },
+            {
+                "label": "IT Engine: Mapa del Codebase (map)",
+                "type": "shell",
+                "command": "python",
+                "args": [".agents/scripts/harness_cli.py", "map"],
+                "problemMatcher": [],
+            },
+            {
+                "label": "IT Engine: Presupuesto de Sesion (budget)",
+                "type": "shell",
+                "command": "python",
+                "args": [".agents/scripts/harness_cli.py", "budget"],
+                "problemMatcher": [],
+            },
+            {
+                "label": "IT Engine: Reporte Ejecutivo (report)",
+                "type": "shell",
+                "command": "python",
+                "args": [".agents/scripts/harness_cli.py", "report"],
+                "problemMatcher": [],
+            },
+            {
+                "label": "IT Engine: Verificar Drift y Sync (drift)",
+                "type": "shell",
+                "command": "python",
+                "args": [".agents/scripts/harness_cli.py", "drift"],
+                "problemMatcher": [],
+            },
+            {
+                "label": "IT Engine: Listar Proyectos SDD (projects)",
+                "type": "shell",
+                "command": "python",
+                "args": [".agents/scripts/harness_cli.py", "projects"],
                 "problemMatcher": [],
             },
         ],

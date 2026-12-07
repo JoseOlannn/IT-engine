@@ -71,3 +71,13 @@ body.theme-night .flow-sec, body.theme-night .flow-card { background: #281E17; b
 body.theme-night .flow-gate, body.theme-night .effort-step { background: #1C1510; border-color: #5C432C; color: #CDBBA6; }
 body.theme-night .flow-gate.passed, body.theme-night .flow-card.working { background: #273D20; border-color: #5A9446; color: #A6D694; }
 body.theme-night .effort-step.active { background: #4A3814; border-color: #F6CE55; color: #FEF4D1; }
+.action-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.code-preview { margin: 6px 0 0; padding: 8px; border-radius: 8px; border: 1px solid #D6CCB8; background: #FAF5E8; color: #3B2818; font-size: 10px; line-height: 1.4; max-height: 190px; overflow: auto; white-space: pre-wrap; word-break: break-word; }
+body.theme-night .code-preview { background: #1A140F; border-color: #5C432C; color: #F4EAD8; }
+.guard-badge-allow { background: #E4F2DC; color: #2F5D24; border-color: #5A9446; }
+.guard-badge-ask { background: #FEF4D1; color: #8A520B; border-color: #EE921D; }
+.guard-badge-deny { background: #FCE4E4; color: #8E1B1B; border-color: #C94A4A; }
+.task-board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.task-col { background: rgba(255, 253, 248, 0.72); border: 1px solid #E5DAC4; border-radius: 8px; padding: 7px; }
+.task-pill { font-size: 10px; padding: 4px 5px; border-top: 1px solid #EFE9DC; line-height: 1.35; }
+body.theme-night .task-col { background: rgba(42, 31, 22, 0.75); border-color: #5C432C; }

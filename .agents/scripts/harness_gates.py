@@ -12,6 +12,20 @@ import sys
 from pathlib import Path
 from typing import Any
 
+SCRIPT_DIR = Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+
+from harness_meta import (  # noqa: E402
+    BUSINESS_CORE_AGENTS as _BIZ_AGENTS,
+    BUSINESS_CORE_SKILLS as _BIZ_SKILLS,
+    ENTERPRISE_AGENT_NAMES as _ENT_AGENTS,
+    ENTERPRISE_SKILL_NAMES as _ENT_SKILLS,
+    LEAN_CORE_AGENTS as _LEAN_AGENTS,
+    LEAN_CORE_SKILLS as _LEAN_SKILLS,
+)
+from harness_secrets import has_leaked_secret  # noqa: E402
+
 
 SKIP_DIRS = {
     ".git", "node_modules", ".venv", "venv", "__pycache__", "dist", "build",
@@ -21,25 +35,7 @@ TEXT_EXTS = {
     ".py", ".js", ".ts", ".tsx", ".jsx", ".css", ".html", ".md", ".yaml", ".yml",
     ".json", ".sh", ".ps1", ".toml", ".sql", ".go", ".java", ".kt", ".rs",
 }
-SECRET_SCAN_RE = re.compile(r"(AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9]{20,})")
 VERIFY_FIELD_RE = re.compile(r"[`*_]*\bverify[`*_]*\s*:\s*(.+)", re.IGNORECASE)
-_ENT_SKILLS = {
-    "role-marketing-pm", "role-growth-seo", "role-copywriter-brand", "role-sales-revops",
-    "role-customer-success", "role-legal-compliance", "role-finance-bizops",
-}
-_ENT_AGENTS = {"gtm-strategist", "business-analyst"}
-_BIZ_SKILLS = {
-    "protocol", "quickstart", "sdd-spec", "sdd-plan", "sdd-tasks", "route",
-    "runbook", "retro", "harness-doctor", "virtual-office",
-    "role-product-owner", "role-project-manager", "role-data-analyst", "role-ux-ui",
-    *_ENT_SKILLS,
-}
-_BIZ_AGENTS = {"planner", "critic", "researcher", "doc-writer", "retro", *_ENT_AGENTS}
-_LEAN_SKILLS = {
-    "protocol", "quickstart", "git-workflow", "harness-doctor", "virtual-office",
-    "role-developer", "role-ux-ui", "role-backend-api", "role-qa-automation", "role-project-manager",
-}
-_LEAN_AGENTS = {"planner", "implementer", "tester", "critic", "debugger", "doc-writer"}
 
 
 def _read_progress_and_tasks(project_root: Path) -> tuple[dict[str, Any], Path | None]:
@@ -112,8 +108,9 @@ def evaluate_gates(project_root: Path, gate_filter: str = "all") -> dict[str, An
     results.append({"gate": "G3", "status": "PASS" if g3_ok else "FAIL", "evidence": f"plan={'ok' if plan_f else 'missing'}, tasks={len(task_lines)}, verify={verify_cnt}"})
 
     cred_txt = cred_f.read_text(encoding="utf-8", errors="replace") if cred_f else ""
-    g4_ok = bool(cred_f) and not SECRET_SCAN_RE.search(cred_txt)
-    results.append({"gate": "G4", "status": "PASS" if g4_ok else "FAIL", "evidence": f"credentials={'ok' if cred_f else 'missing'}, secrets_leaked={bool(SECRET_SCAN_RE.search(cred_txt))}"})
+    leaked = has_leaked_secret(cred_txt, strict_only=True)
+    g4_ok = bool(cred_f) and not leaked
+    results.append({"gate": "G4", "status": "PASS" if g4_ok else "FAIL", "evidence": f"credentials={'ok' if cred_f else 'missing'}, secrets_leaked={leaked}"})
 
     log_bad = bool(test_log_txt) and ("failed" in test_log_txt.lower() and "0 failed" not in test_log_txt.lower())
     g5_ok = (not unverified) and (not log_bad) and (str(gates_map.get("G5", "")).lower() == "passed" or bool(test_log_txt))

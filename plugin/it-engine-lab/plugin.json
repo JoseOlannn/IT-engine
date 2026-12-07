@@ -1,8 +1,8 @@
 {
   "name": "it-engine-lab",
   "displayName": "IT Engine Lab",
-  "version": "5.6.0",
-  "description": "Enterprise & engineering multi-runtime harness (v5.6.0 \u00b7 51 specialists, 50 skills, 17 subagents, 108 guardrails & 3D Studio Office).",
+  "version": "6.0.0",
+  "description": "Enterprise & engineering multi-runtime harness (v6.0.0 \u00b7 51 specialists, 50 skills, 17 subagents, 120 guardrails & 3D Control Center Office).",
   "logo": "assets/logo.svg",
   "suggestedPrompts": [
     "Open the Virtual Agent Office with /virtual-office",

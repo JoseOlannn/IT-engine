@@ -139,3 +139,17 @@ ask ::: (^|[;&| ])(winget|choco|scoop)[ ]+(install|uninstall|upgrade|remove)([ ]
 ask ::: \|[ ]*(invoke-expression|iex)([ ]|$) ::: piping downloaded content into Invoke-Expression (iex)
 ask ::: (^|[;&| ])(invoke-webrequest|iwr|invoke-restmethod|irm)[ ]+[^;&|]*-method[ ]+(post|put|patch|delete)([ ]|$) ::: HTTP mutation through PowerShell web cmdlets
 ask ::: (^|[;&| ])(powershell|pwsh)(\.exe)?[ ]+[^;&|]*(-encodedcommand|-enc)([ ]|$) ::: encoded PowerShell command can hide a critical action
+
+# ---- Modern Cloud, SaaS & Supply-Chain (v6.0) -----------------------------------------------
+deny ::: (^|[;&| ])git[ ]+push[^;&|]*--mirror([ ]|$) ::: git push --mirror overwrites all remote refs
+deny ::: (^|[;&| ])supabase[ ]+(db[ ]+reset[^;&|]*--linked|projects[ ]+delete)([ ]|$) ::: destructive Supabase linked database reset or project deletion
+deny ::: (^|[;&| ])mongosh[^;&|]*dropDatabase\s*\( ::: dropping a MongoDB database via mongosh
+deny ::: (^|[;&| ])(remove-azresourcegroup|remove-azstorageaccount)([ ]|$) ::: destructive Azure PowerShell resource removal
+ask ::: (^|[;&| ])(gh|glab)[ ]+(secret|variable)[ ]+(delete|remove)([ ]|$) ::: deleting CI/CD secrets or variables
+ask ::: (^|[;&| ])supabase[ ]+db[ ]+(reset|push)([ ]|$) ::: Supabase database reset or schema push
+ask ::: (^|[;&| ])twine[ ]+upload([ ]|$) ::: publishing Python package to PyPI
+ask ::: (^|[;&| ])npm[ ]+publish[^;&|]*--access[ ]+public([ ]|$) ::: publishing public npm package
+ask ::: (^|[;&| ])stripe[ ][^;&|]*--live([ ]|$) ::: Stripe CLI command targeting live mode
+ask ::: (^|[;&| ])aws[ ]+ecr[ ]+batch-delete-image([ ]|$) ::: deleting container images from AWS ECR
+ask ::: (^|[;&| ])clear-content[ ]+[^;&|]*(c:\\|c:/|\$env:|/etc/) ::: clearing contents of a system or root file on Windows
+ask ::: (^|[;&| ])chmod[ ]+[0-7]*777[ ]+/(etc|usr|var|bin|sbin|root|boot)([ /]|$) ::: world-writable permissions on a system directory

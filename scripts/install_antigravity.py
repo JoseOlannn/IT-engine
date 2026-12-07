@@ -27,6 +27,20 @@ from pathlib import Path
 
 
 SCRIPT_DIR = Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+
+from harness_meta import (  # noqa: E402
+    BUSINESS_CORE_AGENTS,
+    BUSINESS_CORE_SKILLS,
+    ENTERPRISE_AGENT_NAMES,
+    ENTERPRISE_SKILL_NAMES,
+    GLOBAL_PLUGIN_DIR as GLOBAL_PLUGIN_DST,
+    LEAN_CORE_AGENTS,
+    LEAN_CORE_SKILLS,
+    RUNTIME_SCRIPT_FILES,
+)
+
 # Works both from repo/scripts/ and plugin/scripts/
 if (SCRIPT_DIR.parent / "plugin.json").is_file():
     ROOT = SCRIPT_DIR.parent
@@ -36,33 +50,6 @@ else:
     IS_PLUGIN_CTX = False
 
 PLUGIN_SRC = ROOT if IS_PLUGIN_CTX else (ROOT / "plugin" / "it-engine-lab")
-GLOBAL_PLUGIN_DST = Path.home() / ".gemini" / "config" / "plugins" / "it-engine-lab"
-
-ENTERPRISE_SKILL_NAMES = {
-    "role-marketing-pm",
-    "role-growth-seo",
-    "role-copywriter-brand",
-    "role-sales-revops",
-    "role-customer-success",
-    "role-legal-compliance",
-    "role-finance-bizops",
-}
-ENTERPRISE_AGENT_NAMES = {"gtm-strategist", "business-analyst"}
-BUSINESS_CORE_SKILLS = {
-    "protocol", "quickstart", "sdd-spec", "sdd-plan", "sdd-tasks", "route",
-    "runbook", "retro", "harness-doctor", "virtual-office",
-    "role-product-owner", "role-project-manager", "role-data-analyst", "role-ux-ui",
-    *ENTERPRISE_SKILL_NAMES,
-}
-BUSINESS_CORE_AGENTS = {
-    "planner", "critic", "researcher", "doc-writer", "retro",
-    *ENTERPRISE_AGENT_NAMES,
-}
-LEAN_CORE_SKILLS = {
-    "protocol", "quickstart", "git-workflow", "harness-doctor", "virtual-office",
-    "role-developer", "role-ux-ui", "role-backend-api", "role-qa-automation", "role-project-manager",
-}
-LEAN_CORE_AGENTS = {"planner", "implementer", "tester", "critic", "debugger", "doc-writer"}
 
 
 def apply_profile_filter(target: Path, profile: str) -> None:
@@ -285,7 +272,7 @@ def copy_ide_bridges(src_root: Path, target: Path) -> None:
         hook_src = src_root / "scripts" / "agy_hooks_src.py"
     if hook_src.is_file():
         shutil.copy2(hook_src, scripts_dst / "agy_hooks.py")
-    for fname in ("routing_engine.py", "office_roster.py", "office_data.py", "render_office_snapshot.py", "office_mcp_server.py", "harness_gates.py", "harness_scaffold.py", "harness_eco.py", "harness_cli.py"):
+    for fname in RUNTIME_SCRIPT_FILES:
         cand = (src_root / ".agents" / "scripts" / fname) if (src_root / ".agents" / "scripts" / fname).is_file() else (src_root / "scripts" / fname)
         if cand.is_file():
             shutil.copy2(cand, scripts_dst / fname)

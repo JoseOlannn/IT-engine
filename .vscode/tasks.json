@@ -83,6 +83,87 @@
         "status"
       ],
       "problemMatcher": []
+    },
+    {
+      "label": "IT Engine: Verificar Compuertas G1-G7 (gate check)",
+      "type": "shell",
+      "command": "python",
+      "args": [
+        ".agents/scripts/harness_cli.py",
+        "gate",
+        "check"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "IT Engine: Auditoria de Tokens (token-audit)",
+      "type": "shell",
+      "command": "python",
+      "args": [
+        ".agents/scripts/harness_cli.py",
+        "token-audit"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "IT Engine: Generar Handoff /compact (handoff)",
+      "type": "shell",
+      "command": "python",
+      "args": [
+        ".agents/scripts/harness_cli.py",
+        "handoff"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "IT Engine: Mapa del Codebase (map)",
+      "type": "shell",
+      "command": "python",
+      "args": [
+        ".agents/scripts/harness_cli.py",
+        "map"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "IT Engine: Presupuesto de Sesion (budget)",
+      "type": "shell",
+      "command": "python",
+      "args": [
+        ".agents/scripts/harness_cli.py",
+        "budget"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "IT Engine: Reporte Ejecutivo (report)",
+      "type": "shell",
+      "command": "python",
+      "args": [
+        ".agents/scripts/harness_cli.py",
+        "report"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "IT Engine: Verificar Drift y Sync (drift)",
+      "type": "shell",
+      "command": "python",
+      "args": [
+        ".agents/scripts/harness_cli.py",
+        "drift"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "IT Engine: Listar Proyectos SDD (projects)",
+      "type": "shell",
+      "command": "python",
+      "args": [
+        ".agents/scripts/harness_cli.py",
+        "projects"
+      ],
+      "problemMatcher": []
     }
   ]
 }

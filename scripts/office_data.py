@@ -592,7 +592,10 @@ def collect_office_state(project_root: Path, harness_root: Path) -> dict[str, An
             model_mix[model_label] = model_mix.get(model_label, 0) + dispatches
     test_log = state_dir / "last-test-output.log"
     test_log_bytes = test_log.stat().st_size if test_log.is_file() else 0
-    saved_test_bytes = max(0, test_log_bytes - min(test_log_bytes, 1400))
+    audit_saved = sum(int(ev.get("saved_bytes") or 0) for ev in audit_events)
+    audit_raw = sum(int(ev.get("raw_bytes") or 0) for ev in audit_events)
+    saved_test_bytes = max(audit_saved, max(0, test_log_bytes - min(test_log_bytes, 1400)))
+    test_log_bytes = max(test_log_bytes, audit_raw)
     static_b = 0
     for _sf in (project_root / "AGENTS.md", project_root / "GEMINI.md"):
         if _sf.is_file():
@@ -643,11 +646,26 @@ def collect_office_state(project_root: Path, harness_root: Path) -> dict[str, An
         "real_subagent_runs": real_subagent_runs,
     }
 
+    proj_dir_root = project_root / "harness" / "specs" / "projects"
+    projects_list: list[dict[str, Any]] = []
+    if proj_dir_root.is_dir():
+        for pd in sorted(p for p in proj_dir_root.iterdir() if p.is_dir()):
+            projects_list.append(
+                {
+                    "slug": pd.name,
+                    "active": pd.name == slug,
+                    "spec": (pd / "spec.md").is_file(),
+                    "plan": (pd / "plan.md").is_file(),
+                    "tasks": (pd / "tasks.md").is_file(),
+                }
+            )
+
     return {
         "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "workspace": str(project_root),
         "workspace_name": project_root.name or str(project_root),
         "mode": "workspace" if (project_root / ".agents").is_dir() else "plugin",
+        "projects_list": projects_list,
         "project": {
             "name": proj_name_raw,
             "display_name": display_name,

@@ -6,10 +6,13 @@ function renderFinopsTab(fin, health) {
     ? routes.slice(0, 5).map(r => `<div class="route-row"><span class="chip chip-model">${escHtml(r.tier || "T2")} · ${escHtml(r.effort || "Alto")}</span><span style="min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml(r.summary || "")}</span></div>`).join("")
     : '<div style="font-size:10px;color:#6F5A45;">Aun no hay cambios de esfuerzo registrados en esta sesion.</div>';
 
+  const taHtml = (typeof _UI_CACHE !== "undefined" && _UI_CACHE.tokenAuditHtml) ? _UI_CACHE.tokenAuditHtml : "";
+  const hoHtml = (typeof _UI_CACHE !== "undefined" && _UI_CACHE.handoffHtml) ? _UI_CACHE.handoffHtml : "";
   return `<div class="card"><div class="card-title">Presupuesto de Tokens / Turno</div>` +
     `<div style="font-size:11px;display:flex;justify-content:space-between;margin-bottom:4px;"><span>Contexto estatico workspace</span><b>~${fin.static_tokens_per_turn || 0} tok/turno</b></div>` +
     `<div style="font-size:10px;color:${fin.duplicate_plugin_active ? "#B4690E" : "#4A7C3A"};margin-bottom:4px;">${fin.duplicate_plugin_active ? "Aviso: plugin global duplicado activo (--pause-plugin)" : "Plugin global sin duplicacion en este workspace"}</div>` +
-    `<div style="font-size:10px;color:#6F5A45;">Auditoria completa: <code>harness_cli.py token-audit</code> · Relevo: <code>handoff</code></div></div>` +
+    `<div class="action-row"><button class="tb-btn" onclick="runOfficeTokenAudit()">Auditar Tokens</button><button class="tb-btn" onclick="runOfficeHandoff()">Generar Handoff</button></div>` +
+    `<div id="token-audit-out">${taHtml}</div><div id="handoff-out">${hoHtml}</div></div>` +
     `<div class="card"><div class="card-title">Uso Real en Antigravity (${totalReal} eventos)</div>` +
     ["Gemini 4 Carbon [pro]", "Gemini 4 Neon [flash]", "Gemini 4 Argon [flash]", "Gemini 4 Hydrogen [flash_lite]", "Orquestador [inherit]"].map(k => {
       const cnt = realRuns[k] || 0, pct = totalReal > 0 ? Math.round((cnt / totalReal) * 100) : 0;
@@ -20,35 +23,42 @@ function renderFinopsTab(fin, health) {
 }
 
 function _renderGateReport(rep) {
-  const el = document.getElementById("gate-check-out");
-  if (!el) return;
   const gates = Array.isArray(rep && rep.gates) ? rep.gates : [];
-  el.innerHTML = gates.map(g => {
+  const html = gates.map(g => {
     const cls = g.status === "PASS" ? "passed" : "";
     return `<span class="phase-pill ${cls}" title="${escHtml(g.evidence || "")}">${escHtml(g.gate)}:${escHtml(g.status)}</span>`;
   }).join(" ") || '<span style="color:#6F5A45;">Sin compuertas activas.</span>';
+  if (typeof _UI_CACHE !== "undefined") _UI_CACHE.gatesHtml = html;
+  const el = document.getElementById("gate-check-out");
+  if (el) el.innerHTML = html;
+}
+
+function _fallbackGateReport() {
+  const pg = (STATE.project && STATE.project.gates) || {};
+  return {
+    gates: (STATE.phases || DEFAULT_PHASES).map(p => ({
+      gate: p.gate,
+      status: String(pg[p.gate] || "pending").toLowerCase() === "passed" ? "PASS" : "WAIT",
+      evidence: p.artifact
+    }))
+  };
 }
 
 function runOfficeGateCheck() {
   const outEl = document.getElementById("gate-check-out");
   if (outEl) outEl.textContent = "Verificando G1-G7...";
-  const isHttp = window.location.protocol && window.location.protocol.startsWith("http");
-  if (isHttp) {
-    fetch("/api/gates", { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(d => { if (d) _renderGateReport(d); }).catch(() => {});
+  if (typeof isStandaloneHttp === "function" && isStandaloneHttp()) {
+    fetch("/api/gates", { cache: "no-store" })
+      .then(r => r.ok ? r.json() : _fallbackGateReport())
+      .then(d => _renderGateReport(d || _fallbackGateReport()))
+      .catch(() => _renderGateReport(_fallbackGateReport()));
     return;
   }
   if (typeof _MCP_READY !== "undefined" && _MCP_READY && typeof mcpCallTool === "function") {
-    mcpCallTool("office_run_gate_check", {}).then(res => {
-      const rep = (res && res.structuredContent) || null;
-      if (rep) _renderGateReport(rep);
-    }).catch(() => {});
+    mcpCallTool("office_run_gate_check", {})
+      .then(res => _renderGateReport((res && res.structuredContent) || _fallbackGateReport()))
+      .catch(() => _renderGateReport(_fallbackGateReport()));
     return;
   }
-  const pg = (STATE.project && STATE.project.gates) || {};
-  const gates = (STATE.phases || DEFAULT_PHASES).map(p => ({
-    gate: p.gate,
-    status: String(pg[p.gate] || "pending").toLowerCase() === "passed" ? "PASS" : "WAIT",
-    evidence: p.artifact
-  }));
-  _renderGateReport({ gates });
+  _renderGateReport(_fallbackGateReport());
 }

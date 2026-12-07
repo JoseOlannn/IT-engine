@@ -1,4 +1,4 @@
-# Catálogo Completo de Especialistas (51 en Oficina · 50 Skills · v5.0.0 Enterprise)
+# Catálogo Completo de Especialistas (51 en Oficina · 50 Skills · v6.0.0 Enterprise)
 
 El equipo combina **1 Orquestador**, **17 Subagentes ejecutores** y **33 Roles especialistas** (26 técnicos + 7 de negocio/marketing/legal/finanzas), organizados con control preciso de niveles de esfuerzo adaptativo y conocimiento con **Gemini 4** unificados mediante `scripts/routing_engine.py`.
 

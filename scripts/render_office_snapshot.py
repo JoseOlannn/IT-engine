@@ -78,7 +78,7 @@ def bundle_office_template(harness_root: Path) -> str:
     css_parts = [_read_part(office_dir, rel) for rel in ("styles/base.css", "styles/panels.css")]
     css_txt = "\n".join(part for part in css_parts if part.strip())
 
-    js_order = (
+    core_order = [
         "js/config.js",
         "js/roster.js",
         "js/state.js",
@@ -88,10 +88,17 @@ def bundle_office_template(harness_root: Path) -> str:
         "js/renderer-world.js",
         "js/renderer-agents.js",
         "js/ui-finops.js",
+        "js/ui-actions.js",
         "js/ui-panels.js",
         "js/ui-flow.js",
-        "js/main.js",
+    ]
+    js_dir = office_dir / "js"
+    extras = (
+        [f"js/{p.name}" for p in sorted(js_dir.glob("*.js")) if f"js/{p.name}" not in core_order and p.name != "main.js"]
+        if js_dir.is_dir()
+        else []
     )
+    js_order = (*core_order, *extras, "js/main.js")
     js_parts: list[str] = []
     for rel_js in js_order:
         content = _read_part(office_dir, rel_js)

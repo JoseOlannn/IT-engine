@@ -197,6 +197,17 @@ def main() -> int:
         ("rollback urgente produccion iam sev1", "orquestador", 5, "T3"),
         ("incidente critico drop table en prod", "role-dba", 5, "T3"),
         ("deploy con /boost en prod iam", "role-devops", 5, "T3"),
+        # v6.0 10 additional calibrated prompts (45 total)
+        ("dale perfecto", "orquestador", 5, "T0"),
+        ("actualiza changelog y readme", "doc-writer", 7, "T0"),
+        ("que se puede mejorar rapido", "orquestador", 5, "T1_fast"),
+        ("revisa drift y token-audit", "orquestador", 5, "T1_fast"),
+        ("consulta estado del proyecto", "orquestador", 5, "T1_fast"),
+        ("agrega boton doctor al panel", "role-ux-ui", 5, "T1"),
+        ("escribe pruebas unitarias del cli", "tester", 6, "T1"),
+        ("audita secretos y permisos iam", "security-reviewer", 6, "T2"),
+        ("disena migracion de esquema postgres", "architect", 3, "T2"),
+        ("destroy base de datos produccion iam", "orquestador", 5, "T3"),
     ]
     hits = 0
     sec_fn = 0
@@ -208,7 +219,7 @@ def main() -> int:
             sec_fn += 1
     acc = round((hits / len(matrix)) * 100.0, 1)
     check(
-        "calibrated-routing-35-prompts",
+        "calibrated-routing-45-prompts",
         acc >= 94.0 and sec_fn == 0,
         f"{hits}/{len(matrix)} ({acc}% >= 94%), sec/prod false_negatives={sec_fn}",
     )
