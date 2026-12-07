@@ -1,6 +1,6 @@
 ---
 name: role-legal-compliance
-description: "Legal Tech & Compliance role — Terms of Service, Privacy (GDPR/CCPA/LFPDPPP), OSS licenses, and SOC2/ISO-27001 readiness."
+description: "Legal Tech & Compliance role — Terms of Service, Privacy (GDPR/CCPA/LFPDPPP), OSS..."
 ---
 
 # Legal Tech & Compliance Specialist

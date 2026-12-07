@@ -1,6 +1,6 @@
 ---
 name: protocol
-description: "Drive the IT Engine Lab 7-phase protocol for a project (framing → validation → structuring → credentials → development → test →..."
+description: "Drive the IT Engine Lab 7-phase protocol for a project (framing → validation →..."
 ---
 
 # /protocol — phase driver

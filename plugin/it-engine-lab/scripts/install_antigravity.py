@@ -17,6 +17,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import shutil
 import subprocess
@@ -284,7 +285,7 @@ def copy_ide_bridges(src_root: Path, target: Path) -> None:
         hook_src = src_root / "scripts" / "agy_hooks_src.py"
     if hook_src.is_file():
         shutil.copy2(hook_src, scripts_dst / "agy_hooks.py")
-    for fname in ("routing_engine.py", "office_roster.py", "office_data.py", "render_office_snapshot.py", "office_mcp_server.py", "harness_gates.py", "harness_scaffold.py", "harness_cli.py"):
+    for fname in ("routing_engine.py", "office_roster.py", "office_data.py", "render_office_snapshot.py", "office_mcp_server.py", "harness_gates.py", "harness_scaffold.py", "harness_eco.py", "harness_cli.py"):
         cand = (src_root / ".agents" / "scripts" / fname) if (src_root / ".agents" / "scripts" / fname).is_file() else (src_root / "scripts" / fname)
         if cand.is_file():
             shutil.copy2(cand, scripts_dst / fname)
@@ -534,6 +535,26 @@ def cmd_office(out_path: str | None) -> int:
     ).returncode
 
 
+def cmd_toggle_plugin(disabled: bool) -> int:
+    pjson = GLOBAL_PLUGIN_DST / "plugin.json"
+    if not pjson.is_file():
+        print(f"ERROR: global plugin not installed at {GLOBAL_PLUGIN_DST}", file=sys.stderr)
+        return 1
+    try:
+        data = json.loads(pjson.read_text(encoding="utf-8"))
+        if disabled:
+            data["disabled"] = True
+        else:
+            data.pop("disabled", None)
+        pjson.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    except Exception as exc:
+        print(f"ERROR: failed updating {pjson}: {exc}", file=sys.stderr)
+        return 1
+    state_lbl = "PAUSED (disabled=true)" if disabled else "ACTIVE (enabled)"
+    print(f"Global Antigravity plugin {state_lbl}: {pjson}")
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="IT Engine Lab Antigravity installer & repair CLI")
     parser.add_argument("--preflight", action="store_true", help="Check machine prerequisites")
@@ -541,6 +562,8 @@ def main() -> int:
     parser.add_argument("--test", action="store_true", help="Run hook contract test suite (standalone or with --repair)")
     parser.add_argument("--install-plugin", action="store_true", help="Install global Antigravity plugin")
     parser.add_argument("--uninstall-plugin", action="store_true", help="Remove global Antigravity plugin")
+    parser.add_argument("--pause-plugin", action="store_true", help="Disable global plugin (disabled=true) without removing files")
+    parser.add_argument("--resume-plugin", action="store_true", help="Re-enable paused global plugin")
     parser.add_argument("--into", metavar="REPO", help="Embed full harness + Multi-IDE bridges into another repo")
     parser.add_argument("--rules-into", metavar="REPO", help="Install 11 glob rules + CONSTITUTION.md into a repo (plugin mode)")
     parser.add_argument("--ide-into", metavar="REPO", help="Install Multi-IDE & CLI bridges (VS Code, Gemini CLI, Copilot) into a repo")
@@ -561,6 +584,10 @@ def main() -> int:
         return cmd_install_plugin()
     if args.uninstall_plugin:
         return cmd_uninstall_plugin()
+    if args.pause_plugin:
+        return cmd_toggle_plugin(disabled=True)
+    if args.resume_plugin:
+        return cmd_toggle_plugin(disabled=False)
     if args.into:
         return cmd_into(args.into, profile=args.profile, no_duplicate=bool(args.no_duplicate))
     if args.rules_into:

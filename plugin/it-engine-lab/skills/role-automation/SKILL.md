@@ -1,6 +1,6 @@
 ---
 name: role-automation
-description: "Workflow & Automation role — n8n, Make, Zapier, GitHub Actions, webhooks, scheduled cron jobs, Slack/Teams/Telegram bots, retries..."
+description: "Workflow & Automation role — n8n, Make, Zapier, GitHub Actions, webhooks..."
 ---
 
 # Automation & Integration Specialist

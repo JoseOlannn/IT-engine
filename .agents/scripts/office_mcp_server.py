@@ -139,7 +139,7 @@ def handle_tool_call(name: str, args: dict[str, Any]) -> dict[str, Any]:
         proj = state["project"]
         m = state["metrics"]
         summary = (
-            f"IT Engine Office v5.0 ({state['mode']} mode) | Workspace: {state['workspace']} | "
+            f"IT Engine Office v5.6.0 ({state['mode']} mode) | Workspace: {state['workspace']} | "
             f"Project: {proj.get('display_name', proj['name'])} (phase {proj['phase']}/7, status={proj['phase_status']}) | "
             f"Skills: {m['skills_count']}, Subagents: {m['subagents_count']}, Guardrails: {m['policy_total']}"
         )

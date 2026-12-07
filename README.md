@@ -1,12 +1,12 @@
 <div align="center">
 
 <a href="https://github.com/JoseOlannn/IT-engine">
-  <img src="assets/banner.svg" alt="IT Engine Lab v5.5.0 — Warm Editorial Craft Studio" width="100%" />
+  <img src="assets/banner.svg" alt="IT Engine Lab v5.6.0 — Warm Editorial Craft Studio" width="100%" />
 </a>
 
 <br /><br />
 
-[![Release](https://img.shields.io/badge/version-v5.5.0-5A9446?style=for-the-badge)](https://github.com/JoseOlannn/IT-engine)
+[![Release](https://img.shields.io/badge/version-v5.6.0-5A9446?style=for-the-badge)](https://github.com/JoseOlannn/IT-engine)
 [![CI](https://img.shields.io/github/actions/workflow/status/JoseOlannn/IT-engine/ci.yml?branch=main&style=for-the-badge&label=CI)](https://github.com/JoseOlannn/IT-engine/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-18181b?style=for-the-badge)](LICENSE)
 [![Python 3.11+ Stdlib](https://img.shields.io/badge/python-3.11%2B%20stdlib-334155?style=for-the-badge)](#requisitos-e-instalación)
@@ -315,6 +315,8 @@ python scripts/harness_cli.py route "auditar iam en prod"          # Calcular ti
 python scripts/harness_cli.py guard "terraform destroy"            # Evaluar comando vs 108 guardrails
 python scripts/harness_cli.py start api-pagos --template saas      # Bootstrap SDD/GTM (default|saas|gtm-launch|enterprise-app|api|web|data|iac)
 python scripts/harness_cli.py reset [--idle]                       # Reiniciar compuertas G1..G7 o volver a espera
+python scripts/harness_cli.py token-audit [--json]                 # Auditoría exacta de tokens/turno (workspace + plugins)
+python scripts/harness_cli.py handoff [--out HANDOFF.md]           # Snapshot <=35 líneas (~250 tok) para /compact o chat limpio
 python scripts/harness_cli.py gate check [--strict] [--json]        # Verificar evidencia automática G1..G7
 python scripts/harness_cli.py map [--out PATH]                     # Generar índice compacto CODEBASE-MAP.md
 python scripts/harness_cli.py budget [--json]                      # Presupuesto FinOps y alerta /compact
@@ -337,7 +339,8 @@ python scripts/harness_cli.py install-git-hooks                    # Instalar pr
 2. **Añadir un rol o skill nuevo:** crea `.agents/skills/<nombre>/SKILL.md` (o registra en `scripts/extra_pack_v4.py`), añádelo al roster de `scripts/office_data.py` + `assets/office/js/roster.js` + `assets/office/js/config.js`, y ejecuta `python scripts/install_antigravity.py --test` para comprobar paridad 1-a-1 y distancia `>= 1.1`.
 3. **Añadir reglas a `scripts/routing_engine.py`:** todas las interfaces (`agy_hooks_src.py`, `harness_cli.py`, `office_data.py`) heredan automáticamente cualquier ajuste al estar centralizado.
 
-### Changelog Resumido (`v4.1` → `v5.5`)
+### Changelog Resumido (`v4.1` → `v5.6`)
+- **`v5.6.0` (Ultra-Eco Token Engine)**: compactación estática a **`~70%` ahorro vs baseline** (`AGENTS.md` ultra-slim + descripciones `<= 85` chars), filtro `exec-test` ampliado a `ruff check`, `mypy`, `eslint`, `tsc`, `npm run build`, `cargo check/build`, `go vet` y `test_hooks.py`; nuevos comandos `token-audit`, `handoff` (`<= 35` líneas) e `install_antigravity.py --pause-plugin` / `--resume-plugin`; tarjeta de **Tokens/Turno** en FinOps y `HARNESS_VERSION` centralizado.
 - **`v5.5.0`**: identidad **Warm Editorial Craft (`Lumire`)** 100% unificada en `logo.svg`, `banner.svg`, mobiliario 3D, `labFloor` y paneles; **Minimapa/Radar 2D** click-to-pan + atajos `1..7` / `Espacio` / `F` / `/` + replay en **Actividad** (`previewFeedItem`); generadores validados `new-skill` y `new-agent`, reporte ejecutivo `report` (`PROJECT-REPORT.md`) y `_POLICY_CACHE` en hooks.
 - **`v5.1`–`v5.4`**: perfil `--profile lean`, `--no-duplicate`/`dedup`, `gate check --strict`, `CODEBASE-MAP.md`, `budget` + alerta `/compact`, `sync-issues`, `upgrade` con preservación de perfil, `write_atomic_json()` con reintentos Win32 y matriz CI Linux + Windows + Node 20.
 - **`v5.0.0` (Enterprise & Business Edition)**: **7** nuevos roles de empresa/marketing (`role-marketing-pm`, `role-growth-seo`, `role-copywriter-brand`, `role-sales-revops`, `role-customer-success`, `role-legal-compliance`, `role-finance-bizops`) + **2** subagentes (`gtm-strategist`, `business-analyst`), ala 3D **Growth, Marketing y Negocio** (**51** especialistas, **26** escritorios), perfiles `--profile tech|business|enterprise`, plantilla `harness/company/BRAND-CONTEXT.md` y templates SDD/GTM `saas`, `gtm-launch`, `enterprise-app`.

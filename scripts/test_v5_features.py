@@ -210,10 +210,10 @@ def run_v5_checks(check: Callable[[str, bool, str], None]) -> None:
     check(
         "v5.5.0 Lumire visual unification + Office minimap, hotkeys, replay & <220 lines / 0 emoji hygiene",
         "#3B2818" in logo_svg and "#2dd4bf" not in logo_svg
-        and "RELEASE v5.5.0" in banner_svg and "#3B2818" in banner_svg and "#2dd4bf" not in banner_svg
+        and "RELEASE v5." in banner_svg and "#3B2818" in banner_svg and "#2dd4bf" not in banner_svg
         and "#0f766e" not in panels_js and "rgba(15,118,110" not in world_js
         and "drawMiniMap" in main_js and "ROOM_HOTKEYS" in main_js and "previewFeedItem" in panels_js
-        and "5.5" in topbar_html and len(office_files) == 18 and not over_limit and not emoji_hits,
+        and "5.6" in topbar_html and len(office_files) == 18 and not over_limit and not emoji_hits,
         f"files={len(office_files)} over={over_limit} emoji={emoji_hits}",
     )
 
@@ -248,3 +248,72 @@ def run_v5_checks(check: Callable[[str, bool, str], None]) -> None:
             and r1 is r2 and len(r1) == 1 and len(r3) == 2,
             f"ns={p_ns.returncode}/{p_ns_bad.returncode} na={p_na.returncode}/{p_na_bad.returncode} val={p_val.returncode} rep={p_rep.returncode} cache={r1 is r2}/{len(r1)}/{len(r3)}",
         )
+
+    # 6. v5.6.0 Ultra-Eco Token Engine: >=68% static savings, extended exec-test filter, token-audit, handoff & pause/resume plugin
+    p_bench = subprocess.run([sys.executable, str(ROOT / "scripts" / "benchmark_tokens.py"), "--json"], capture_output=True, text=True, timeout=20)
+    b56 = json.loads(p_bench.stdout) if p_bench.returncode == 0 else {}
+    static_pct56 = float(((b56.get("static") or {}).get("total") or {}).get("saved_pct", 0.0))
+
+    env_hk56 = os.environ.copy()
+    env_hk56["IT_ENGINE_LAB_AUDIT"] = "0"
+    def _guard_cmd(cmd_str: str) -> dict:
+        pr = subprocess.run(
+            [sys.executable, str(ws_hook), "guard-command"],
+            input=json.dumps({"cwd": str(ROOT), "toolCall": {"name": "run_command", "args": {"CommandLine": cmd_str}}}),
+            capture_output=True, text=True, env=env_hk56, timeout=15,
+        )
+        return json.loads(pr.stdout) if pr.returncode == 0 and pr.stdout.strip() else {}
+
+    g_ruff = _guard_cmd("ruff check .")
+    g_build = _guard_cmd("npm run build")
+    g_pipe = _guard_cmd("ruff check . | Select-Object -First 5")
+
+    with tempfile.TemporaryDirectory() as tmp56:
+        t56 = Path(tmp56)
+        fake_plugins = t56 / ".gemini" / "config" / "plugins"
+        # Fake enabled duplicate it-engine-lab + heavy third-party plugin
+        p_it = fake_plugins / "it-engine-lab"
+        (p_it / "skills" / "demo-a").mkdir(parents=True, exist_ok=True)
+        (p_it / "skills" / "demo-a" / "SKILL.md").write_text("---\nname: demo-a\ndescription: demo\n---\n", encoding="utf-8")
+        (p_it / "plugin.json").write_text(json.dumps({"name": "it-engine-lab", "version": "5.6.0"}), encoding="utf-8")
+        p_sci = fake_plugins / "heavy-sci"
+        for idx in range(12):
+            sd = p_sci / "skills" / f"sci-{idx}"
+            sd.mkdir(parents=True, exist_ok=True)
+            (sd / "SKILL.md").write_text(f"---\nname: sci-{idx}\ndescription: Scientific analyzer number {idx}\n---\n", encoding="utf-8")
+        (p_sci / "plugin.json").write_text(json.dumps({"name": "heavy-sci", "version": "1.0.0"}), encoding="utf-8")
+
+        p_ta = subprocess.run(
+            [sys.executable, str(cli), "token-audit", "--workspace", str(ROOT), "--plugins-dir", str(fake_plugins), "--json"],
+            capture_output=True, text=True, timeout=15,
+        )
+        ta_j = json.loads(p_ta.stdout) if p_ta.returncode == 0 else {}
+        ho_out = t56 / "HANDOFF.md"
+        p_ho = subprocess.run(
+            [sys.executable, str(cli), "handoff", "--workspace", str(ROOT), "--out", str(ho_out), "--json"],
+            capture_output=True, text=True, timeout=15,
+        )
+        ho_j = json.loads(p_ho.stdout) if p_ho.returncode == 0 else {}
+        ho_txt = ho_out.read_text(encoding="utf-8") if ho_out.is_file() else ""
+
+        env_home = os.environ.copy()
+        env_home["USERPROFILE"] = str(t56)
+        env_home["HOME"] = str(t56)
+        rc_pause = subprocess.run([sys.executable, str(installer), "--pause-plugin"], capture_output=True, text=True, env=env_home, timeout=15).returncode
+        paused_flag = json.loads((p_it / "plugin.json").read_text(encoding="utf-8")).get("disabled") is True
+        rc_resume = subprocess.run([sys.executable, str(installer), "--resume-plugin"], capture_output=True, text=True, env=env_home, timeout=15).returncode
+        resumed_flag = "disabled" not in json.loads((p_it / "plugin.json").read_text(encoding="utf-8"))
+
+    fin_js = (office_root / "js" / "ui-finops.js").read_text(encoding="utf-8")
+    check(
+        "v5.6.0 Ultra-Eco: >=68% static savings, extended exec-test (ruff/build), token-audit, handoff <=35L & --pause-plugin",
+        static_pct56 >= 68.0
+        and "exec-test" in str((g_ruff.get("overwrite") or {}).get("CommandLine", ""))
+        and "exec-test" in str((g_build.get("overwrite") or {}).get("CommandLine", ""))
+        and "overwrite" not in g_pipe
+        and ta_j.get("duplicate_it_engine_lab") is True and "heavy-sci" in (ta_j.get("heavy_third_party_plugins") or [])
+        and p_ho.returncode == 0 and ho_j.get("lines", 99) <= 35 and "## Recent Commits" in ho_txt
+        and rc_pause == 0 and paused_flag and rc_resume == 0 and resumed_flag
+        and "static_tokens_per_turn" in fin_js,
+        f"static_pct={static_pct56} ruff={bool(g_ruff.get('overwrite'))} build={bool(g_build.get('overwrite'))} pipe={'overwrite' not in g_pipe} dup={ta_j.get('duplicate_it_engine_lab')} ho={ho_j.get('lines')} toggle={paused_flag}/{resumed_flag}",
+    )

@@ -1,6 +1,6 @@
 ---
 name: sdd-spec
-description: "Write or amend a spec.md (what and why, no implementation details) from a brief using the IT Engine Lab template, with [NEEDS..."
+description: "Write or amend a spec.md (what and why, no implementation details) from a brief..."
 ---
 
 # /sdd-spec — specification

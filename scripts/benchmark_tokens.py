@@ -273,7 +273,7 @@ def print_markdown(res: dict[str, Any]) -> None:
 
     print(f"# Benchmark de Ahorro de Tokens — IT Engine Lab (base: {res['baseline_source']}, ~4 B/token)")
     print("")
-    print("| Métrica | Antes (97427ec) | Ahora (v5.0.0) | Ahorro |")
+    print("| Métrica | Antes (97427ec) | Ahora (v5.6.0) | Ahorro |")
     print("|---|---:|---:|---:|")
     for label, key in (
         ("`AGENTS.md` (por turno)", "agents_md"),

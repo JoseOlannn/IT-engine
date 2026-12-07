@@ -1,6 +1,6 @@
 ---
 name: role-devops
-description: "DevOps role — CI/CD pipelines (GitHub Actions, GitLab CI, Azure Pipelines), containers (Docker/Podman) and registries..."
+description: "DevOps role — CI/CD pipelines (GitHub Actions, GitLab CI, Azure Pipelines)..."
 ---
 
 # Role: DevOps

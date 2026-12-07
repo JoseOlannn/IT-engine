@@ -1,6 +1,6 @@
 ---
 name: role-software-engineer
-description: "Senior software engineer role — system and code design, interfaces and contracts, maintainability, code review, refactoring..."
+description: "Senior software engineer role — system and code design, interfaces and contracts..."
 ---
 
 # Role: Software Engineer

@@ -1,6 +1,6 @@
 ---
 name: role-copywriter-brand
-description: "Copywriting & Brand role — landing copy, value props, onboarding emails, customer release notes, brand tone, and UX microcopy."
+description: "Copywriting & Brand role — landing copy, value props, onboarding emails, customer..."
 ---
 
 # Copywriting & Brand Specialist

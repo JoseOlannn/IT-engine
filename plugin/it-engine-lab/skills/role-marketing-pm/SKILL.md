@@ -1,6 +1,6 @@
 ---
 name: role-marketing-pm
-description: "Marketing Project Manager role — GTM launch calendars, campaign briefs, cross-team alignment, UTM tracking, and launch readiness."
+description: "Marketing Project Manager role — GTM launch calendars, campaign briefs..."
 ---
 
 # Marketing Project Manager Specialist

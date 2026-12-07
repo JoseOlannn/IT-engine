@@ -1,6 +1,6 @@
 ---
 name: role-data-engineer
-description: "Data engineer role — production-grade pipelines (batch and streaming), ETL/ELT architecture, orchestration..."
+description: "Data engineer role — production-grade pipelines (batch and streaming), ETL/ELT..."
 ---
 
 # Role: Data Engineer

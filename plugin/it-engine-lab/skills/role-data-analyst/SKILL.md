@@ -1,6 +1,6 @@
 ---
 name: role-data-analyst
-description: "Data analyst role — turning questions into SQL and analyses, metric definitions, dashboards and reports (PowerBI, Grafana..."
+description: "Data analyst role — turning questions into SQL and analyses, metric definitions..."
 ---
 
 # Role: Data Analyst

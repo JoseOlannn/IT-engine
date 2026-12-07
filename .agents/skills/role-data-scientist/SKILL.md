@@ -1,6 +1,6 @@
 ---
 name: role-data-scientist
-description: "Data scientist role — framing predictive or statistical problems, experiment design, feature engineering, model..."
+description: "Data scientist role — framing predictive or statistical problems, experiment..."
 ---
 
 # Role: Data Scientist

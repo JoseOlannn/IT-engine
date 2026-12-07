@@ -1,6 +1,6 @@
 ---
 name: sdd-plan
-description: "Produce plan.md (architecture, stack, repositories, environments, delivery order, constitution gates) from a validated spec using..."
+description: "Produce plan.md (architecture, stack, repositories, environments, delivery order..."
 ---
 
 # /sdd-plan — implementation plan

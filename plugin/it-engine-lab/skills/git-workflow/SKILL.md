@@ -1,6 +1,6 @@
 ---
 name: git-workflow
-description: "Apply git best practices — GitFlow branching (standard for every repo and PR), branch naming, Conventional Commits, PR size and..."
+description: "Apply git best practices — GitFlow branching (standard for every repo and PR)..."
 ---
 
 # git-workflow

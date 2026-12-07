@@ -1,6 +1,6 @@
 ---
 name: role-sysops
-description: "SysOps role — day-2 operations of cloud and platform resources on AWS/Azure: monitoring and alert handling, patching and..."
+description: "SysOps role — day-2 operations of cloud and platform resources on AWS/Azure..."
 ---
 
 # Role: SysOps

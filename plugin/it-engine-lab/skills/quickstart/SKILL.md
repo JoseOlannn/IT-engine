@@ -1,6 +1,6 @@
 ---
 name: quickstart
-description: "Interactive beginner guide in Spanish — helps any user start using IT Engine Lab in 30 seconds by choosing between /protocol, a..."
+description: "Interactive beginner guide in Spanish — helps any user start using IT Engine Lab..."
 ---
 
 # /quickstart — Guía Express en 30 segundos

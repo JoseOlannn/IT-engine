@@ -1,6 +1,6 @@
 ---
 name: runbook
-description: "Generate a step-by-step operations manual (runbook) or user manual from what was actually executed"
+description: "Generate a step-by-step operations manual (runbook) or user manual from what was..."
 ---
 
 # /runbook — manuals built from evidence

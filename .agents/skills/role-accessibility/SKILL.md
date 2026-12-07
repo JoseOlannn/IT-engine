@@ -1,6 +1,6 @@
 ---
 name: role-accessibility
-description: "Accessibility (a11y) Specialist — WCAG 2.2 AA compliance, keyboard navigation, focus management, ARIA semantics, screen-reader..."
+description: "Accessibility (a11y) Specialist — WCAG 2.2 AA compliance, keyboard navigation..."
 ---
 
 # Accessibility Specialist (WCAG 2.2 AA)

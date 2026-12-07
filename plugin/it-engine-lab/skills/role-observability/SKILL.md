@@ -1,6 +1,6 @@
 ---
 name: role-observability
-description: "Observability & Telemetry role — OpenTelemetry traces, structured JSON logs, Prometheus/Grafana RED metrics, SLO burn-rate alerts..."
+description: "Observability & Telemetry role — OpenTelemetry traces, structured JSON logs..."
 ---
 
 # Observability & Telemetry Specialist

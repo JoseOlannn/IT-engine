@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""IT Engine Lab — Universal Cross-IDE / Multi-CLI Utility CLI (v5.5.0).
+"""IT Engine Lab — Universal Cross-IDE / Multi-CLI Utility CLI (v5.6.0).
 
 Works standalone in any terminal, VS Code Tasks, Cursor, Gemini CLI, Antigravity CLI (agy),
 Claude Code, Codex, or CI pipelines using pure Python 3 stdlib.
@@ -44,6 +44,10 @@ from harness_gates import (  # noqa: E402
     generate_codebase_map,
     sync_tasks_to_issues,
     upgrade_target_repo,
+)
+from harness_eco import (  # noqa: E402
+    audit_token_footprint,
+    generate_handoff_snapshot,
 )
 from harness_scaffold import (  # noqa: E402
     create_agent_scaffold,
@@ -602,7 +606,7 @@ def cmd_health(args: argparse.Namespace) -> int:
         return 0
 
     status_lbl = "ACTIVO" if payload["hooks_alive"] else "EN ESPERA"
-    print(f"# IT Engine Lab v5.0 — Salud Viva y Cambio de Modelos @ {payload['workspace']}")
+    print(f"# IT Engine Lab v5.6.0 — Salud Viva y Cambio de Modelos @ {payload['workspace']}")
     print(f"- Proyecto: {payload['project']} (Fase {payload['phase']}/7)")
     print(f"- Pulso Hooks: **{status_lbl}** (último evento: {payload['last_event_ts'] or 'N/A'}, hace {payload['stale_seconds']}s)")
     print(f"- Turno/Esfuerzo activo: `{payload['live']['active_agent']}` · **{payload['live']['model_name']}** · {payload['live']['effort_es']} ({payload['live']['tier']})")
@@ -756,7 +760,7 @@ def cmd_office(args: argparse.Namespace) -> int:
 
         server = ThreadingHTTPServer(("127.0.0.1", port), OfficeHandler)
         url = f"http://127.0.0.1:{port}/"
-        print(f"Serving Live 3D Virtual Office v5.0 @ {url} (polling /api/state every 1.5s) [Ctrl+C to stop]")
+        print(f"Serving Live 3D Virtual Office v5.6.0 @ {url} (polling /api/state every 1.5s) [Ctrl+C to stop]")
         if args.open:
             webbrowser.open(url)
         try:
@@ -782,7 +786,7 @@ def cmd_wizard(args: argparse.Namespace) -> int:
     project_root, harness_root = find_roots(args.workspace)
     menu = (
         "\n=====================================================\n"
-        "  IT Engine Lab v5.0 — Asistente Rápido en Español\n"
+        "  IT Engine Lab v5.6.0 — Asistente Rápido en Español\n"
         "=====================================================\n"
         "  [1] Iniciar proyecto nuevo (0 tokens -> harness/specs/projects/)\n"
         "  [2] Abrir Oficina Virtual 3D en vivo (--serve --open)\n"
@@ -965,8 +969,43 @@ def cmd_report(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_token_audit(args: argparse.Namespace) -> int:
+    project_root, harness_root = find_roots(args.workspace)
+    pdir = Path(args.plugins_dir).resolve() if getattr(args, "plugins_dir", None) else None
+    res = audit_token_footprint(project_root, harness_root, plugins_dir=pdir)
+    if args.json:
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+    else:
+        print(f"# IT Engine Lab v5.6.0 — Token Audit @ {res['workspace']}")
+        print(
+            f"- Estático / turno: ~{res['total_tokens_per_turn']} tok "
+            f"(workspace: ~{res['workspace_tokens_per_turn']} tok | plugins activos: ~{res['plugins_tokens_per_turn']} tok)"
+        )
+        print(f"- Ahorro potencial inmediato: ~{res['potential_savings_tokens_per_turn']} tok/turno")
+        for s in res["sources"]:
+            if s["bytes"] == 0 and s["skills"] == 0:
+                continue
+            st = "ON " if s["enabled"] else "OFF"
+            print(f"  [{st}] {s['name']:36s} {s['bytes']:6d} B  (~{s['tokens']:4d} tok/turno)")
+        print("## Recomendaciones")
+        for rec in res["recommendations"]:
+            print(f"  - {rec}")
+    return 0
+
+
+def cmd_handoff(args: argparse.Namespace) -> int:
+    project_root, harness_root = find_roots(args.workspace)
+    out_p = Path(args.out).resolve() if args.out else None
+    res = generate_handoff_snapshot(project_root, harness_root, out_p)
+    if args.json:
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+    else:
+        print(f"Handoff written -> {res['path']} ({res['lines']} lines, ~{res['est_tokens']} tok)")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="IT Engine Lab Universal Multi-IDE & CLI Tool (v5.5.0)")
+    parser = argparse.ArgumentParser(description="IT Engine Lab Universal Multi-IDE & CLI Tool (v5.6.0)")
     sub = parser.add_subparsers(dest="subcmd", required=True)
 
     p_wizard = sub.add_parser("wizard", help="Interactive beginner-friendly Spanish menu")
@@ -1097,6 +1136,18 @@ def main(argv: list[str] | None = None) -> int:
     p_rep.add_argument("--out", help="Output Markdown path (default: <workspace>/PROJECT-REPORT.md)")
     p_rep.add_argument("--json", action="store_true", help="Emit JSON output")
     p_rep.set_defaults(func=cmd_report)
+
+    p_ta = sub.add_parser("token-audit", help="Audit exact per-turn token footprint across workspace & global plugins")
+    p_ta.add_argument("--workspace", help="Workspace directory")
+    p_ta.add_argument("--plugins-dir", help="Override plugins directory for inspection/testing")
+    p_ta.add_argument("--json", action="store_true", help="Emit JSON output")
+    p_ta.set_defaults(func=cmd_token_audit)
+
+    p_ho = sub.add_parser("handoff", help="Generate <=35-line HANDOFF.md (~250 tok) for /compact or fresh chats")
+    p_ho.add_argument("--workspace", help="Workspace directory")
+    p_ho.add_argument("--out", help="Output Markdown path (default: harness/state/HANDOFF.md)")
+    p_ho.add_argument("--json", action="store_true", help="Emit JSON output")
+    p_ho.set_defaults(func=cmd_handoff)
 
     ns = parser.parse_args(argv)
     return int(ns.func(ns))

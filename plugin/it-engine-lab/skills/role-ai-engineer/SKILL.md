@@ -1,6 +1,6 @@
 ---
 name: role-ai-engineer
-description: "AI & LLM Engineer role — prompt engineering, structured JSON outputs, RAG pipelines, chunking/embeddings, evaluation harnesses..."
+description: "AI & LLM Engineer role — prompt engineering, structured JSON outputs, RAG..."
 ---
 
 # AI & LLM Engineer Specialist

@@ -1,6 +1,6 @@
 ---
 name: role-api-security
-description: "API Security & AppSec Specialist — OWASP API Top 10, BOLA/IDOR prevention, OAuth2/OIDC/JWT hardening, SSRF/CSRF mitigation, webhook..."
+description: "API Security & AppSec Specialist — OWASP API Top 10, BOLA/IDOR prevention..."
 ---
 
 # API Security & AppSec Specialist

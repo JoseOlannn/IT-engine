@@ -1,6 +1,6 @@
 ---
 name: role-product-owner
-description: "Product Owner role — user stories, acceptance criteria (Given/When/Then), MoSCoW/RICE prioritization, MVP slicing, stakeholder..."
+description: "Product Owner role — user stories, acceptance criteria (Given/When/Then)..."
 ---
 
 # Product Owner Specialist

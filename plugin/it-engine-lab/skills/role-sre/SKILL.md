@@ -1,6 +1,6 @@
 ---
 name: role-sre
-description: "Site reliability engineer role — SLIs/SLOs and error budgets, observability design, alerting that pages on symptoms, incident..."
+description: "Site reliability engineer role — SLIs/SLOs and error budgets, observability..."
 ---
 
 # Role: SRE

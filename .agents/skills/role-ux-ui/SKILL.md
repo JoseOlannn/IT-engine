@@ -1,6 +1,6 @@
 ---
 name: role-ux-ui
-description: "UX/UI engineer role (optional 13th role) — user flows, information architecture, accessible and consistent interfaces, frontend..."
+description: "UX/UI engineer role (optional 13th role) — user flows, information architecture..."
 ---
 
 # Role: UX/UI Engineer

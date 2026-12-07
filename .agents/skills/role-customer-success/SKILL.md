@@ -1,6 +1,6 @@
 ---
 name: role-customer-success
-description: "Customer Success role — help-center FAQs, onboarding flows, ticket SLAs, retention/churn playbooks, and feedback triage."
+description: "Customer Success role — help-center FAQs, onboarding flows, ticket SLAs..."
 ---
 
 # Customer Success & Support Specialist

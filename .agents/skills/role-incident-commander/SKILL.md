@@ -1,6 +1,6 @@
 ---
 name: role-incident-commander
-description: "Incident Commander role — SEV1-SEV3 response, rapid blast-radius containment, telemetry triage, stakeholder updates, safe rollback..."
+description: "Incident Commander role — SEV1-SEV3 response, rapid blast-radius containment..."
 ---
 
 # Incident Commander Specialist

@@ -1,6 +1,6 @@
 ---
 name: sdd-tasks
-description: "Break plan.md into tasks.md — ordered, sized (S/M, L split), dependency-aware tasks with role skill, model tier (routing.yaml)..."
+description: "Break plan.md into tasks.md — ordered, sized (S/M, L split), dependency-aware..."
 ---
 
 # /sdd-tasks — task breakdown with model tiers

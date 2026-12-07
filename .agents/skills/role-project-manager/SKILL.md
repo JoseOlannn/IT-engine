@@ -1,6 +1,6 @@
 ---
 name: role-project-manager
-description: "Project manager role — scope and objectives, work breakdown and sequencing, Definition of Ready/Done, kanban/sprint mechanics, risk..."
+description: "Project manager role — scope and objectives, work breakdown and sequencing..."
 ---
 
 # Role: Project Manager

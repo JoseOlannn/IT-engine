@@ -1,6 +1,6 @@
 ---
 name: role-finance-bizops
-description: "Finance & BizOps role — budgets, unit economics, cloud/AI cost per user, gross margin, break-even analysis, and ROI KPIs."
+description: "Finance & BizOps role — budgets, unit economics, cloud/AI cost per user, gross..."
 ---
 
 # Finance & BizOps Specialist

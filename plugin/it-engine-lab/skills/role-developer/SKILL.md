@@ -1,6 +1,6 @@
 ---
 name: role-developer
-description: "Hands-on developer role — implements features, fixes bugs, writes tests and scripts in Python, Go, Java/Kotlin, TypeScript and Bash..."
+description: "Hands-on developer role — implements features, fixes bugs, writes tests and..."
 ---
 
 # Role: Developer

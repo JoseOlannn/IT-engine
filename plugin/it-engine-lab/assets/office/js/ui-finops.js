@@ -6,7 +6,11 @@ function renderFinopsTab(fin, health) {
     ? routes.slice(0, 5).map(r => `<div class="route-row"><span class="chip chip-model">${escHtml(r.tier || "T2")} · ${escHtml(r.effort || "Alto")}</span><span style="min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml(r.summary || "")}</span></div>`).join("")
     : '<div style="font-size:10px;color:#6F5A45;">Aun no hay cambios de esfuerzo registrados en esta sesion.</div>';
 
-  return `<div class="card"><div class="card-title">Uso Real en Antigravity (${totalReal} eventos)</div>` +
+  return `<div class="card"><div class="card-title">Presupuesto de Tokens / Turno</div>` +
+    `<div style="font-size:11px;display:flex;justify-content:space-between;margin-bottom:4px;"><span>Contexto estatico workspace</span><b>~${fin.static_tokens_per_turn || 0} tok/turno</b></div>` +
+    `<div style="font-size:10px;color:${fin.duplicate_plugin_active ? "#B4690E" : "#4A7C3A"};margin-bottom:4px;">${fin.duplicate_plugin_active ? "Aviso: plugin global duplicado activo (--pause-plugin)" : "Plugin global sin duplicacion en este workspace"}</div>` +
+    `<div style="font-size:10px;color:#6F5A45;">Auditoria completa: <code>harness_cli.py token-audit</code> · Relevo: <code>handoff</code></div></div>` +
+    `<div class="card"><div class="card-title">Uso Real en Antigravity (${totalReal} eventos)</div>` +
     ["Gemini 4 Carbon [pro]", "Gemini 4 Neon [flash]", "Gemini 4 Argon [flash]", "Gemini 4 Hydrogen [flash_lite]", "Orquestador [inherit]"].map(k => {
       const cnt = realRuns[k] || 0, pct = totalReal > 0 ? Math.round((cnt / totalReal) * 100) : 0;
       return `<div style="margin-bottom:6px;"><div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:2px;"><b>${escHtml(k)}</b><span>${cnt} (${pct}%)</span></div><div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:#5A9446;"></div></div></div>`;

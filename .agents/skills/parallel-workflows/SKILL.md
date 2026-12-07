@@ -1,6 +1,6 @@
 ---
 name: parallel-workflows
-description: "Orchestrate parallel Phase 5 [P] tasks in isolated share workspaces, parallel Phase 6 review committees (tester + security-reviewer..."
+description: "Orchestrate parallel Phase 5 [P] tasks in isolated share workspaces, parallel..."
 ---
 
 # /parallel-workflows — Orquestación Paralela con `run_workflow`

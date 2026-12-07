@@ -1,6 +1,6 @@
 ---
 name: role-growth-seo
-description: "Growth & Technical SEO role — meta tags, OpenGraph, sitemap/robots, Schema JSON-LD, AARRR funnels, and A/B experiments."
+description: "Growth & Technical SEO role — meta tags, OpenGraph, sitemap/robots, Schema..."
 ---
 
 # Growth & Technical SEO Specialist

@@ -1,6 +1,6 @@
 ---
 name: role-sales-revops
-description: "Sales Ops & RevOps role — B2B proposals, pricing tiers, sales playbooks, CRM integrations, and LTV/CAC funnel metrics."
+description: "Sales Ops & RevOps role — B2B proposals, pricing tiers, sales playbooks, CRM..."
 ---
 
 # Sales Operations & RevOps Specialist

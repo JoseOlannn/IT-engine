@@ -1,6 +1,6 @@
 ---
 name: role-devsecops
-description: "DevSecOps role — security gates in pipelines, secrets management, IAM least privilege, supply-chain security (SBOM, pinning..."
+description: "DevSecOps role — security gates in pipelines, secrets management, IAM least..."
 ---
 
 # Role: DevSecOps

@@ -1504,7 +1504,7 @@ def main() -> int:
     )
     check(
         "harness_cli wizard --show-menu outputs Spanish interactive guide",
-        p_wiz.returncode == 0 and "IT Engine Lab v5.0" in p_wiz.stdout and "[5]" in p_wiz.stdout,
+        p_wiz.returncode == 0 and "IT Engine Lab v5." in p_wiz.stdout and "[5]" in p_wiz.stdout,
         p_wiz.stderr.strip(),
     )
 

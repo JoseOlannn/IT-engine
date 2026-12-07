@@ -1,6 +1,6 @@
 ---
 name: role-solutions-architect
-description: "Solutions architect role for AWS and Azure — target architectures, Well-Architected trade-offs (security, reliability, performance..."
+description: "Solutions architect role for AWS and Azure — target architectures..."
 ---
 
 # Role: Solutions Architect (AWS & Azure)

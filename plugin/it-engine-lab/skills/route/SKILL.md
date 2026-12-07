@@ -1,6 +1,6 @@
 ---
 name: route
-description: "Show or override the model tier (T0 Gemini 4 Hydrogen / T1_fast Argon / T1 Neon / T2-T3 Carbon) and effort for a task or a kind of..."
+description: "Show or override the model tier (T0 Gemini 4 Hydrogen / T1_fast Argon / T1 Neon /..."
 ---
 
 # /route — model tier lookup and override

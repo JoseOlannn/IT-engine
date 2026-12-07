@@ -1,6 +1,6 @@
 ---
 name: role-backend-api
-description: "Backend & API architect role — REST, GraphQL, gRPC, FastAPI/Django/Express/Nest/Spring/Go, auth (JWT/OAuth2/OIDC), OpenAPI schemas..."
+description: "Backend & API architect role — REST, GraphQL, gRPC..."
 ---
 
 # Backend & API Specialist

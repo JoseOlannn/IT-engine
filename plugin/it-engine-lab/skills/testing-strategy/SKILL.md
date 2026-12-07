@@ -1,6 +1,6 @@
 ---
 name: testing-strategy
-description: "Decide test depth (quick, unit, deep) per component from criticality and complexity, design the test plan, and define efficiency..."
+description: "Decide test depth (quick, unit, deep) per component from criticality and..."
 ---
 
 # testing-strategy

@@ -1,6 +1,6 @@
 ---
 name: stack-advisor
-description: "Recommend the best technology stack for a project or component (languages, container tooling, Terraform vs CloudFormation vs Bicep..."
+description: "Recommend the best technology stack for a project or component (languages..."
 ---
 
 # /stack-advisor — stack selection

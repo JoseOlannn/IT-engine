@@ -1005,11 +1005,11 @@ def handle_pre_invocation(ctx: Context) -> dict[str, Any]:
                             c_ev += 1
                             if _aev.get("event") == "route" and _aev.get("tier") in ("T2", "T3"):
                                 c_hi += 1
-                    bkt = str(max(1, c_ev // 25))
+                    bkt = str(max(1, c_ev // 40))
                     if (c_ev >= 25 or c_hi >= 6) and cache.get("budgetWarnBucket") != bkt:
                         chunks.append(
                             f"[it-engine-lab][finops] Sesión larga ({c_ev} eventos, {c_hi} en T2+): "
-                            "considera /compact o bajar tareas S/M a T0/T1."
+                            "ejecuta `python scripts/harness_cli.py handoff` + `/compact` o baja tareas S/M a T0/T1."
                         )
                         cache["budgetWarnBucket"] = bkt
                         cache_dirty = True
@@ -1065,9 +1065,11 @@ WRAPPER_PREFIX_RE = re.compile(
 )
 
 SIMPLE_TEST_RUNNER_RE = re.compile(
-    r"^\s*(pytest|python(?:3|\.exe)?\s+-m\s+(?:pytest|unittest)|npm\s+(?:test|run\s+test)|"
-    r"pnpm\s+test|yarn\s+test|go\s+test|cargo\s+test|mvn\s+(?:test|verify)|gradle\s+test|"
-    r"\./gradlew\s+test|dotnet\s+test|invoke-pester)(\s|$)",
+    r"^\s*(pytest|python(?:3|\.exe)?\s+-m\s+(?:pytest|unittest)|python(?:3|\.exe)?\s+scripts[/\\]test_hooks\.py|"
+    r"npm\s+(?:test|run\s+(?:test|build|lint))|pnpm\s+(?:test|build|lint)|yarn\s+(?:test|build|lint)|"
+    r"go\s+(?:test|vet)|cargo\s+(?:test|check|build)|mvn\s+(?:test|verify)|gradle\s+test|"
+    r"\./gradlew\s+test|dotnet\s+(?:test|build)|invoke-pester|"
+    r"ruff\s+check|mypy|eslint|npx\s+tsc)(\s|$)",
     re.IGNORECASE,
 )
 

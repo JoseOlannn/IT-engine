@@ -1,6 +1,6 @@
 ---
 name: harness-credentials
-description: "Phase 4 procedure — inventory every external system the plan touches, request credentials out of band (never in chat), validate..."
+description: "Phase 4 procedure — inventory every external system the plan touches, request..."
 ---
 
 # /harness-credentials — permissions, credentials and connections

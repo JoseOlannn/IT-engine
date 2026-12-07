@@ -1,6 +1,6 @@
 ---
 name: role-sysadmin
-description: "System administrator role — Linux (any distribution), Windows Server and macOS administration, server provisioning and hardening..."
+description: "System administrator role — Linux (any distribution), Windows Server and macOS..."
 ---
 
 # Role: SysAdmin

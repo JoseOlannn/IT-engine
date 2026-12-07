@@ -1,6 +1,6 @@
 ---
 name: deploy-advisor
-description: "Decide and design how each component is deployed and released: platform (serverless, managed containers, Kubernetes, VMs..."
+description: "Decide and design how each component is deployed and released: platform..."
 ---
 
 # /deploy-advisor — platform, mechanism and release strategy
