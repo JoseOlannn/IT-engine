@@ -2,6 +2,11 @@
 
 All notable changes to **IT Engine Lab** are documented in this file.
 
+## [6.3.2] - 2026-12-08
+### Fixed & Improved
+- **Retroactive SHA-256 Workspace Discovery (`scripts/routing_engine.py`)**: Extended `read_recent_workspaces()` to read per-workspace `workspace.json` metadata and retroactively match previously tracked `plugin_data/state/<name>_<hash8>` folders via exact SHA-256 verification against local workspace roots (isolated safely from temp `PLUGIN_DATA` tests).
+- **Narrow-Pane Responsive Layout & A11y (`assets/office/`)**: Added `@media (max-width: 780px)` overlay drawer mode + `auto-fit` responsive grids for `.flow-gates`/`.flow-effort`/`.task-board` (`panels.css`), `min-width: 0` on `#stage` (`base.css`), synchronized `aria-selected`/`aria-pressed` attributes (`stage.html`, `ui-flow.js`, `ui-panels.js`), and updated remaining `54 skills / 124 guardrails` references (`office_mcp_server.py`, `ui-panels.js`).
+
 ## [6.3.1] - 2026-12-08
 ### Fixed & Improved
 - **Live Antigravity Telemetry & Cooldown (`scripts/agy_hooks_src.py`, `assets/office/js/life.js`, `ui-panels.js`)**: Cleared stale `current_focus`/`steps` at the start of every new prompt, tracked regular file reads (`Leyendo <file>`) without spamming `audit.jsonl`, decoded `exec-test --cmd-b64` commands cleanly in timelines, and preserved `last_agent`/`last_summary`/`last_model`/`completed_at` across `stop-gate` for a 45-second visual cooldown instead of clearing activity instantaneously.

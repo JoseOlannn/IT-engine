@@ -55,11 +55,11 @@ body.theme-night .chip-model { background: #1E344D; color: #9CC7F7; border-color
 body.theme-night .step-row { border-color: #3E2D20; }
 body.theme-night .bar-track { background: #36291F; border-color: #5C432C; }
 .flow-sec { background: #FFFDF8; border: 1.5px solid #3B2818; border-radius: 12px; padding: 10px 12px; box-shadow: 0 2px 0 rgba(59,40,24,0.12); }
-.flow-gates { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.flow-gates { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 6px; }
 .flow-gate { padding: 6px 8px; border-radius: 8px; border: 1.5px solid #D6CCB8; background: #F6F4EE; font-size: 11px; color: #3B2818; }
 .flow-gate.passed { border-color: #4A7C3A; background: #EAF4E4; color: #2E5C21; }
 .flow-gate.current { border-color: #3B2818; background: #5B9CE6; color: #FFFDF8; }
-.flow-effort { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.flow-effort { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 6px; }
 .effort-step { padding: 6px 8px; border-radius: 8px; border: 1.5px solid #D6CCB8; background: #F6F4EE; font-size: 11px; color: #5C432C; }
 .effort-step.active { border-color: #3B2818; background: #FEF4D1; color: #3B2818; font-weight: 800; }
 .flow-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; }
@@ -85,7 +85,11 @@ body.theme-night .code-preview { background: #1A140F; border-color: #5C432C; col
 body.theme-night .action-out { background: #281E17; border-color: #5C432C; color: #F6F4EE; }
 body.theme-night .action-out.ok { background: #273D20; border-color: #5A9446; color: #A6D694; }
 body.theme-night .action-out.err { background: #4A1C1C; border-color: #C94A4A; color: #FAD1D1; }
-.task-board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.task-board { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
 .task-col { background: rgba(255, 253, 248, 0.72); border: 1px solid #E5DAC4; border-radius: 8px; padding: 7px; }
 .task-pill { font-size: 10px; padding: 4px 5px; border-top: 1px solid #EFE9DC; line-height: 1.35; }
 body.theme-night .task-col { background: rgba(42, 31, 22, 0.75); border-color: #5C432C; }
+@media (max-width: 780px) {
+  #inspector { position: absolute; top: 0; right: 0; bottom: 0; width: min(356px, 92vw); min-width: 0; box-shadow: -6px 0 18px rgba(59,40,24,0.28); }
+  #live-banner, #room-bar { max-width: calc(100% - 24px); }
+}

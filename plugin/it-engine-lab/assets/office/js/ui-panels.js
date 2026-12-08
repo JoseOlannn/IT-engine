@@ -26,10 +26,10 @@ function focusRoom(roomKey) {
   if (typeof CAM === "undefined") return;
   const v = ROOM_VIEWS[ACTIVE_ROOM] || ROOM_VIEWS.all;
   CAM.targetX = v.x; CAM.targetZ = v.z; CAM.targetZoom = v.zoom;
-  document.querySelectorAll(".room-pill").forEach(btn => btn.classList.toggle("active", btn.getAttribute("data-room") === ACTIVE_ROOM));
+  document.querySelectorAll(".room-pill").forEach(btn => { const isAct = btn.getAttribute("data-room") === ACTIVE_ROOM; btn.classList.toggle("active", isAct); btn.setAttribute("aria-selected", String(isAct)); });
 }
-function toggleInspector() { INSPECTOR_OPEN = !INSPECTOR_OPEN; document.getElementById("inspector").classList.toggle("hidden", !INSPECTOR_OPEN); document.getElementById("btn-inspector").classList.toggle("active", INSPECTOR_OPEN); resizeCanvas(); }
-function openInspector(tabName) { INSPECTOR_OPEN = true; document.getElementById("inspector").classList.remove("hidden"); document.getElementById("btn-inspector").classList.add("active"); if (tabName) setTab(tabName); resizeCanvas(); }
+function toggleInspector() { INSPECTOR_OPEN = !INSPECTOR_OPEN; document.getElementById("inspector").classList.toggle("hidden", !INSPECTOR_OPEN); const b = document.getElementById("btn-inspector"); if (b) { b.classList.toggle("active", INSPECTOR_OPEN); b.setAttribute("aria-pressed", String(INSPECTOR_OPEN)); } resizeCanvas(); }
+function openInspector(tabName) { INSPECTOR_OPEN = true; document.getElementById("inspector").classList.remove("hidden"); const b = document.getElementById("btn-inspector"); if (b) { b.classList.add("active"); b.setAttribute("aria-pressed", "true"); } if (tabName) setTab(tabName); resizeCanvas(); }
 function setTab(tabName) {
   ACTIVE_TAB = tabName;
   document.querySelectorAll(".ins-tab").forEach(btn => btn.classList.toggle("active", btn.getAttribute("data-tab") === tabName));
@@ -146,7 +146,7 @@ function renderDrawer() {
         <div class="card-title">Salud, Modelos y Artefactos</div>
         <div style="font-size:11px;margin-bottom:5px;">Hooks: <b>${STATE.health?.hooks_alive ? "ACTIVO" : "EN ESPERA"}</b>${STATE.health?.stale_seconds != null ? (" (" + STATE.health.stale_seconds + "s)") : ""} · Subagentes reales: <b>${STATE.health?.real_subagent_runs || 0}</b></div>
         <div style="font-size:10px;color:#6F5A45;margin-bottom:5px;">Rutas T0/T1f/T1/T2/T3: <b>${(STATE.health?.route_counts?.T0 || 0)}/${(STATE.health?.route_counts?.T1_fast || 0)}/${(STATE.health?.route_counts?.T1 || 0)}/${(STATE.health?.route_counts?.T2 || 0)}/${(STATE.health?.route_counts?.T3 || 0)}</b></div>
-        <div style="font-size:11px;margin-bottom:6px;">Skills: <b>${m.skills_count || 50}</b> · Roles: <b>${m.roles_count || 33}</b> · Agentes: <b>${m.subagents_count || 17}</b> · Tareas: <b>${tasksDone}/${tasksTotal}</b> · Guardrails: <b>${m.policy_total || 120}</b></div>
+        <div style="font-size:11px;margin-bottom:6px;">Skills: <b>${m.skills_count || 54}</b> · Roles: <b>${m.roles_count || 33}</b> · Agentes: <b>${m.subagents_count || 17}</b> · Tareas: <b>${tasksDone}/${tasksTotal}</b> · Guardrails: <b>${m.policy_total || 124}</b></div>
         ${(STATE.artifacts || []).map(a => '<div style="display:flex;justify-content:space-between;padding:2px 0;font-size:11px;border-top:1px solid #EFE9DC;' + (a.exists ? 'cursor:pointer;' : '') + '"' + (a.exists ? (' onclick="previewOfficeArtifact(\'' + escHtml(a.name) + '\')" title="Clic para leer artefacto"') : '') + '><span>' + escHtml(a.name) + '</span><span>' + (a.exists ? 'Leer' : '--') + '</span></div>').join("")}
         <div id="artifact-preview-out">${(typeof _UI_CACHE !== "undefined" && _UI_CACHE.artifactHtml) || ""}</div>
         <div class="action-row"><button class="tb-btn" onclick="runOfficeGateCheck()">Verificar G1-G7</button><button class="tb-btn" onclick="runOfficeDoctor()">Ejecutar Doctor</button><button class="tb-btn" onclick="previewOfficeArtifact('PROGRESS.md')">PROGRESS</button></div>
@@ -173,7 +173,7 @@ function renderDrawer() {
   if (ACTIVE_TAB === "finops") { body.innerHTML = typeof renderFinopsTab === "function" ? renderFinopsTab(fin, STATE.health || {}) : ""; return; }
   if (ACTIVE_TAB === "guardrail") {
     const rules = (STATE.policy_rules || []).slice(0, 18), tester = typeof renderGuardTesterHtml === "function" ? renderGuardTesterHtml() : "";
-    body.innerHTML = tester + `<div class="card"><div class="card-title">Seguridad y Guardrails (${m.policy_total || 120})</div><div style="font-size:11px;">Bloqueos: <b>${m.guard_blocks || 0}</b> · Confirmaciones: <b>${m.guard_asks || 0}</b> · Sin verificar: <b>${m.unverified ? "Si" : "No"}</b></div></div><div class="card"><div class="card-title">Reglas Activas</div>` +
+    body.innerHTML = tester + `<div class="card"><div class="card-title">Seguridad y Guardrails (${m.policy_total || 124})</div><div style="font-size:11px;">Bloqueos: <b>${m.guard_blocks || 0}</b> · Confirmaciones: <b>${m.guard_asks || 0}</b> · Sin verificar: <b>${m.unverified ? "Si" : "No"}</b></div></div><div class="card"><div class="card-title">Reglas Activas</div>` +
       rules.map(r => '<div style="font-size:11px;padding:4px 0;border-top:1px solid #EFE9DC;"><span class="chip">' + escHtml(r.action || r.d) + '</span> <span style="font-size:10px;color:#6F5A45;">' + escHtml(r.r || "") + '</span><div><code>' + escHtml(r.pattern || r.p) + '</code></div></div>').join("") + `</div>`;
     return;
   }

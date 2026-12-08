@@ -8,6 +8,7 @@ Antigravity plugin_data / plugin-data workspace resolution never drift.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -321,7 +322,7 @@ def read_disk_harness_version(harness_root: Path) -> str:
                     return m.group(1).strip()
             except Exception:
                 continue
-    return "6.3.1"
+    return "6.3.2"
 
 
 def _write_json_atomic(path: Path, payload: Any) -> None:
@@ -426,5 +427,57 @@ def read_recent_workspaces(limit: int = 10) -> list[dict[str, str]]:
                     _consider(str(ptr.get("workspace") or "").strip(), str(ptr.get("updated_at") or ""))
             except Exception:
                 pass
+        state_root = base_dir / "state"
+        if state_root.is_dir():
+            unmatched_hashes: dict[str, str] = {}
+            for sd in state_root.iterdir():
+                if not sd.is_dir():
+                    continue
+                ws_meta = sd / "workspace.json"
+                if ws_meta.is_file():
+                    try:
+                        wm = json.loads(ws_meta.read_text(encoding="utf-8", errors="replace"))
+                        if isinstance(wm, dict):
+                            _consider(str(wm.get("workspace") or "").strip(), str(wm.get("updated_at") or ""))
+                            continue
+                    except Exception:
+                        pass
+                if "_" in sd.name:
+                    h8 = sd.name.rsplit("_", 1)[-1].lower()
+                    if len(h8) == 8 and all(c in "0123456789abcdef" for c in h8):
+                        mt = 0.0
+                        for fn in ("live-activity.json", "audit.jsonl"):
+                            fp = sd / fn
+                            if fp.is_file():
+                                mt = max(mt, fp.stat().st_mtime)
+                        upd_iso = datetime.fromtimestamp(mt, tz=timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ") if mt > 0 else ""
+                        if h8 not in unmatched_hashes or upd_iso > unmatched_hashes[h8]:
+                            unmatched_hashes[h8] = upd_iso
+            if unmatched_hashes:
+                try:
+                    agy_root = (Path.home() / ".gemini" / "antigravity").resolve()
+                    bd_res = base_dir.resolve()
+                    is_real_agy = bd_res == agy_root or agy_root in bd_res.parents
+                except Exception:
+                    is_real_agy = False
+                if is_real_agy:
+                    for sub in ("Documents", "Projects", "Repos", "dev", "workspace", "code", "Desktop"):
+                        parent = Path.home() / sub
+                        if not parent.is_dir():
+                            continue
+                        try:
+                            for cand in parent.iterdir():
+                                if not cand.is_dir() or cand.name.startswith("."):
+                                    continue
+                                cand_res = cand.resolve()
+                                dg = hashlib.sha256(str(cand_res).encode("utf-8", errors="replace")).hexdigest()[:8].lower()
+                                if dg in unmatched_hashes:
+                                    _consider(str(cand_res), unmatched_hashes.pop(dg))
+                                    if not unmatched_hashes:
+                                        break
+                        except Exception:
+                            continue
+                        if not unmatched_hashes:
+                            break
     items = sorted(by_norm.values(), key=lambda x: x.get("updated_at", ""), reverse=True)
     return items[: max(1, limit)]

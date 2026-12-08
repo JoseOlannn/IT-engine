@@ -85,10 +85,10 @@ def run_v6_checks(check: Callable[[str, bool, str], None]) -> None:
         g_meta_after = harness_meta.read_plugin_meta(fake_global)
         check(
             "v6.0.0 harness_meta SSOT & CLI drift --fix repairs stale plugin preserving disabled flag",
-            harness_meta.HARNESS_VERSION == "6.3.1"
+            harness_meta.HARNESS_VERSION == "6.3.2"
             and p_dr1.returncode == 1 and dr1.get("drift_count", 0) >= 1
             and p_dr2.returncode == 0 and dr2.get("ok") is True
-            and g_meta_after["version"] == "6.3.1" and g_meta_after["disabled"] is True,
+            and g_meta_after["version"] == "6.3.2" and g_meta_after["disabled"] is True,
             f"rc1={p_dr1.returncode} rc2={p_dr2.returncode} after={g_meta_after}",
         )
 
@@ -725,6 +725,48 @@ runChecks().catch(err => { console.error(err); process.exit(1); });
         and "renderInspector(" not in ui_fin_txt and "renderDrawer(" in ui_fin_txt
         and len(office_files) == 19 and max_lines < 220,
         f"pre={la_pre.get('current_focus')!r}/{la_pre.get('steps')} read={la_read.get('active_summary')!r} stop={la_stop.get('last_agent')!r} roots={auto_root.name}/{pin_root.name}/{unpin_root.name} files={len(office_files)} maxL={max_lines}",
+    )
+
+    # 13. v6.3.2 Retroactive workspace.json discovery, narrow-pane responsive CSS, a11y & metadata hygiene
+    with tempfile.TemporaryDirectory() as tmp632:
+        t632 = Path(tmp632)
+        pd632 = t632 / "pd"
+        ws_c = t632 / "ws_gamma"
+        ws_c.mkdir()
+        st_sub = pd632 / "state" / "ws_gamma_1234abcd"
+        st_sub.mkdir(parents=True)
+        (st_sub / "workspace.json").write_text(
+            json.dumps({"workspace": str(ws_c), "name": "ws_gamma", "updated_at": "2026-12-08T21:00:00Z"}),
+            encoding="utf-8",
+        )
+        old_pd632 = os.environ.get("PLUGIN_DATA")
+        os.environ["PLUGIN_DATA"] = str(pd632)
+        try:
+            rec632 = _re_mod.read_recent_workspaces()
+        finally:
+            if old_pd632 is None:
+                os.environ.pop("PLUGIN_DATA", None)
+            else:
+                os.environ["PLUGIN_DATA"] = old_pd632
+
+    pcss_txt = (ROOT / "assets" / "office" / "styles" / "panels.css").read_text(encoding="utf-8")
+    bcss_txt = (ROOT / "assets" / "office" / "styles" / "base.css").read_text(encoding="utf-8")
+    stg_txt = (ROOT / "assets" / "office" / "components" / "stage.html").read_text(encoding="utf-8")
+    uflow_txt = (ROOT / "assets" / "office" / "js" / "ui-flow.js").read_text(encoding="utf-8")
+    upan_txt = (ROOT / "assets" / "office" / "js" / "ui-panels.js").read_text(encoding="utf-8")
+    oms_txt = (ROOT / "scripts" / "office_mcp_server.py").read_text(encoding="utf-8")
+    em_cnt632 = sum(
+        1 for p in office_files for ch in p.read_text(encoding="utf-8")
+        if ord(ch) >= 0x1F300 or 0x2600 <= ord(ch) <= 0x27BF or ord(ch) == 0xFE0F
+    )
+    check(
+        "v6.3.2 state/workspace.json isolation discovery, responsive <=780px overlay/auto-fit grids, a11y & 54/124 counts",
+        len(rec632) == 1 and Path(rec632[0]["workspace"]).resolve() == ws_c.resolve()
+        and "@media (max-width: 780px)" in pcss_txt and "auto-fit" in pcss_txt and "min-width: 0" in bcss_txt
+        and 'aria-selected="true"' in stg_txt and "aria-pressed" in uflow_txt and "aria-selected" in upan_txt
+        and "54 skills" in oms_txt and "124 guardrails" in oms_txt and "124 guardrail rules" in oms_txt
+        and len(office_files) == 19 and max_lines < 220 and em_cnt632 == 0,
+        f"rec632={rec632} files={len(office_files)} maxL={max_lines} em={em_cnt632}",
     )
 
 

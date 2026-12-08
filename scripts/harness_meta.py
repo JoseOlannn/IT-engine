@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 
 
-HARNESS_VERSION = "6.3.1"
+HARNESS_VERSION = "6.3.2"
 HARNESS_SHORT_VERSION = "6.3"
 
 RUNTIME_SCRIPT_FILES: tuple[str, ...] = (

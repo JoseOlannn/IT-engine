@@ -10,13 +10,13 @@
         <span id="live-model-pill" class="chip chip-model">Carbon · Alto</span>
       </div>
       <div id="room-bar" role="tablist" aria-label="Salas de oficina">
-        <button class="room-pill active" data-room="all" onclick="focusRoom('all')">Todo</button>
-        <button class="room-pill" data-room="suites" onclick="focusRoom('suites')">Suites</button>
-        <button class="room-pill" data-room="cowork" onclick="focusRoom('cowork')">Estudio &amp; UX</button>
-        <button class="room-pill" data-room="ai-hub" onclick="focusRoom('ai-hub')">AI &amp; FinOps</button>
-        <button class="room-pill" data-room="business" onclick="focusRoom('business')">Negocio &amp; GTM</button>
-        <button class="room-pill" data-room="purple-lab" onclick="focusRoom('purple-lab')">Ingenieria &amp; QA</button>
-        <button class="room-pill" data-room="garden" onclick="focusRoom('garden')">Patio</button>
+        <button class="room-pill active" role="tab" aria-selected="true" data-room="all" onclick="focusRoom('all')">Todo</button>
+        <button class="room-pill" role="tab" aria-selected="false" data-room="suites" onclick="focusRoom('suites')">Suites</button>
+        <button class="room-pill" role="tab" aria-selected="false" data-room="cowork" onclick="focusRoom('cowork')">Estudio &amp; UX</button>
+        <button class="room-pill" role="tab" aria-selected="false" data-room="ai-hub" onclick="focusRoom('ai-hub')">AI &amp; FinOps</button>
+        <button class="room-pill" role="tab" aria-selected="false" data-room="business" onclick="focusRoom('business')">Negocio &amp; GTM</button>
+        <button class="room-pill" role="tab" aria-selected="false" data-room="purple-lab" onclick="focusRoom('purple-lab')">Ingenieria &amp; QA</button>
+        <button class="room-pill" role="tab" aria-selected="false" data-room="garden" onclick="focusRoom('garden')">Patio</button>
       </div>
       <div id="cam-dock" aria-label="Controles de camara">
         <button class="cam-btn" onclick="rotateCam(-1)" title="Rot -45 grados (Q)" aria-label="Rot -45"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button>

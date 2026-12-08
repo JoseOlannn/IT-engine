@@ -321,7 +321,7 @@ def tools_definition() -> list[dict[str, Any]]:
         {
             "name": "open_virtual_office",
             "title": "IT Engine Office",
-            "description": f"Open the live production IT Engine Lab v{HARNESS_VERSION} Control Center Office showing 51 specialists, 50 skills, 7 departments, live telemetry, and 120 guardrails.",
+            "description": f"Open the live production IT Engine Lab v{HARNESS_VERSION} Control Center Office showing 51 specialists, 54 skills, 7 departments, live telemetry, and 124 guardrails.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
@@ -394,7 +394,7 @@ def tools_definition() -> list[dict[str, Any]]:
         {
             "name": "office_test_guard",
             "title": "Simulate Guardrail Policy",
-            "description": "Dry-run a shell command against IT Engine Lab's 120 guardrail rules without executing it.",
+            "description": "Dry-run a shell command against IT Engine Lab's 124 guardrail rules without executing it.",
             "inputSchema": {
                 "type": "object",
                 "properties": {

@@ -12,7 +12,7 @@ function toggleViewMode() {
   if (rbEl) rbEl.classList.toggle("hidden", isFlow);
   if (hbEl) hbEl.classList.toggle("hidden", isFlow);
   if (cdEl) cdEl.classList.toggle("hidden", isFlow);
-  if (btn) btn.classList.toggle("active", isFlow);
+  if (btn) { btn.classList.toggle("active", isFlow); btn.setAttribute("aria-pressed", String(isFlow)); }
   if (isFlow) renderFlowView();
   else resizeCanvas();
 }
