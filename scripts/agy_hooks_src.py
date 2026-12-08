@@ -48,6 +48,32 @@ except Exception:
     SECRET_PROMPT_PATTERNS = []  # type: ignore[assignment]
     detect_secrets_in_text = None  # type: ignore[assignment]
 
+try:
+    from harness_hookify import evaluate_hookify, get_hook_profile, is_hook_enabled  # noqa: E402
+except Exception:
+    def get_hook_profile(_root: Path | None = None) -> str:
+        return "standard"
+
+    def is_hook_enabled(_hid: str, _root: Path | None = None, _min: str = "standard") -> bool:
+        return True
+
+    def evaluate_hookify(_root: Path, _ev: str, _txt: str) -> list[dict[str, str]]:
+        return []
+
+try:
+    from harness_instincts import top_instincts_snippet  # noqa: E402
+except Exception:
+    def top_instincts_snippet(*_a: Any, **_kw: Any) -> str:
+        return ""
+
+try:
+    from harness_gates import WORK_MODE_DIRECTIVES, get_work_mode  # noqa: E402
+except Exception:
+    WORK_MODE_DIRECTIVES = {}
+
+    def get_work_mode(_root: Path) -> str:
+        return "auto"
+
 
 _POLICY_CACHE: dict[tuple[str, int, int], list[tuple[str, re.Pattern[str], str]]] = {}
 
@@ -675,6 +701,11 @@ def handle_session_start(ctx: Context) -> dict[str, Any]:
     if ctx.is_unverified():
         lines.append("- Edits from a previous turn are still unverified: run the relevant check before finishing.")
 
+    if is_hook_enabled("instincts-inject", ctx.project_root, "standard"):
+        inst_snip = top_instincts_snippet(ctx.project_root)
+        if inst_snip:
+            lines.append(f"- {inst_snip}")
+
     if ctx.mode == "plugin":
         rules_dir = ctx.project_root / ".agents" / "rules"
         rule_count = len([p for p in rules_dir.glob("*.md")]) if rules_dir.is_dir() else 0
@@ -999,7 +1030,20 @@ def handle_pre_invocation(ctx: Context) -> dict[str, Any]:
         except Exception:
             pass
 
-    # 3. Active project phase line (deduplicated)
+    # 3. Active work mode directive (dev|review|research) + Hookify prompt rules
+    work_mode = get_work_mode(ctx.project_root)
+    if work_mode in WORK_MODE_DIRECTIVES:
+        mode_line = f"[it-engine-lab][mode={work_mode}] {WORK_MODE_DIRECTIVES[work_mode]}"
+        if cache.get("lastWorkModeLine") != mode_line:
+            chunks.append(mode_line)
+            cache["lastWorkModeLine"] = mode_line
+            cache_dirty = True
+
+    if last_input and is_hook_enabled("hookify", ctx.project_root, "standard"):
+        for hit in evaluate_hookify(ctx.project_root, "prompt", last_input):
+            chunks.append(f"[it-engine-lab][hookify:{hit['name']} ({hit['action']})] {hit['message']}")
+
+    # 4. Active project phase line (deduplicated)
     project = fields.get("project", "")
     if project and project != "none":
         phase = fields.get("phase", "?")
@@ -1111,6 +1155,82 @@ def is_kubectl_all_dry_run(scan: str) -> bool:
     return saw_kubectl
 
 
+_GIT_VALUE_FLAGS: frozenset[str] = frozenset(
+    {
+        "-m", "--message", "-f", "--file", "-c", "--reuse-message", "--reedit-message",
+        "--author", "--date", "--template", "--fixup", "--squash", "--pathspec-from-file",
+        "--trailer", "-o", "--push-option", "--receive-pack", "--exec", "--repo",
+    }
+)
+
+
+def _strip_quoted_and_flag_values(segment: str) -> list[str]:
+    """Tokenize shell segment outside single/double quotes and drop commit-message values."""
+    import shlex
+
+    try:
+        lexer = shlex.shlex(segment, posix=True)
+        lexer.whitespace_split = True
+        lexer.quotes = ""
+        tokens_raw = shlex.split(segment, posix=True)
+    except ValueError:
+        tokens_raw = segment.split()
+
+    # Re-scan keeping track of whether a token was originally quoted
+    # If original segment has quoted parts, replace quoted substrings with placeholder first
+    cleaned = re.sub(r'"[^"]*"|\'[^\']*\'', ' __QUOTED__ ', segment)
+    raw_toks = cleaned.split()
+    out: list[str] = []
+    skip_next = False
+    for tok in raw_toks:
+        if skip_next:
+            skip_next = False
+            continue
+        low = tok.lower()
+        if low in _GIT_VALUE_FLAGS:
+            if low == "-c" and out and out[-1].lower() == "git":
+                out.append(low)
+                # Keep next token if it is git -c key=val config override
+                continue
+            skip_next = True
+            continue
+        if "=" in low and any(low.startswith(p) for p in ("--message=", "--file=", "--trailer=", "--author=", "--date=")):
+            continue
+        if tok == "__QUOTED__":
+            continue
+        out.append(tok)
+    del tokens_raw, lexer
+    return out
+
+
+def _detect_git_hook_bypass(one_line: str) -> tuple[str, str] | None:
+    """Detect git hook bypass flags outside quoted strings (`--no-verify`, `-n`, `core.hooksPath`)."""
+    for seg in re.split(r"\|\||&&|[;|]", one_line):
+        s = seg.strip()
+        if not s:
+            continue
+        toks = _strip_quoted_and_flag_values(s)
+        lows = [t.lower() for t in toks]
+        # Env disable prefixes like HUSKY=0 git commit
+        has_husky_zero = any(t in ("husky=0", "lefthook=0") for t in lows)
+        if "git" not in lows:
+            continue
+        g_idx = lows.index("git")
+        git_toks = lows[g_idx + 1 :]
+        if has_husky_zero and any(sub in git_toks for sub in ("commit", "push")):
+            return ("ask", "disabling HUSKY/LEFTHOOK skips repository git hooks")
+        for gt in git_toks:
+            if gt.startswith(("core.hookspath=", "include.path=")):
+                return ("deny", "redirecting git core.hooksPath or include.path bypasses security hooks")
+        subcmd = next((t for t in git_toks if t in ("commit", "push", "merge", "cherry-pick", "rebase")), "")
+        if subcmd in ("commit", "push"):
+            sub_i = git_toks.index(subcmd)
+            rest = git_toks[sub_i + 1 :]
+            if "--no-verify" in rest or (subcmd == "commit" and "-n" in rest):
+                return ("ask", f"git {subcmd} --no-verify/-n skips pre-commit/pre-push security & secret checks")
+    return None
+
+
 def handle_guard_command(ctx: Context) -> dict[str, Any]:
     _, args, runtime = extract_tool_info(ctx.payload)
     cmd = str(args.get("CommandLine") or args.get("command") or "")
@@ -1218,6 +1338,25 @@ def handle_guard_command(ctx: Context) -> dict[str, Any]:
     if re.search(r"(^|[;&|\s])(printenv|env|set|get-childitem\s+env:|gci\s+env:|dir\s+env:)(\s*$|\s*\|)", scan, re.IGNORECASE):
         add_ask("dumping the whole environment may expose secrets")
 
+    # 3b) Smart quote-aware git hook bypass detection (ECC block-no-verify parity)
+    if is_hook_enabled("anti-bypass-git", ctx.project_root, "minimal"):
+        bypass = _detect_git_hook_bypass(one_line)
+        if bypass is not None:
+            b_dec, b_rsn = bypass
+            if b_dec == "deny":
+                add_deny(b_rsn)
+            else:
+                add_ask(b_rsn)
+
+    # 3c) Local declarative Hookify command rules (.agents/hookify/*.md)
+    if is_hook_enabled("hookify", ctx.project_root, "standard"):
+        for hit in evaluate_hookify(ctx.project_root, "command", one_line):
+            msg = f"[hookify:{hit['name']}] {hit['message']}"
+            if hit["action"] == "deny":
+                add_deny(msg)
+            elif hit["action"] == "ask":
+                add_ask(msg)
+
     if deny_reasons:
         reason_str = "; ".join(deny_reasons)
         ctx.write_audit({"ts": utc_now(), "event": "guard", "decision": "deny", "cmd": one_line[:300], "reason": reason_str})
@@ -1317,6 +1456,22 @@ LOCKFILES = {
     "composer.lock",
     "gemfile.lock",
 }
+# Existing linter/formatter configs protected against silent weakening (excludes pyproject.toml intentionally)
+PROTECTED_LINTER_CONFIGS: frozenset[str] = frozenset(
+    {
+        ".eslintrc", ".eslintrc.js", ".eslintrc.cjs", ".eslintrc.json", ".eslintrc.yml", ".eslintrc.yaml",
+        "eslint.config.js", "eslint.config.mjs", "eslint.config.cjs", "eslint.config.ts", "eslint.config.mts", "eslint.config.cts",
+        ".prettierrc", ".prettierrc.js", ".prettierrc.cjs", ".prettierrc.json", ".prettierrc.yml", ".prettierrc.yaml",
+        "prettier.config.js", "prettier.config.cjs", "prettier.config.mjs",
+        "biome.json", "biome.jsonc", ".biome.json", ".biome.jsonc",
+        ".ruff.toml", "ruff.toml", ".shellcheckrc",
+        ".stylelintrc", ".stylelintrc.json", ".stylelintrc.yml", ".stylelintrc.yaml",
+        ".stylelintrc.js", ".stylelintrc.cjs", ".stylelintrc.mjs",
+        "stylelint.config.js", "stylelint.config.cjs", "stylelint.config.mjs",
+        "stylelint.config.ts", "stylelint.config.mts", "stylelint.config.cts",
+        ".markdownlint.json", ".markdownlint.jsonc", ".markdownlint.yaml", ".markdownlint.yml",
+    }
+)
 
 
 def normalize_target_path(ctx: Context, raw_path: str) -> Path:
@@ -1529,6 +1684,29 @@ def handle_protect_files(ctx: Context) -> dict[str, Any]:
                 runtime=runtime,
             )
 
+        # Anti-sabotage: protect existing linter/formatter configs (allows first-time creation & env override)
+        if (
+            base in PROTECTED_LINTER_CONFIGS
+            and target.is_file()
+            and os.environ.get("IT_ENGINE_LAB_ALLOW_CONFIG_EDIT", "0") != "1"
+            and is_hook_enabled("config-protection", ctx.project_root, "standard")
+        ):
+            prof = get_hook_profile(ctx.project_root)
+            cfg_dec = "deny" if prof == "strict" else ask_decision()
+            return format_pretool_decision(
+                cfg_dec,
+                f"Modifying existing linter/formatter config '{base}' is blocked/gated (fix source code instead of relaxing checks, or set IT_ENGINE_LAB_ALLOW_CONFIG_EDIT=1).",
+                runtime=runtime,
+            )
+
+        # Local declarative Hookify file rules (.agents/hookify/*.md)
+        if is_hook_enabled("hookify", ctx.project_root, "standard"):
+            edit_blob = f"{raw_path}\n{str(args.get('Replacement') or args.get('Content') or '')[:4000]}"
+            for hit in evaluate_hookify(ctx.project_root, "file", edit_blob):
+                if hit["action"] in ("deny", "ask"):
+                    h_dec = "deny" if hit["action"] == "deny" else ask_decision()
+                    return format_pretool_decision(h_dec, f"[hookify:{hit['name']}] {hit['message']}", runtime=runtime)
+
     if tool_name in WRITE_TOOLS:
         rid = infer_role_for_path(lower)
         slot, tier, model_name = resolve_model_info("inherit", rid)
@@ -1573,7 +1751,14 @@ def is_code_file(path: Path) -> bool:
     return path.suffix.lower() in CODE_EXTS
 
 
-def run_syntax_check(path: Path) -> str:
+def _fast_lint_enabled(project_root: Path | None) -> bool:
+    raw = os.environ.get("IT_ENGINE_LAB_FAST_LINT")
+    if raw is not None:
+        return raw == "1"
+    return get_hook_profile(project_root) == "strict"
+
+
+def run_syntax_check(path: Path, project_root: Path | None = None) -> str:
     lower = path.name.lower()
     ext = path.suffix.lower()
     errs: list[str] = []
@@ -1621,12 +1806,12 @@ def run_syntax_check(path: Path) -> str:
             errs.append(f"[toml] {exc}")
     elif ext in (".js", ".mjs", ".cjs") and shutil.which("node"):
         check_cmd("node --check", ["node", "--check", str(path)])
-    elif ext in (".ts", ".tsx", ".jsx") and os.environ.get("IT_ENGINE_LAB_FAST_LINT", "1") == "1":
+    elif ext in (".ts", ".tsx", ".jsx") and _fast_lint_enabled(project_root):
         if shutil.which("biome"):
             check_cmd("biome check", ["biome", "check", "--no-errors-on-unmatched", str(path)])
         elif shutil.which("eslint"):
             check_cmd("eslint", ["eslint", "--quiet", str(path)])
-    elif ext in (".yml", ".yaml") and os.environ.get("IT_ENGINE_LAB_FAST_LINT", "1") == "1" and shutil.which("yamllint"):
+    elif ext in (".yml", ".yaml") and _fast_lint_enabled(project_root) and shutil.which("yamllint"):
         check_cmd("yamllint", ["yamllint", "-f", "parsable", str(path)])
     elif ext in (".tf", ".tfvars") and shutil.which("terraform"):
         check_cmd("terraform fmt", ["terraform", "fmt", "-check", "-diff", str(path)])
@@ -1707,7 +1892,7 @@ def handle_post_edit(ctx: Context) -> dict[str, Any]:
     )
 
     if os.environ.get("IT_ENGINE_LAB_LINT_ON_EDIT", os.environ.get("IT_HARNESS_LINT_ON_EDIT", "1")) == "1":
-        err_text = run_syntax_check(target)
+        err_text = run_syntax_check(target, ctx.project_root)
         if err_text:
             try:
                 ctx.ensure_state_dir()
@@ -2129,6 +2314,40 @@ def handle_audit_and_verify(ctx: Context) -> dict[str, Any]:
 # ---------------------------------------------------------------------------
 
 
+_DEBUG_STMT_RE = re.compile(r"\b(?:console\.log\s*\(|debugger\s*;|breakpoint\s*\(|pdb\.set_trace\s*\()")
+_DEBUG_SKIP_PATH_RE = re.compile(r"(?:^|/)(?:tests?|__tests__|__mocks__|scripts)/|\.(?:test|spec|config)\.", re.IGNORECASE)
+
+
+def _scan_modified_debug_statements(project_root: Path) -> list[str]:
+    """Scan added lines in modified git source files for residual debug statements."""
+    if not (project_root / ".git").exists() or not shutil.which("git"):
+        return []
+    try:
+        proc = subprocess.run(
+            ["git", "-C", str(project_root), "diff", "-U0", "--", "*.js", "*.jsx", "*.ts", "*.tsx", "*.py"],
+            capture_output=True,
+            text=True,
+            timeout=2,
+        )
+        if proc.returncode != 0 or not proc.stdout:
+            return []
+    except Exception:
+        return []
+    hits: list[str] = []
+    cur_file = ""
+    skip_file = True
+    for ln in proc.stdout.splitlines():
+        if ln.startswith("+++ b/"):
+            cur_file = ln[6:].strip()
+            skip_file = bool(_DEBUG_SKIP_PATH_RE.search(cur_file))
+        elif not skip_file and ln.startswith("+") and not ln.startswith("+++"):
+            if _DEBUG_STMT_RE.search(ln[1:]):
+                hits.append(f"{cur_file}: {ln[1:].strip()[:70]}")
+                if len(hits) >= 5:
+                    break
+    return hits
+
+
 def handle_stop_gate(ctx: Context) -> dict[str, Any]:
     ctx.write_snapshot(force_git=True)
     update_live_activity(
@@ -2152,8 +2371,13 @@ def handle_stop_gate(ctx: Context) -> dict[str, Any]:
         prompt_effort_es="",
     )
 
+    debug_hits: list[str] = []
+    if is_hook_enabled("debug-statement-warn", ctx.project_root, "standard"):
+        debug_hits = _scan_modified_debug_statements(ctx.project_root)
+    debug_note = f" [debug-warn] Limpia sentencias debug antes de commit: {'; '.join(debug_hits)}" if debug_hits else ""
+
     if os.environ.get("IT_ENGINE_LAB_STOP_GATE", os.environ.get("IT_HARNESS_STOP_GATE", "1")) != "1":
-        return {"decision": "allow"}
+        return {"decision": "allow", "reason": debug_note.strip()} if debug_note else {"decision": "allow"}
 
     if ctx.payload.get("continuationActive") is True:
         return {"decision": "allow"}
@@ -2166,7 +2390,7 @@ def handle_stop_gate(ctx: Context) -> dict[str, Any]:
         return {"decision": "allow"}
 
     if not ctx.is_unverified():
-        return {"decision": "allow"}
+        return {"decision": "allow", "reason": debug_note.strip()} if debug_note else {"decision": "allow"}
 
     ctx.clear_unverified()
     return {
@@ -2175,7 +2399,7 @@ def handle_stop_gate(ctx: Context) -> dict[str, Any]:
             "IT Engine Lab verify-before-done gate (Constitution Art. V): code/config files were edited "
             "in this turn without running a verification check (tests, lint, build, plan, dry-run) afterwards. "
             "Run the relevant check now and report its output, or state explicitly why no check can run, "
-            "then update harness/state/PROGRESS.md."
+            "then update harness/state/PROGRESS.md." + debug_note
         ),
     }
 

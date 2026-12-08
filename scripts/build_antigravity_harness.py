@@ -97,10 +97,10 @@ Orchestrator for **IT Engine Lab**. Pick the right role skill, subagent and chea
 ## Protocol (`/protocol` · 7 Gates)
 `1 Framing`->`2 Validation (critic PASS)`->`3 Structuring`->`4 Credentials`->`5 Dev`->`6 Test & Eval (no averaging: any FAIL blocks G6)`->`7 Finalization`. Quick tasks skip `/protocol` but keep all rules.
 
-## Skills (50), Subagents (17) & Gemini 4 Tiers
-- **33 `role-*`** (26 tech + 7 enterprise/GTM/legal/finance) + **17 cross-cutting** (`--profile tech|business|enterprise|lean`).
+- **Skills (54), Subagents (17) & Gemini 4 Tiers**
+- **33 `role-*`** (26 tech + 7 enterprise/GTM/legal/finance) + **21 cross-cutting** (`--profile tech|business|enterprise|lean`).
 - **Tiers**: `T0` Hydrogen (`flash_lite`: docs, copy, `/retro`) · `T1_fast` Argon (`flash`: research, FinOps, credentials) · `T1` Neon (`flash`: `S/M` code, tests, UX) · `T2` Carbon (`pro`: Orchestrator, G1–G3, `architect`, `critic`, security, `debugger`, `evaluator`) · `T3` Carbon+`/boost` (critical/`prod`/`IAM`/SEV1).
-- **CLI** (`python scripts/harness_cli.py` o `it-engine`): `wizard|health|drift|projects|token-audit|handoff|start|gate check|map|budget|report|replay|new-skill|new-agent|dedup|upgrade|route|guard|office --serve --open`.
+- **CLI** (`python scripts/harness_cli.py` o `it-engine`): `wizard|health|drift|projects|token-audit|handoff|audit|mode|hook-profile|hookify|instinct|checkpoint|start|gate check|map|budget|report|replay|new-skill|new-agent|dedup|upgrade|route|guard|office --serve --open`.
 """
 
 
@@ -131,6 +131,12 @@ ask ::: (^|[;&| ])stripe[ ][^;&|]*--live([ ]|$) ::: Stripe CLI command targeting
 ask ::: (^|[;&| ])aws[ ]+ecr[ ]+batch-delete-image([ ]|$) ::: deleting container images from AWS ECR
 ask ::: (^|[;&| ])clear-content[ ]+[^;&|]*(c:\\\\|c:/|\\$env:|/etc/) ::: clearing contents of a system or root file on Windows
 ask ::: (^|[;&| ])chmod[ ]+[0-7]*777[ ]+/(etc|usr|var|bin|sbin|root|boot)([ /]|$) ::: world-writable permissions on a system directory
+
+# ---- Anti-Bypass Git (v6.2) -------------------------------------------------------------------
+deny ::: (^|[;&| ])git[ ]+[^;&|]*-c[ ]+["']?core\\.hookspath= ::: redirecting git core.hooksPath bypasses repository security hooks
+deny ::: (^|[;&| ])git[ ]+[^;&|]*-c[ ]+["']?include\\.path= ::: redirecting git include.path can bypass repository security hooks
+ask ::: (^|[;&| ])husky=0[ ]+git[ ]+(commit|push)([ ]|$) ::: HUSKY=0 disables git hooks on commit or push
+ask ::: (^|[;&| ])lefthook=0[ ]+git[ ]+(commit|push)([ ]|$) ::: LEFTHOOK=0 disables git hooks on commit or push
 """
 
 
@@ -277,8 +283,8 @@ HARNESS_DOCTOR_SKILL_MD = """---
 name: harness-doctor
 description: >-
   Self-check of the IT Engine Lab Antigravity installation — validates AGENTS.md,
-  CONSTITUTION.md, hooks.json, agy_hooks.py, 11 glob rules, 17 subagents, 50 skills,
-  workflows, modular Virtual Office MCP App, critical-actions.txt regexes, and simulated guardrail decisions.
+  CONSTITUTION.md, hooks.json, agy_hooks.py, 11 glob rules, 17 subagents, 54 skills,
+  workflows, modular Virtual Office MCP App, 124 critical-actions regexes, and guardrail decisions.
 ---
 
 # /harness-doctor — Antigravity installation self-check
@@ -304,7 +310,7 @@ name: virtual-office
 description: >-
   Open or render the IT Engine Lab Virtual Agent Office ("La Oficina Virtual de Agentes")
   showing all 7 enterprise/engineering departments, 17 subagents, 33 specialist roles, 7-phase pipeline,
-  live steps & model/effort telemetry, interactive control center, task board, and 120 security guardrails. Use whenever the user asks to see the agents,
+  live steps & model/effort telemetry, interactive control center, task board, and 124 security guardrails. Use whenever the user asks to see the agents,
   office view, dashboard, visual status, or invokes /virtual-office.
 ---
 
@@ -361,9 +367,9 @@ Port nativo multi-entorno del harness [IT Engine Lab](https://github.com/isaiale
 ## Qué incluye
 
 - **Constitución (11 Artículos) + Router (`rules/AGENTS.md` + `GEMINI.md`)** y **11 Reglas con `trigger: glob`** (`--rules-into` / `--ide-into`).
-- **17 Subagentes (`agents/*.md`)**, **50 Skills (`skills/*/SKILL.md`)** y **Workflows Paralelos (`harness/workflows/*.py`)**.
-- **Puentes VS Code, Cursor y CLI (`scripts/harness_cli.py wizard | health | drift | projects | token-audit | handoff | start | replay | office --serve`)**.
-- **Oficina Virtual Architectural Studio (`IT Engine Office` MCP App)** con **51 especialistas**, Control Center interactivo (11 tools MCP, selector de proyectos, Abrir IDE, exportar reporte, FinOps USD) y **120 guardrails**.
+- **17 Subagentes (`agents/*.md`)**, **54 Skills (`skills/*/SKILL.md`)** y **Workflows Paralelos (`harness/workflows/*.py`)**.
+- **Puentes VS Code, Cursor y CLI (`scripts/harness_cli.py wizard | health | drift | projects | token-audit | handoff | audit | mode | instinct | checkpoint | replay | office --serve`)**.
+- **Oficina Virtual Architectural Studio (`IT Engine Office` MCP App)** con **51 especialistas**, Control Center interactivo (13 tools MCP, Audit /80, selector de modo y proyectos, Abrir IDE, exportar reporte, FinOps USD) y **124 guardrails**.
 """
 
 
@@ -1086,7 +1092,11 @@ def build_harness_tree(dst_harness: Path, preserve_user_state: bool = False) -> 
         "state/last-test-output.log",
         "state/CODEBASE-MAP.md",
         "state/HANDOFF.md",
+        "state/active-mode.json",
+        "state/hook-profile.json",
+        "state/checkpoints.jsonl",
         "feedback/LESSONS.md",
+        "feedback/instincts",
     )
     if preserve_user_state and dst_harness.exists():
         tmp_obj = tempfile.TemporaryDirectory()
@@ -1117,6 +1127,25 @@ def build_harness_tree(dst_harness: Path, preserve_user_state: bool = False) -> 
     elif "# ---- Modern Cloud, SaaS & Supply-Chain" not in crit_txt:
         v6_block = WINDOWS_CRITICAL_RULES.split("# ---- Modern Cloud, SaaS & Supply-Chain", 1)[1]
         crit_path.write_text(crit_txt + "\n\n# ---- Modern Cloud, SaaS & Supply-Chain" + v6_block, encoding="utf-8")
+    elif "# ---- Anti-Bypass Git (v6.2)" not in crit_txt:
+        v62_block = WINDOWS_CRITICAL_RULES.split("# ---- Anti-Bypass Git (v6.2)", 1)[1]
+        crit_path.write_text(crit_txt + "\n\n# ---- Anti-Bypass Git (v6.2)" + v62_block, encoding="utf-8")
+
+    # Compact operational context profiles (v6.2: dev, review, research)
+    ctx_dir = dst_harness / "contexts"
+    ctx_dir.mkdir(parents=True, exist_ok=True)
+    (ctx_dir / "dev.md").write_text(
+        "# Mode: dev\n- Prioriza implementacion directa y commits atomicos.\n- Ejecuta pruebas reales tras cada cambio y evita relajar linters.\n",
+        encoding="utf-8",
+    )
+    (ctx_dir / "review.md").write_text(
+        "# Mode: review\n- Lee a fondo y prioriza CRITICAL -> HIGH -> MEDIUM -> LOW con path:line.\n- Reporta evidencia verificada; no edites archivos salvo peticion.\n",
+        encoding="utf-8",
+    )
+    (ctx_dir / "research.md").write_text(
+        "# Mode: research\n- Explora CODEBASE-MAP.md y docs antes de escribir codigo.\n- Documenta hallazgos y aclara ambiguedades primero.\n",
+        encoding="utf-8",
+    )
 
     # Antigravity routing.yaml
     (dst_harness / "models" / "routing.yaml").write_text(ANTIGRAVITY_ROUTING_YAML, encoding="utf-8")
@@ -1323,7 +1352,7 @@ def build_plugin_bundle() -> None:
         "name": "it-engine-lab",
         "displayName": "IT Engine Lab",
         "version": HARNESS_VERSION,
-        "description": f"Enterprise & engineering multi-runtime harness (v{HARNESS_VERSION} · 51 specialists, 50 skills, 17 subagents, 120 guardrails & 3D Control Center Office).",
+        "description": f"Enterprise & engineering multi-runtime harness (v{HARNESS_VERSION} · 51 specialists, 54 skills, 17 subagents, 124 guardrails & 3D Control Center Office).",
         "logo": "assets/logo.svg",
         "suggestedPrompts": [
             "Open the Virtual Agent Office with /virtual-office",
@@ -1385,7 +1414,7 @@ def build_multi_ide_bridges(root: Path) -> None:
     gemini_md = (
         f"# IT Engine Lab — Gemini CLI / Multi-IDE (v{HARNESS_VERSION})\n\n"
         "Sigue `CONSTITUTION.md` y `AGENTS.md` (`harness/models/routing.yaml`). Respuesta silenciosa: 3-6 líneas.\n"
-        "CLI (`python scripts/harness_cli.py` | `it-engine`): `wizard|health|drift|projects|token-audit|handoff|start|gate check|map|budget|report|replay|new-skill|new-agent|dedup|upgrade|route|guard|office --serve --open`\n"
+        "CLI (`python scripts/harness_cli.py` | `it-engine`): `wizard|health|drift|projects|token-audit|handoff|audit|mode|instinct|checkpoint|start|gate check|map|budget|report|replay|new-skill|new-agent|dedup|upgrade|route|guard|office --serve --open`\n"
     )
     (root / "GEMINI.md").write_text(gemini_md, encoding="utf-8")
 
@@ -1556,6 +1585,20 @@ def build_multi_ide_bridges(root: Path) -> None:
                 "args": [".agents/scripts/harness_cli.py", "replay"],
                 "problemMatcher": [],
             },
+            {
+                "label": "IT Engine: Auditoria Scorecard /80 (audit)",
+                "type": "shell",
+                "command": "python",
+                "args": [".agents/scripts/harness_cli.py", "audit"],
+                "problemMatcher": [],
+            },
+            {
+                "label": "IT Engine: Instintos Aprendidos (instinct status)",
+                "type": "shell",
+                "command": "python",
+                "args": [".agents/scripts/harness_cli.py", "instinct", "status"],
+                "problemMatcher": [],
+            },
         ],
     }
     (vscode_dir / "tasks.json").write_text(json.dumps(vscode_tasks, indent=2) + "\n", encoding="utf-8")
@@ -1662,7 +1705,7 @@ def main() -> int:
     for af in sorted((UPSTREAM / ".claude" / "agents").glob("*.md")):
         convert_agent_file(af, agents_dst / af.name)
 
-    print("5/7 Converting 27 upstream skills + 23 Antigravity/Enterprise skills (50 total) -> .agents/skills/...")
+    print("5/7 Converting 27 upstream skills + 27 Antigravity/Enterprise skills (54 total) -> .agents/skills/...")
     skills_dst = WORKSPACE_ROOT / ".agents" / "skills"
     if skills_dst.exists():
         shutil.rmtree(skills_dst)

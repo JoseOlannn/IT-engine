@@ -1,8 +1,8 @@
 let _LAST_HANDOFF_TEXT = "", _COPY_TIMER = null;
 const _UI_CACHE = {
-  gatesHtml: "", doctorHtml: "", tokenAuditHtml: "", handoffHtml: "", reportHtml: "",
+  gatesHtml: "", doctorHtml: "", tokenAuditHtml: "", handoffHtml: "", reportHtml: "", auditHtml: "",
   artifactHtml: "", copyFeedback: "", guardInput: "",
-  guardResultHtml: "Evalua cualquier comando sin ejecutarlo contra las 120 reglas."
+  guardResultHtml: "Evalua cualquier comando sin ejecutarlo contra las 124 reglas."
 };
 
 function _legacyCopy(text) {

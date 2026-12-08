@@ -4,6 +4,9 @@ CONSTITUTION.md
 .agents/scripts/agy_hooks.py
 .agents/scripts/harness_meta.py
 .agents/scripts/harness_secrets.py
+.agents/scripts/harness_hookify.py
+.agents/scripts/harness_instincts.py
+.agents/scripts/harness_audit.py
 .agents/scripts/routing_engine.py
 .agents/scripts/office_roster.py
 .agents/scripts/office_data.py
@@ -51,6 +54,7 @@ harness/workflows/behavioural_evals.py
 .agents/agents/retro.md
 .agents/agents/security-reviewer.md
 .agents/agents/tester.md
+.agents/skills/continuous-learning/SKILL.md
 .agents/skills/deploy-advisor/SKILL.md
 .agents/skills/git-workflow/SKILL.md
 .agents/skills/harness-credentials/SKILL.md
@@ -98,8 +102,11 @@ harness/workflows/behavioural_evals.py
 .agents/skills/sdd-plan/SKILL.md
 .agents/skills/sdd-spec/SKILL.md
 .agents/skills/sdd-tasks/SKILL.md
+.agents/skills/search-first/SKILL.md
 .agents/skills/stack-advisor/SKILL.md
+.agents/skills/tdd-workflow/SKILL.md
 .agents/skills/testing-strategy/SKILL.md
+.agents/skills/verification-loop/SKILL.md
 .agents/skills/virtual-office/SKILL.md
 [ws] scripts/install_antigravity.py
 [ws] scripts/routing_engine.py

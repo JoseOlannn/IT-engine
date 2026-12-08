@@ -213,7 +213,7 @@ def run_v5_checks(check: Callable[[str, bool, str], None]) -> None:
         and ("RELEASE v5." in banner_svg or "RELEASE v6." in banner_svg) and "#3B2818" in banner_svg and "#2dd4bf" not in banner_svg
         and "#0f766e" not in panels_js and "rgba(15,118,110" not in world_js
         and "drawMiniMap" in main_js and "ROOM_HOTKEYS" in main_js and "previewFeedItem" in panels_js
-        and ("5.6" in topbar_html or "6.0" in topbar_html or "6.1" in topbar_html) and len(office_files) >= 18 and not over_limit and not emoji_hits,
+        and ("5.6" in topbar_html or "6.0" in topbar_html or "6.1" in topbar_html or "6.2" in topbar_html) and len(office_files) >= 18 and not over_limit and not emoji_hits,
         f"files={len(office_files)} over={over_limit} emoji={emoji_hits}",
     )
 

@@ -153,3 +153,9 @@ ask ::: (^|[;&| ])stripe[ ][^;&|]*--live([ ]|$) ::: Stripe CLI command targeting
 ask ::: (^|[;&| ])aws[ ]+ecr[ ]+batch-delete-image([ ]|$) ::: deleting container images from AWS ECR
 ask ::: (^|[;&| ])clear-content[ ]+[^;&|]*(c:\\|c:/|\$env:|/etc/) ::: clearing contents of a system or root file on Windows
 ask ::: (^|[;&| ])chmod[ ]+[0-7]*777[ ]+/(etc|usr|var|bin|sbin|root|boot)([ /]|$) ::: world-writable permissions on a system directory
+
+# ---- Anti-Bypass Git (v6.2) -------------------------------------------------------------------
+deny ::: (^|[;&| ])git[ ]+[^;&|]*-c[ ]+["']?core\.hookspath= ::: redirecting git core.hooksPath bypasses repository security hooks
+deny ::: (^|[;&| ])git[ ]+[^;&|]*-c[ ]+["']?include\.path= ::: redirecting git include.path can bypass repository security hooks
+ask ::: (^|[;&| ])husky=0[ ]+git[ ]+(commit|push)([ ]|$) ::: HUSKY=0 disables git hooks on commit or push
+ask ::: (^|[;&| ])lefthook=0[ ]+git[ ]+(commit|push)([ ]|$) ::: LEFTHOOK=0 disables git hooks on commit or push

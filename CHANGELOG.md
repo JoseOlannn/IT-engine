@@ -2,6 +2,19 @@
 
 All notable changes to **IT Engine Lab** are documented in this file.
 
+## [6.2.0] - 2026-12-08
+### Added
+- **Anti-Sabotage Guardrails (`scripts/agy_hooks_src.py`, `critical-actions.txt`)**:
+  - `PROTECTED_LINTER_CONFIGS` in `protect-files`: protects existing linter/formatter configs (`.eslintrc*`, `eslint.config.*`, `.prettierrc*`, `biome.json*`, `ruff.toml`, `.stylelintrc*`, etc., intentionally excluding `pyproject.toml`) with `force_ask` in `standard`, `deny` in `strict`, allows first-time creation, and supports `IT_ENGINE_LAB_ALLOW_CONFIG_EDIT=1`.
+  - Quote-aware `_detect_git_hook_bypass()` in `guard-command`: detects `git commit -n` / `--no-verify`, `git push --no-verify`, `git -c core.hooksPath=...`, `git -c include.path=...`, `HUSKY=0`, and `LEFTHOOK=0` outside quoted commit messages (124 total rules in `critical-actions.txt`).
+  - `_scan_modified_debug_statements()` in `stop-gate`: non-blocking warning when modified source files retain `console.log(`, `debugger;`, `breakpoint()`, or `pdb.set_trace()`.
+- **Hook Profiles & Declarative Hookify Rules (`scripts/harness_hookify.py`)**: Added `minimal | standard | strict` hook rigor profiles (`harness_cli.py hook-profile`), `IT_ENGINE_LAB_DISABLED_HOOKS`, and cached per-project `.agents/hookify/*.md` declarative rules (`harness_cli.py hookify list|add`).
+- **Continuous Learning v2 — Atomic Instincts (`scripts/harness_instincts.py`)**: Project-scoped (`harness/feedback/instincts/`) + global (`~/.gemini/config/it-engine-lab/instincts/`) atomic behavioral rules with confidence `[0.3, 0.9]`, `reinforce`, `promote`, secret-safe JSON `export`/`import`, domain cluster `evolve`, and `<= 300B` Ultra-Eco `session-start` injection.
+- **Deterministic Harness Audit (`/80`) (`scripts/harness_audit.py`)**: 8-category reproducible readiness scorecard (`0–10` each, `max_score = 80`, grade `A+..F`) with prioritized `top_actions` (`harness_cli.py audit`).
+- **Dynamic Work Modes & Git Checkpoints (`scripts/harness_gates.py`, `harness/contexts/`)**: `dev`, `review`, `research`, and `auto` modes (`harness_cli.py mode`) + verifiable Git checkpoints (`harness_cli.py checkpoint create|verify|list`).
+- **4 Curated Universal Skills (`scripts/extra_pack_v4.py`, `50 -> 54` skills)**: `verification-loop`, `tdd-workflow`, `search-first`, and `continuous-learning`.
+- **Virtual Office Control v6.2 (`13` MCP tools, `assets/office/js/ui-finops.js`)**: Added `office_run_audit`, `office_set_mode`, `/api/audit`, `/api/mode`, interactive `Audit /80` scorecard card, mode switcher buttons (`auto|dev|review|research`), and Instincts/Hookify status badges.
+
 ## [6.1.0] - 2026-12-08
 ### Added
 - **FinOps USD Cost Estimator & Session Replay (`scripts/harness_eco.py`, `scripts/harness_cli.py`)**: Added `estimate_finops_usd()` (estimated session USD vs always-Carbon baseline + % savings) and `harness_cli.py replay [--limit N] [--json]` CLI timeline + USD savings panel in the Virtual Office FinOps tab (`assets/office/js/ui-finops.js`).

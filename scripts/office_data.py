@@ -667,11 +667,41 @@ def collect_office_state(project_root: Path, harness_root: Path) -> dict[str, An
                 }
             )
 
+    work_mode = "auto"
+    hook_profile = "standard"
+    instincts_count = 0
+    hookify_count = 0
+    try:
+        from harness_gates import get_work_mode  # noqa: E402
+
+        work_mode = get_work_mode(project_root)
+    except Exception:
+        pass
+    try:
+        from harness_hookify import get_hook_profile, load_hookify_rules  # noqa: E402
+
+        hook_profile = get_hook_profile(project_root)
+        hookify_count = len(load_hookify_rules(project_root))
+    except Exception:
+        pass
+    try:
+        from harness_instincts import list_instincts  # noqa: E402
+
+        instincts_count = len(list_instincts(project_root))
+    except Exception:
+        pass
+
     return {
         "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "workspace": str(project_root),
         "workspace_name": project_root.name or str(project_root),
         "mode": "workspace" if (project_root / ".agents").is_dir() else "plugin",
+        "control": {
+            "work_mode": work_mode,
+            "hook_profile": hook_profile,
+            "instincts_count": instincts_count,
+            "hookify_count": hookify_count,
+        },
         "projects_list": projects_list,
         "project": {
             "name": proj_name_raw,

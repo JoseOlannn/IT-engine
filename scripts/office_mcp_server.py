@@ -456,6 +456,30 @@ def tools_definition() -> list[dict[str, Any]]:
             },
             "_meta": {"ui": {"visibility": ["model", "app"]}},
         },
+        {
+            "name": "office_run_audit",
+            "title": "Run Deterministic Harness Audit (/80)",
+            "description": "Compute reproducible 8-category (0-80) readiness scorecard and top 3 corrective actions.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {"workspace_path": {"type": "string"}},
+            },
+            "_meta": {"ui": {"visibility": ["model", "app"]}},
+        },
+        {
+            "name": "office_set_mode",
+            "title": "Set Active Work Mode (auto/dev/review/research)",
+            "description": "Persist operational context mode (auto, dev, review, research) in harness/state/active-mode.json.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "mode": {"type": "string", "description": "auto, dev, review, or research."},
+                    "workspace_path": {"type": "string"},
+                },
+                "required": ["mode"],
+            },
+            "_meta": {"ui": {"visibility": ["model", "app"]}},
+        },
     ]
 
 
@@ -553,6 +577,23 @@ def handle_tool_call(name: str, args: dict[str, Any]) -> dict[str, Any]:
         return {
             "isError": not rep.get("ok"),
             "content": [{"type": "text", "text": f"Report written -> {rep.get('path')}" if rep.get("ok") else "Report failed"}],
+            "structuredContent": rep,
+        }
+
+    if name == "office_run_audit":
+        from harness_audit import run_harness_audit  # noqa: E402
+
+        rep = run_harness_audit(project_root, harness_root)
+        summary = f"Harness Audit: {rep['overall_score']}/{rep['max_score']} ({rep['pct']}% · Grade {rep['grade']})"
+        return {"content": [{"type": "text", "text": summary}], "structuredContent": rep}
+
+    if name == "office_set_mode":
+        from harness_gates import set_work_mode  # noqa: E402
+
+        rep = set_work_mode(project_root, str(args.get("mode") or "auto"))
+        return {
+            "isError": not rep.get("ok"),
+            "content": [{"type": "text", "text": f"Work mode -> {rep.get('mode')}" if rep.get("ok") else str(rep.get("error"))}],
             "structuredContent": rep,
         }
 

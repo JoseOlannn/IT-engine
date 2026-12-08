@@ -38,13 +38,34 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
+from harness_audit import format_audit_markdown, run_harness_audit  # noqa: E402
 from harness_gates import (  # noqa: E402
     compute_session_budget,
+    create_checkpoint,
     dedup_workspace,
     evaluate_gates,
     generate_codebase_map,
+    get_work_mode,
+    list_checkpoints,
+    set_work_mode,
     sync_tasks_to_issues,
     upgrade_target_repo,
+    verify_checkpoint,
+)
+from harness_hookify import (  # noqa: E402
+    get_hook_profile,
+    load_hookify_rules,
+    scaffold_hookify_rule,
+    set_hook_profile,
+)
+from harness_instincts import (  # noqa: E402
+    add_instinct,
+    evolve_instincts,
+    export_instincts,
+    import_instincts,
+    list_instincts,
+    promote_instinct,
+    reinforce_instinct,
 )
 from harness_eco import (  # noqa: E402
     audit_token_footprint,
@@ -795,6 +816,9 @@ def cmd_office(args: argparse.Namespace) -> int:
                     rep = read_whitelisted_artifact(req_ws, aname)
                     self._send_json(200 if rep.get("ok") else 400, rep)
                     return
+                if req_path == "/api/audit":
+                    self._send_json(200, run_harness_audit(req_ws, req_hr))
+                    return
 
                 html, _ = render_office_html(str(req_ws), compact=compact)
                 body = html.encode("utf-8")
@@ -830,6 +854,13 @@ def cmd_office(args: argparse.Namespace) -> int:
                     return
                 if req_path == "/api/report":
                     self._send_json(200, export_office_report(req_ws, req_hr))
+                    return
+                if req_path == "/api/audit":
+                    self._send_json(200, run_harness_audit(req_ws, req_hr))
+                    return
+                if req_path == "/api/mode":
+                    rep = set_work_mode(req_ws, str(body.get("mode") or "auto"))
+                    self._send_json(200 if rep.get("ok") else 400, rep)
                     return
                 self._send_json(404, {"ok": False, "error": f"Unknown endpoint: {req_path}"})
 
@@ -1157,6 +1188,140 @@ def cmd_replay(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_audit(args: argparse.Namespace) -> int:
+    project_root, harness_root = find_roots(args.root or args.workspace)
+    rep = run_harness_audit(project_root, harness_root)
+    if args.json:
+        print(json.dumps(rep, ensure_ascii=False, indent=2))
+    else:
+        print(format_audit_markdown(rep))
+    return 0
+
+
+def cmd_mode(args: argparse.Namespace) -> int:
+    project_root, _ = find_roots(args.workspace)
+    if args.value:
+        res = set_work_mode(project_root, args.value)
+        if args.json:
+            print(json.dumps(res, ensure_ascii=False, indent=2))
+        elif res.get("ok"):
+            print(f"Work mode set -> {res['mode']}" + (f" ({res['directive']})" if res.get("directive") else ""))
+        else:
+            print(f"ERROR: {res.get('error')}", file=sys.stderr)
+        return 0 if res.get("ok") else 1
+    cur = get_work_mode(project_root)
+    payload = {"ok": True, "mode": cur, "workspace": str(project_root)}
+    print(json.dumps(payload, ensure_ascii=False, indent=2) if args.json else f"Active work mode: {cur}")
+    return 0
+
+
+def cmd_hook_profile(args: argparse.Namespace) -> int:
+    project_root, _ = find_roots(args.workspace)
+    if args.value:
+        res = set_hook_profile(project_root, args.value)
+        if args.json:
+            print(json.dumps(res, ensure_ascii=False, indent=2))
+        elif res.get("ok"):
+            print(f"Hook profile set -> {res['profile']} ({res['path']})")
+        else:
+            print(f"ERROR: {res.get('error')}", file=sys.stderr)
+        return 0 if res.get("ok") else 1
+    cur = get_hook_profile(project_root)
+    payload = {"ok": True, "profile": cur, "workspace": str(project_root)}
+    print(json.dumps(payload, ensure_ascii=False, indent=2) if args.json else f"Active hook profile: {cur}")
+    return 0
+
+
+def cmd_hookify(args: argparse.Namespace) -> int:
+    project_root, _ = find_roots(args.workspace)
+    if args.action_cmd == "add":
+        res = scaffold_hookify_rule(project_root, args.name, args.event, args.rule_action, args.pattern, args.msg or "")
+        if args.json:
+            print(json.dumps(res, ensure_ascii=False, indent=2))
+        elif res.get("ok"):
+            print(f"Hookify rule written -> {res['path']} ({res['event']}/{res['action']})")
+        else:
+            print(f"ERROR: {res.get('error')}", file=sys.stderr)
+        return 0 if res.get("ok") else 1
+    rules = [{k: v for k, v in r.items() if k != "regex"} for r in load_hookify_rules(project_root)]
+    if args.json:
+        print(json.dumps({"ok": True, "count": len(rules), "rules": rules}, ensure_ascii=False, indent=2))
+    else:
+        print(f"# IT Engine Lab Hookify Rules ({len(rules)}) @ {project_root}")
+        for r in rules:
+            print(f"  - [{r['event']}/{r['action']}] {r['name']}: pattern={r['pattern']}")
+    return 0
+
+
+def cmd_instinct(args: argparse.Namespace) -> int:
+    project_root, _ = find_roots(args.workspace)
+    gdir = Path(args.global_dir).resolve() if getattr(args, "global_dir", None) else None
+    act = args.inst_cmd
+    res: dict[str, Any]
+    if act == "status":
+        items = list_instincts(project_root, global_dir=gdir)
+        res = {"ok": True, "count": len(items), "instincts": items}
+    elif act == "add":
+        res = add_instinct(
+            project_root, args.id, args.trigger or "", args.action_txt or "",
+            domain=args.domain or "general", confidence=float(args.confidence), scope=args.scope, global_dir=gdir,
+        )
+    elif act == "reinforce":
+        res = reinforce_instinct(project_root, args.id, delta=float(args.delta), note=args.note or "", global_dir=gdir)
+    elif act == "promote":
+        res = promote_instinct(project_root, args.id, force=bool(args.force), global_dir=gdir)
+    elif act == "export":
+        out_p = Path(args.out).resolve() if args.out else None
+        res = export_instincts(project_root, out_path=out_p, global_dir=gdir)
+    elif act == "import":
+        res = import_instincts(project_root, Path(args.src), scope=args.scope, global_dir=gdir)
+    else:
+        res = evolve_instincts(project_root, min_cluster=int(args.min_cluster), write_drafts=bool(args.apply), global_dir=gdir)
+
+    if args.json:
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+    elif not res.get("ok"):
+        print(f"ERROR: {res.get('error')}", file=sys.stderr)
+    elif act == "status":
+        print(f"# IT Engine Lab Instincts ({res['count']}) @ {project_root}")
+        for it in res["instincts"]:
+            print(f"  - [{it['scope']:7s} conf={it['confidence']:.2f} {it['domain']}] {it['id']}: {it['trigger']} -> {it['action']}")
+    elif act == "evolve":
+        print(f"# Instinct Evolve: {res['eligible_instincts']} high-conf instincts -> {len(res['proposals'])} cluster(s)")
+        for pr in res["proposals"]:
+            print(f"  - domain={pr['domain']} ({pr['count']}): {', '.join(pr['instinct_ids'])}")
+    else:
+        print(json.dumps(res, ensure_ascii=False))
+    return 0 if res.get("ok") else 1
+
+
+def cmd_checkpoint(args: argparse.Namespace) -> int:
+    project_root, harness_root = find_roots(args.workspace)
+    act = args.cp_cmd
+    if act == "create":
+        res = create_checkpoint(project_root, harness_root, args.name)
+    elif act == "verify":
+        res = verify_checkpoint(project_root, harness_root, args.name)
+    else:
+        cps = list_checkpoints(project_root)
+        res = {"ok": True, "count": len(cps), "checkpoints": cps}
+    if args.json:
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+    elif not res.get("ok"):
+        print(f"ERROR: {res.get('error')}", file=sys.stderr)
+    elif act == "list":
+        print(f"# Checkpoints ({res['count']}) @ {project_root}")
+        for cp in res["checkpoints"]:
+            print(f"  - {cp['name']} | {cp['sha']} | gates={cp['gates_passed']}/{cp['gates_total']} | {cp['ts']}")
+    elif act == "verify":
+        cp = res["checkpoint"]
+        print(f"Checkpoint '{cp['name']}' ({cp['sha']} -> {res['current_sha']}): files_changed={len(res['files_changed'])} dirty={res['dirty_count']} gates_delta={res['gates_delta']:+d}")
+    else:
+        cp = res["checkpoint"]
+        print(f"Checkpoint created -> {cp['name']} (sha={cp['sha']}, gates={cp['gates_passed']}/{cp['gates_total']})")
+    return 0 if res.get("ok") else 1
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=f"IT Engine Lab Universal Multi-IDE & CLI Tool (v{HARNESS_VERSION})")
     sub = parser.add_subparsers(dest="subcmd", required=True)
@@ -1320,6 +1485,62 @@ def main(argv: list[str] | None = None) -> int:
     p_rp.add_argument("--limit", type=int, default=25, help="Max events to show (default: 25)")
     p_rp.add_argument("--json", action="store_true", help="Emit JSON output")
     p_rp.set_defaults(func=cmd_replay)
+
+    p_aud = sub.add_parser("audit", help="Run deterministic 8-category (/80) harness readiness scorecard")
+    p_aud.add_argument("--workspace", help="Workspace directory")
+    p_aud.add_argument("--root", help="Optional target repository directory to audit")
+    p_aud.add_argument("--json", action="store_true", help="Emit JSON output")
+    p_aud.set_defaults(func=cmd_audit)
+
+    p_md = sub.add_parser("mode", help="Show or set active work mode (auto|dev|review|research)")
+    p_md.add_argument("value", nargs="?", choices=["auto", "dev", "review", "research"], help="Mode to activate")
+    p_md.add_argument("--workspace", help="Workspace directory")
+    p_md.add_argument("--json", action="store_true", help="Emit JSON output")
+    p_md.set_defaults(func=cmd_mode)
+
+    p_hp = sub.add_parser("hook-profile", help="Show or set active hook rigor profile (minimal|standard|strict)")
+    p_hp.add_argument("value", nargs="?", choices=["minimal", "standard", "strict"], help="Profile to activate")
+    p_hp.add_argument("--workspace", help="Workspace directory")
+    p_hp.add_argument("--json", action="store_true", help="Emit JSON output")
+    p_hp.set_defaults(func=cmd_hook_profile)
+
+    p_hf = sub.add_parser("hookify", help="List or scaffold local declarative rules in .agents/hookify/*.md")
+    p_hf.add_argument("action_cmd", choices=["list", "add"], help="list or add")
+    p_hf.add_argument("name", nargs="?", default="", help="Rule slug (for add)")
+    p_hf.add_argument("--event", default="command", choices=["command", "file", "prompt", "all"])
+    p_hf.add_argument("--action", dest="rule_action", default="warn", choices=["deny", "ask", "warn"])
+    p_hf.add_argument("--pattern", default="", help="Regex pattern")
+    p_hf.add_argument("--msg", default="", help="Message shown when triggered")
+    p_hf.add_argument("--workspace", help="Workspace directory")
+    p_hf.add_argument("--json", action="store_true", help="Emit JSON output")
+    p_hf.set_defaults(func=cmd_hookify)
+
+    p_in = sub.add_parser("instinct", help="Continuous Learning v2 atomic instincts (status|add|reinforce|promote|export|import|evolve)")
+    p_in.add_argument("inst_cmd", choices=["status", "add", "reinforce", "promote", "export", "import", "evolve"])
+    p_in.add_argument("id", nargs="?", default="", help="Instinct ID or import source")
+    p_in.add_argument("--trigger", default="", help="When condition")
+    p_in.add_argument("--action", dest="action_txt", default="", help="Recommended action")
+    p_in.add_argument("--domain", default="general", help="Domain cluster")
+    p_in.add_argument("--confidence", type=float, default=0.6, help="Initial confidence 0.3..0.9")
+    p_in.add_argument("--delta", type=float, default=0.1, help="Confidence delta for reinforce")
+    p_in.add_argument("--note", default="", help="Evidence note")
+    p_in.add_argument("--scope", default="project", choices=["project", "global"])
+    p_in.add_argument("--force", action="store_true", help="Force promote < 0.7")
+    p_in.add_argument("--out", default="", help="Export JSON path")
+    p_in.add_argument("--src", default="", help="Import JSON path")
+    p_in.add_argument("--min-cluster", type=int, default=3, help="Cluster size for evolve")
+    p_in.add_argument("--apply", action="store_true", help="Write draft files during evolve")
+    p_in.add_argument("--global-dir", default="", help="Override global instincts directory")
+    p_in.add_argument("--workspace", help="Workspace directory")
+    p_in.add_argument("--json", action="store_true", help="Emit JSON output")
+    p_in.set_defaults(func=cmd_instinct)
+
+    p_cp = sub.add_parser("checkpoint", help="Create, verify or list git workflow checkpoints")
+    p_cp.add_argument("cp_cmd", choices=["create", "verify", "list"])
+    p_cp.add_argument("name", nargs="?", default="", help="Checkpoint name")
+    p_cp.add_argument("--workspace", help="Workspace directory")
+    p_cp.add_argument("--json", action="store_true", help="Emit JSON output")
+    p_cp.set_defaults(func=cmd_checkpoint)
 
     ns = parser.parse_args(argv)
     return int(ns.func(ns))

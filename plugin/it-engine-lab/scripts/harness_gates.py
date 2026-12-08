@@ -9,6 +9,8 @@ import re
 import shutil
 import subprocess
 import sys
+import time
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -429,4 +431,149 @@ def upgrade_target_repo(source_root: Path, target_root: Path, apply: bool = Fals
         "updated": updated,
         "preserved": preserved,
         "ok": True,
+    }
+
+
+VALID_WORK_MODES: tuple[str, ...] = ("auto", "dev", "review", "research")
+WORK_MODE_DIRECTIVES: dict[str, str] = {
+    "dev": "Prioriza implementacion directa, pruebas tras cada cambio y commits atomicos.",
+    "review": "Modo auditoria: lee a fondo, ordena hallazgos CRITICAL->LOW con path:line, sin editar salvo peticion.",
+    "research": "Modo investigacion: explora y cita evidencia antes de escribir codigo; aclara dudas primero.",
+}
+
+
+def get_work_mode(project_root: Path) -> str:
+    """Return active work mode (`auto|dev|review|research`) from harness/state/active-mode.json."""
+    cfg = project_root.resolve() / "harness" / "state" / "active-mode.json"
+    if cfg.is_file():
+        try:
+            data = json.loads(cfg.read_text(encoding="utf-8", errors="replace"))
+            mode = str(data.get("mode") or "auto").strip().lower()
+            if mode in VALID_WORK_MODES:
+                return mode
+        except Exception:
+            pass
+    return "auto"
+
+
+def set_work_mode(project_root: Path, mode: str) -> dict[str, Any]:
+    """Persist active work mode into harness/state/active-mode.json."""
+    clean = str(mode or "").strip().lower()
+    if clean not in VALID_WORK_MODES:
+        return {"ok": False, "error": f"Invalid mode '{clean}'. Expected auto|dev|review|research."}
+    st_dir = project_root.resolve() / "harness" / "state"
+    st_dir.mkdir(parents=True, exist_ok=True)
+    cfg = st_dir / "active-mode.json"
+    tmp = st_dir / f".{cfg.name}.tmp.{os.getpid()}.{time.time_ns()}"
+    now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    payload = {"mode": clean, "updated": now_iso}
+    try:
+        tmp.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+        os.replace(tmp, cfg)
+    finally:
+        if tmp.exists():
+            try:
+                tmp.unlink()
+            except OSError:
+                pass
+    return {"ok": True, "mode": clean, "directive": WORK_MODE_DIRECTIVES.get(clean, ""), "path": str(cfg)}
+
+
+def _git_out(project_root: Path, args: list[str]) -> tuple[int, str]:
+    try:
+        proc = subprocess.run(
+            ["git", "-C", str(project_root), *args],
+            capture_output=True,
+            text=True,
+            timeout=5,
+        )
+        return proc.returncode, proc.stdout.strip()
+    except Exception:
+        return 1, ""
+
+
+def _last_test_status(project_root: Path) -> str:
+    tlog = project_root / "harness" / "state" / "last-test-output.log"
+    if not tlog.is_file():
+        return "none"
+    lines = [ln.strip() for ln in tlog.read_text(encoding="utf-8", errors="replace").splitlines() if ln.strip()]
+    return lines[-1][:120] if lines else "empty"
+
+
+def create_checkpoint(project_root: Path, harness_root: Path, name: str) -> dict[str, Any]:
+    """Record a verifiable workflow checkpoint (git SHA, dirty files, G1-G7 count, last test tail)."""
+    clean = re.sub(r"[^a-zA-Z0-9._-]+", "-", (name or "").strip()).strip("-")
+    if not clean:
+        return {"ok": False, "error": "Checkpoint name is required."}
+    root = project_root.resolve()
+    rc_sha, sha = _git_out(root, ["rev-parse", "--short", "HEAD"])
+    sha_val = sha if rc_sha == 0 and sha else "nogit"
+    rc_st, st_out = _git_out(root, ["status", "--porcelain"])
+    dirty_cnt = len([ln for ln in st_out.splitlines() if ln.strip()]) if rc_st == 0 and st_out else 0
+    gates_rep = evaluate_gates(root)
+    passed_n = int(gates_rep.get("passed") or 0)
+    total_n = len(gates_rep.get("gates") or []) or 7
+    now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    rec = {
+        "name": clean,
+        "ts": now_iso,
+        "sha": sha_val,
+        "dirty_files": dirty_cnt,
+        "gates_passed": passed_n,
+        "gates_total": total_n,
+        "test_tail": _last_test_status(root),
+    }
+    cp_file = root / "harness" / "state" / "checkpoints.jsonl"
+    cp_file.parent.mkdir(parents=True, exist_ok=True)
+    with cp_file.open("a", encoding="utf-8") as fh:
+        fh.write(json.dumps(rec, ensure_ascii=True) + "\n")
+    return {"ok": True, "checkpoint": rec, "path": str(cp_file)}
+
+
+def list_checkpoints(project_root: Path) -> list[dict[str, Any]]:
+    """Return recorded checkpoints from harness/state/checkpoints.jsonl."""
+    cp_file = project_root.resolve() / "harness" / "state" / "checkpoints.jsonl"
+    if not cp_file.is_file():
+        return []
+    out: list[dict[str, Any]] = []
+    for ln in cp_file.read_text(encoding="utf-8", errors="replace").splitlines():
+        if not ln.strip():
+            continue
+        try:
+            obj = json.loads(ln)
+            if isinstance(obj, dict):
+                out.append(obj)
+        except Exception:
+            continue
+    return out
+
+
+def verify_checkpoint(project_root: Path, harness_root: Path, name: str) -> dict[str, Any]:
+    """Compare current workspace state (git diff, dirty files, gates, tests) against named checkpoint."""
+    root = project_root.resolve()
+    items = [cp for cp in list_checkpoints(root) if cp.get("name") == name]
+    if not items:
+        return {"ok": False, "error": f"Checkpoint not found: {name}"}
+    cp = items[-1]
+    rc_cur, cur_sha = _git_out(root, ["rev-parse", "--short", "HEAD"])
+    cur_sha_val = cur_sha if rc_cur == 0 and cur_sha else "nogit"
+    files_changed: list[str] = []
+    if cp.get("sha") not in ("", "nogit") and cur_sha_val not in ("", "nogit") and cp["sha"] != cur_sha_val:
+        rc_d, d_out = _git_out(root, ["diff", "--name-status", f"{cp['sha']}..HEAD"])
+        if rc_d == 0 and d_out:
+            files_changed = [ln.strip() for ln in d_out.splitlines() if ln.strip()][:50]
+    rc_st, st_out = _git_out(root, ["status", "--porcelain"])
+    dirty_list = [ln.strip() for ln in st_out.splitlines() if ln.strip()] if rc_st == 0 and st_out else []
+    gates_rep = evaluate_gates(root)
+    cur_passed = int(gates_rep.get("passed") or 0)
+    return {
+        "ok": True,
+        "checkpoint": cp,
+        "current_sha": cur_sha_val,
+        "files_changed": files_changed,
+        "dirty_files": dirty_list[:50],
+        "dirty_count": len(dirty_list),
+        "gates_now": cur_passed,
+        "gates_delta": cur_passed - int(cp.get("gates_passed") or 0),
+        "test_tail_now": _last_test_status(root),
     }

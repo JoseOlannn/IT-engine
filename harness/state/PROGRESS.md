@@ -4,7 +4,7 @@ slug: enterprise-v5-pack
 phase: 7
 phase_status: completed
 gates: {G1: passed, G2: passed, G3: passed, G4: passed, G5: passed, G6: passed, G7: passed}
-next: "Proyecto cerrado (v6.1.0 FinOps USD, Replay, Office Actions & Release CI); listo para /protocol start <nuevo-slug>"
+next: "Proyecto cerrado (v6.2.0 ECC Guardrails, Hookify, Instincts, Audit /80, Modes & Checkpoints); listo para /protocol start <nuevo-slug>"
 updated: 2026-12-08
 ---
 
@@ -34,3 +34,4 @@ start each line with the date and time (`YYYY-MM-DD HH:MM`) so phase durations c
 - 2026-12-03 21:07 · enterprise-v5-pack · Fases 1-7 cerradas (G1..G7 passed): `scripts/enterprise_pack_v5.py` (7 roles marketing/growth/copy/sales/CS/legal/finance + 2 subagentes `gtm-strategist` y `business-analyst` + `BRAND-CONTEXT.md`), perfiles `--profile tech|business|enterprise`, plantillas `saas`/`gtm-launch`/`enterprise-app`, ala 3D `business-hub` (51 especialistas, 26 escritorios, 0 solapamientos, `AUTO_FOLLOW` `"business"`), `-55.1%` ahorro estático de tokens y `critic` (`pro`) `VERDICT: PASS`.
 - 2026-12-07 21:30 · release-v6-control-center · Mejora v6.0.0 completada: SSOT `harness_meta.py` + `drift --fix`, motor unificado `harness_secrets.py`, 120 guardrails, Oficina Virtual Control Center (`ui-actions.js`, 19 módulos `<220` L / 0 emojis, 8 tools MCP + HTTP API, topbar `Doctor`/`Handoff`, tablero SDD), `exec-test` ampliado + `audit.jsonl` ASCII-safe + auto-handoff, `projects`, `pyproject.toml` (`it-engine`), `CHANGELOG.md`, 16 tareas VS Code y tests paralelos + 45 evals.
 - 2026-12-08 00:40 · release-v61-finops-actions · Mejora v6.1.0 completada: ruteo 45/45 (100.0%), perfiles custom `.harness-profile.json`, estimador FinOps USD + `harness_cli.py replay`, Oficina Virtual con 11 tools MCP (`office_switch_project`, `office_export_report`, `Abrir IDE` vía `toggle-aux-pane` con `file_uri` y ahorro USD), fast-lint opcional (`IT_ENGINE_LAB_FAST_LINT=1`), `.github/workflows/release.yml` y tests paralelos.
+- 2026-12-08 17:55 · release-v62-ecc-integration · Mejora v6.2.0 completada (7 pilares ECC en Python 3 stdlib): `PROTECTED_LINTER_CONFIGS` + `_detect_git_hook_bypass` + debug scan en `stop-gate`, `harness_hookify.py` (`minimal|standard|strict` + `.agents/hookify/*.md`), `harness_instincts.py` (`0.3-0.9`, promote, evolve), `harness_audit.py` (`/80`), modos `dev|review|research`, `checkpoint` Git, 4 skills (`verification-loop`, `tdd-workflow`, `search-first`, `continuous-learning` -> 54 total), 124 guardrails y Oficina Virtual Control v6.2 (13 tools MCP).

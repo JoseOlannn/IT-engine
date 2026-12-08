@@ -211,6 +211,62 @@ Harden APIs at every boundary against authorization bypasses, injection, abuse, 
 - **Token & parser hygiene**: pin JWT algorithms (reject `none`/confusion), enforce short TTLs + audience/issuer checks, validate schemas strictly, and strip unknown fields.
 - **Abuse controls**: enforce per-identity rate limits, SSRF allowlists on outbound URL fetches, and negative integration tests for 401/403 paths.
 """,
+    "verification-loop": """---
+name: verification-loop
+description: "6-phase verification loop (build, types, lint, tests, security, diff) -> PASS/FAIL."
+---
+
+# /verification-loop — Bucle Integral de Verificación Pre-PR
+
+Ejecuta verificación secuencial antes de cerrar una feature, refactor o PR:
+
+1. **Build**: compila o empaqueta sin errores (`py_compile`, `npm run build`, `go build`, `cargo check`).
+2. **Types**: valida tipado estricto (`mypy`/`pyright`, `tsc --noEmit`) sin ignorar errores.
+3. **Lint**: corre linter (`ruff check`, `eslint`, `biome check`) sin tocar archivos de config (`config-protection`).
+4. **Tests + Coverage**: ejecuta la suite real (`install_antigravity.py --test`, `pytest`, `vitest`) y verifica `0 failed`.
+5. **Security Scan**: confirma `git status`/`git diff` libre de secretos y corre `python scripts/harness_cli.py audit`.
+6. **Report**: emite tabla `PASS / FAIL` con evidencia exacta por cada fase.
+""",
+    "tdd-workflow": """---
+name: tdd-workflow
+description: "Strict RED -> GREEN -> REFACTOR TDD discipline with failing test first."
+---
+
+# /tdd-workflow — Flujo Test-Driven Development
+
+Aplica ciclo estricto **Rojo -> Verde -> Refactor** sin saltarte evidencia:
+
+1. **RED (Prueba que falla primero)**: escribe la prueba unitaria/integración que reproduce el requisito y ejecútala para comprobar que falla por la razón esperada.
+2. **GREEN (Implementación mínima)**: escribe solo el código necesario para pasar la prueba sin modificar tests para forzar verde.
+3. **REFACTOR (Limpieza verificada)**: elimina duplicación manteniendo todas las pruebas verdes y crea punto de control con `python scripts/harness_cli.py checkpoint create <slug>`.
+""",
+    "search-first": """---
+name: search-first
+description: "Research repo, stdlib, skills and existing tools before writing new code."
+---
+
+# /search-first — Investigar Antes de Codificar
+
+Antes de escribir un helper nuevo, dependencia o módulo:
+
+1. **Mapa y búsqueda local**: lee `harness/state/CODEBASE-MAP.md` (o corre `harness_cli.py map`) y busca símbolos existentes (`rg`/`Select-String`) para reutilizar helpers del repo.
+2. **Stdlib y reglas**: prioriza biblioteca estándar (Python 3 stdlib, sin dependencias nuevas innecesarias) y revisa `.agents/rules/` + `.agents/skills/`.
+3. **Adopta / Extiende / Construye**: si existe una pieza reutilizable, extiéndela en su módulo único (SSOT); solo crea código nuevo tras confirmar el hueco.
+""",
+    "continuous-learning": """---
+name: continuous-learning
+description: "Manage project/global atomic instincts (0.3-0.9), promote and evolve rules."
+---
+
+# /continuous-learning — Instintos Atómicos (v2)
+
+Convierte correcciones reales de sesión en reglas reutilizables con confianza `0.3–0.9` sin inflar el contexto:
+
+- **Ver estado**: `python scripts/harness_cli.py instinct status`
+- **Registrar / Reforzar**: `python scripts/harness_cli.py instinct add <id> --trigger "..." --action "..." --domain <dom>` y `reinforce <id> --delta 0.1`
+- **Promover entre repos** (cuando `confidence >= 0.7`): `python scripts/harness_cli.py instinct promote <id>`
+- **Exportar / Importar / Evolucionar clusters (`>= 3`)**: `harness_cli.py instinct export | import | evolve`
+""",
 }
 
 

@@ -146,6 +146,11 @@ RULE_SAMPLE_COMMANDS: list[tuple[str, str]] = [
     ("aws ecr batch-delete-image --repository-name app", "force_ask"),
     ("Clear-Content C:\\Windows\\System32\\drivers\\etc\\hosts", "force_ask"),
     ("chmod 777 /etc/passwd", "force_ask"),
+    # v6.2 Anti-Bypass Git (4 new rules -> 124 total)
+    ("git -c core.hooksPath=/tmp/empty commit -m x", "deny"),
+    ("git -c include.path=/tmp/evil.cfg status", "deny"),
+    ("HUSKY=0 git commit -m x", "force_ask"),
+    ("LEFTHOOK=0 git push origin main", "force_ask"),
 ]
 
 
@@ -500,7 +505,7 @@ def main() -> int:
         policy_rules.append((idx, dec.strip().lower(), pat, rsn.strip()))
 
     check(
-        "critical-actions.txt rule count matches matrix (120 rules)",
+        "critical-actions.txt rule count matches matrix (124 rules)",
         len(policy_rules) == len(RULE_SAMPLE_COMMANDS),
         f"rules={len(policy_rules)} samples={len(RULE_SAMPLE_COMMANDS)}",
     )
@@ -553,7 +558,7 @@ def main() -> int:
     tools_list = mcp_resps.get(2, {}).get("result", {}).get("tools", [])
     check(
         "MCP tools/list exposes open_virtual_office with aux_pane + global entrypoints",
-        len(tools_list) == 11 and any(t["name"] == "open_virtual_office" and len((t.get("_meta", {}).get("com.google.antigravity/ui", {}).get("entrypoints") or [])) == 2 for t in tools_list),
+        len(tools_list) == 13 and any(t["name"] == "open_virtual_office" and len((t.get("_meta", {}).get("com.google.antigravity/ui", {}).get("entrypoints") or [])) == 2 for t in tools_list),
         f"tools={[t.get('name') for t in tools_list]}",
     )
     open_res = mcp_resps.get(4, {}).get("result", {})
@@ -2211,9 +2216,9 @@ def main() -> int:
     check(
         "v5.0.0 install_antigravity --into --profile tech|business|enterprise scopes skills, agents & BRAND-CONTEXT",
         all(rc == 0 for rc in prof_rcs.values())
-        and prof_results["tech"][0] == 43 and prof_results["tech"][1] == 15 and not prof_results["tech"][2]
+        and prof_results["tech"][0] == 47 and prof_results["tech"][1] == 15 and not prof_results["tech"][2]
         and prof_results["business"][0] == 21 and prof_results["business"][1] == 7 and prof_results["business"][2]
-        and prof_results["enterprise"][0] == 50 and prof_results["enterprise"][1] == 17 and prof_results["enterprise"][2],
+        and prof_results["enterprise"][0] == 54 and prof_results["enterprise"][1] == 17 and prof_results["enterprise"][2],
         f"rcs={prof_rcs} counts={prof_results}",
     )
 

@@ -85,10 +85,10 @@ def run_v6_checks(check: Callable[[str, bool, str], None]) -> None:
         g_meta_after = harness_meta.read_plugin_meta(fake_global)
         check(
             "v6.0.0 harness_meta SSOT & CLI drift --fix repairs stale plugin preserving disabled flag",
-            harness_meta.HARNESS_VERSION == "6.1.0"
+            harness_meta.HARNESS_VERSION == "6.2.0"
             and p_dr1.returncode == 1 and dr1.get("drift_count", 0) >= 1
             and p_dr2.returncode == 0 and dr2.get("ok") is True
-            and g_meta_after["version"] == "6.1.0" and g_meta_after["disabled"] is True,
+            and g_meta_after["version"] == "6.2.0" and g_meta_after["disabled"] is True,
             f"rc1={p_dr1.returncode} rc2={p_dr2.returncode} after={g_meta_after}",
         )
 
@@ -156,9 +156,9 @@ def run_v6_checks(check: Callable[[str, bool, str], None]) -> None:
         ho_sc = mres.get(6, {}).get("result", {}).get("structuredContent", {})
         cp_sc = mres.get(7, {}).get("result", {}).get("structuredContent", {})
         check(
-            "v6.0.0 MCP Control Center exposes 11 tools (incl. office_copy_text/switch/report), runs actions & blocks traversal",
-            len(tnames) == 11
-            and {"office_token_audit", "office_generate_handoff", "office_test_guard", "office_read_artifact", "office_copy_text", "office_switch_project", "office_export_report"} <= tnames
+            "v6.0.0 MCP Control Center exposes 13 tools (incl. office_copy_text/switch/report/audit/mode), runs actions & blocks traversal",
+            len(tnames) == 13
+            and {"office_token_audit", "office_generate_handoff", "office_test_guard", "office_read_artifact", "office_copy_text", "office_switch_project", "office_export_report", "office_run_audit", "office_set_mode"} <= tnames
             and int(ta_sc.get("total_tokens_per_turn", 0)) > 0
             and gd_sc.get("decision") == "deny"
             and ar_ok.get("ok") is True and "project:" in ar_ok.get("content", "") and str(ar_ok.get("file_uri", "")).startswith("file://")
@@ -485,6 +485,118 @@ runChecks().catch(err => { console.error(err); process.exit(1); });
         and "com.google.antigravity/toggle-aux-pane" in mcp_js,
         f"rp={p_rp.returncode} custom={p_cp.returncode}/{sk_cnt}/{ag_cnt} sw={sw_res} rep={rep_res.get('ok')}/{rep_exists}",
     )
+
+    # 9. v6.2.0 Anti-sabotage (config-protection, smart git anti-bypass, debug-warn) + Hook Profiles + Hookify
+    import agy_hooks_src  # noqa: E402
+    import harness_audit  # noqa: E402
+    import harness_hookify  # noqa: E402
+    import harness_instincts  # noqa: E402
+
+    with tempfile.TemporaryDirectory() as tmp62:
+        t62 = Path(tmp62)
+        (t62 / "harness" / "state").mkdir(parents=True)
+        (t62 / "harness" / "restrictions").mkdir(parents=True)
+        (t62 / "harness" / "restrictions" / "critical-actions.txt").write_text("", encoding="utf-8")
+
+        def _hk_ctx(ev_name: str, tname: str, targs: dict) -> dict:
+            c = agy_hooks_src.Context(ev_name, {"cwd": str(t62), "toolCall": {"name": tname, "args": targs}})
+            return agy_hooks_src.handle_protect_files(c) if ev_name == "protect-files" else agy_hooks_src.handle_guard_command(c)
+
+        # First-time .eslintrc.json creation -> allowed; existing -> force_ask (standard) / deny (strict) / allow (env override); pyproject.toml -> allow
+        r_new_cfg = _hk_ctx("protect-files", "write_file", {"Path": str(t62 / ".eslintrc.json")})
+        (t62 / ".eslintrc.json").write_text("{}\n", encoding="utf-8")
+        (t62 / "pyproject.toml").write_text("[project]\nname='x'\n", encoding="utf-8")
+        r_ex_std = _hk_ctx("protect-files", "edit_file", {"Path": str(t62 / ".eslintrc.json")})
+        r_pyproj = _hk_ctx("protect-files", "edit_file", {"Path": str(t62 / "pyproject.toml")})
+        harness_hookify.set_hook_profile(t62, "strict")
+        r_ex_str = _hk_ctx("protect-files", "edit_file", {"Path": str(t62 / ".eslintrc.json")})
+        os.environ["IT_ENGINE_LAB_ALLOW_CONFIG_EDIT"] = "1"
+        try:
+            r_ex_ovr = _hk_ctx("protect-files", "edit_file", {"Path": str(t62 / ".eslintrc.json")})
+        finally:
+            os.environ.pop("IT_ENGINE_LAB_ALLOW_CONFIG_EDIT", None)
+        harness_hookify.set_hook_profile(t62, "standard")
+
+        # Smart quote-aware git --no-verify bypass vs commit message containing --no-verify
+        g_noverify = _hk_ctx("guard-command", "run_command", {"CommandLine": "git commit -n -m 'wip'"})
+        g_msg_safe = _hk_ctx("guard-command", "run_command", {"CommandLine": 'git commit -m "document --no-verify flag"'})
+
+        # Local Hookify rule
+        hf_add = harness_hookify.scaffold_hookify_rule(t62, "block-eval", "command", "deny", r"\beval\s+", "Evita eval directo")
+        g_hf = _hk_ctx("guard-command", "run_command", {"CommandLine": "bash -c 'eval ls'"})
+
+        # Work mode PreInvocation injection
+        harness_gates.set_work_mode(t62, "review")
+        c_pre = agy_hooks_src.Context("pre-invocation", {"cwd": str(t62), "conversationId": "conv62", "lastUserInput": "revisa esto"})
+        pre_res = agy_hooks_src.handle_pre_invocation(c_pre)
+        pre_txt = json.dumps(pre_res, ensure_ascii=False)
+        harness_gates.set_work_mode(t62, "auto")
+
+        # Stop-gate residual debug scan in a temp git repo
+        subprocess.run(["git", "-C", str(t62), "init", "-q"], check=True)
+        subprocess.run(["git", "-C", str(t62), "config", "user.email", "test@example.com"], check=True)
+        subprocess.run(["git", "-C", str(t62), "config", "user.name", "Test"], check=True)
+        (t62 / "app.js").write_text("export const x = 1;\n", encoding="utf-8")
+        (t62 / "app.test.js").write_text("export const t = 1;\n", encoding="utf-8")
+        subprocess.run(["git", "-C", str(t62), "add", "app.js", "app.test.js"], check=True)
+        subprocess.run(["git", "-C", str(t62), "commit", "-q", "-m", "init"], check=True)
+        (t62 / "app.js").write_text("export const x = 1;\nconsole.log('leak');\n", encoding="utf-8")
+        (t62 / "app.test.js").write_text("export const t = 1;\nconsole.log('ok in test');\n", encoding="utf-8")
+        dbg_hits = agy_hooks_src._scan_modified_debug_statements(t62)
+
+        # Checkpoints create -> modify -> verify
+        cp_c = harness_gates.create_checkpoint(t62, ROOT, "pre-fix")
+        (t62 / "app.js").write_text("export const x = 2;\n", encoding="utf-8")
+        subprocess.run(["git", "-C", str(t62), "add", "app.js"], check=True)
+        subprocess.run(["git", "-C", str(t62), "commit", "-q", "-m", "fix x"], check=True)
+        cp_v = harness_gates.verify_checkpoint(t62, ROOT, "pre-fix")
+
+        check(
+            "v6.2.0 config-protection, smart --no-verify guard, Hookify, work-mode, stop-gate debug scan & checkpoints",
+            r_new_cfg.get("decision") == "allow"
+            and r_ex_std.get("decision") == "force_ask"
+            and r_pyproj.get("decision") == "allow"
+            and r_ex_str.get("decision") == "deny"
+            and r_ex_ovr.get("decision") == "allow"
+            and g_noverify.get("decision") == "force_ask"
+            and g_msg_safe.get("decision") == "allow"
+            and hf_add.get("ok") is True and g_hf.get("decision") == "deny"
+            and "[mode=review]" in pre_txt
+            and len(dbg_hits) == 1 and "app.js" in dbg_hits[0]
+            and cp_c.get("ok") is True and cp_v.get("ok") is True and any("app.js" in f for f in cp_v.get("files_changed", [])),
+            f"new={r_new_cfg.get('decision')} std={r_ex_std.get('decision')} str={r_ex_str.get('decision')} noverify={g_noverify.get('decision')}/{g_msg_safe.get('decision')} hf={g_hf.get('decision')} dbg={dbg_hits} cp={cp_v.get('files_changed')}",
+        )
+
+        # 10. v6.2.0 Instincts v2 lifecycle + Harness Audit (/80) + Office /api/audit & /api/mode
+        g_inst = t62 / "global_instincts"
+        for idx, nm in enumerate(("prefer-stdlib", "use-atomic-json", "range-read-files"), 1):
+            harness_instincts.add_instinct(t62, nm, f"when task {idx}", f"do rule {idx}", domain="python", confidence=0.65, global_dir=g_inst)
+            harness_instincts.reinforce_instinct(t62, nm, delta=0.1, global_dir=g_inst)
+        prom = harness_instincts.promote_instinct(t62, "prefer-stdlib", global_dir=g_inst)
+        snip = harness_instincts.top_instincts_snippet(t62, global_dir=g_inst)
+        evo = harness_instincts.evolve_instincts(t62, min_cluster=3, global_dir=g_inst)
+        exp_f = t62 / "exp.json"
+        harness_instincts.export_instincts(t62, out_path=exp_f, global_dir=g_inst)
+        t62_imp = t62 / "imp_ws"
+        t62_imp.mkdir()
+        imp_res = harness_instincts.import_instincts(t62_imp, exp_f, global_dir=t62 / "imp_g")
+
+        aud_rep = harness_audit.run_harness_audit(ROOT, ROOT)
+        p_aud_cli = subprocess.run([sys.executable, str(cli), "audit", "--workspace", str(ROOT), "--json"], capture_output=True, text=True, timeout=15)
+        aud_cli_j = json.loads(p_aud_cli.stdout) if p_aud_cli.returncode == 0 else {}
+        fin_js_txt = (ROOT / "assets" / "office" / "js" / "ui-finops.js").read_text(encoding="utf-8")
+
+        check(
+            "v6.2.0 Atomic Instincts v2 (promote/evolve/export/import/<=300B snippet), Audit /80 & Office Control v6.2",
+            prom.get("ok") is True and (g_inst / "prefer-stdlib.md").is_file()
+            and 0 < len(snip.encode("utf-8")) <= 300
+            and len(evo.get("proposals") or []) == 1 and evo["proposals"][0]["count"] == 3
+            and imp_res.get("ok") is True and imp_res.get("imported", 0) >= 3
+            and aud_rep.get("max_score") == 80 and aud_rep.get("overall_score", 0) >= 70
+            and p_aud_cli.returncode == 0 and len(aud_cli_j.get("categories") or []) == 8
+            and "runOfficeAudit" in fin_js_txt and "setOfficeWorkMode" in fin_js_txt,
+            f"prom={prom.get('ok')} snip_b={len(snip.encode('utf-8'))} evo={len(evo.get('proposals') or [])} imp={imp_res} aud={aud_rep.get('overall_score')}/{aud_rep.get('max_score')}",
+        )
 
 
 if __name__ == "__main__":

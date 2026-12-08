@@ -1,4 +1,4 @@
-# IT Engine Lab — Gemini CLI / Multi-IDE (v6.1.0)
+# IT Engine Lab — Gemini CLI / Multi-IDE (v6.2.0)
 
 Sigue `CONSTITUTION.md` y `AGENTS.md` (`harness/models/routing.yaml`). Respuesta silenciosa: 3-6 líneas.
-CLI (`python scripts/harness_cli.py` | `it-engine`): `wizard|health|drift|projects|token-audit|handoff|start|gate check|map|budget|report|replay|new-skill|new-agent|dedup|upgrade|route|guard|office --serve --open`
+CLI (`python scripts/harness_cli.py` | `it-engine`): `wizard|health|drift|projects|token-audit|handoff|audit|mode|instinct|checkpoint|start|gate check|map|budget|report|replay|new-skill|new-agent|dedup|upgrade|route|guard|office --serve --open`
