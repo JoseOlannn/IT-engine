@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320" role="img" aria-label="IT Engine Lab Banner">
-  <title>IT Engine Lab — Warm Editorial Craft Studio v6.0.0</title>
+  <title>IT Engine Lab — Warm Editorial Craft Studio v6.1.0</title>
   <defs>
     <linearGradient id="paperBg" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#FFFDF8"/>
@@ -43,7 +43,7 @@
 
   <!-- Title & Metadata -->
   <rect x="404" y="42" width="136" height="28" rx="14" fill="#3B2818"/>
-  <text x="472" y="60" text-anchor="middle" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" font-weight="800" fill="#F6CE55">RELEASE v6.0.0</text>
+  <text x="472" y="60" text-anchor="middle" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" font-weight="800" fill="#F6CE55">RELEASE v6.1.0</text>
 
   <text x="404" y="138" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="48" font-weight="900" letter-spacing="-0.8" fill="#3B2818">IT Engine Lab</text>
   <text x="404" y="176" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="20" font-weight="600" fill="#5C432C">Warm Editorial Studio &amp; Multi-Runtime Engineering Harness</text>

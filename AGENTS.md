@@ -1,4 +1,4 @@
-# IT Engine Lab — Router (v6.0.0 Enterprise · Gemini 4 & Multi-Runtime)
+# IT Engine Lab — Router (v6.1.0 Enterprise · Gemini 4 & Multi-Runtime)
 
 Orchestrator for **IT Engine Lab**. Pick the right role skill, subagent and cheapest Gemini 4 tier for `/protocol` or quick work. `CONSTITUTION.md` is binding.
 
@@ -15,4 +15,4 @@ Orchestrator for **IT Engine Lab**. Pick the right role skill, subagent and chea
 ## Skills (50), Subagents (17) & Gemini 4 Tiers
 - **33 `role-*`** (26 tech + 7 enterprise/GTM/legal/finance) + **17 cross-cutting** (`--profile tech|business|enterprise|lean`).
 - **Tiers**: `T0` Hydrogen (`flash_lite`: docs, copy, `/retro`) · `T1_fast` Argon (`flash`: research, FinOps, credentials) · `T1` Neon (`flash`: `S/M` code, tests, UX) · `T2` Carbon (`pro`: Orchestrator, G1–G3, `architect`, `critic`, security, `debugger`, `evaluator`) · `T3` Carbon+`/boost` (critical/`prod`/`IAM`/SEV1).
-- **CLI** (`python scripts/harness_cli.py` o `it-engine`): `wizard|health|drift|projects|token-audit|handoff|start|gate check|map|budget|report|new-skill|new-agent|dedup|upgrade|route|guard|office --serve --open`.
+- **CLI** (`python scripts/harness_cli.py` o `it-engine`): `wizard|health|drift|projects|token-audit|handoff|start|gate check|map|budget|report|replay|new-skill|new-agent|dedup|upgrade|route|guard|office --serve --open`.

@@ -10,8 +10,8 @@ from pathlib import Path
 from typing import Any
 
 
-HARNESS_VERSION = "6.0.0"
-HARNESS_SHORT_VERSION = "6.0"
+HARNESS_VERSION = "6.1.0"
+HARNESS_SHORT_VERSION = "6.1"
 
 RUNTIME_SCRIPT_FILES: tuple[str, ...] = (
     "harness_meta.py",
@@ -89,6 +89,23 @@ LEAN_CORE_AGENTS: frozenset[str] = frozenset(
 )
 
 GLOBAL_PLUGIN_DIR = Path.home() / ".gemini" / "config" / "plugins" / "it-engine-lab"
+
+
+def load_custom_profile(target_root: Path) -> dict[str, list[str]] | None:
+    """Load optional per-repo .harness-profile.json (skills, agents, extra_rules allowlists)."""
+    for cand in (target_root / ".harness-profile.json", target_root / "harness" / ".harness-profile.json"):
+        if cand.is_file():
+            try:
+                data = json.loads(cand.read_text(encoding="utf-8", errors="replace"))
+                if isinstance(data, dict):
+                    return {
+                        "skills": [str(x).strip() for x in (data.get("skills") or []) if str(x).strip()],
+                        "agents": [str(x).strip() for x in (data.get("agents") or []) if str(x).strip()],
+                        "rules": [str(x).strip() for x in (data.get("rules") or []) if str(x).strip()],
+                    }
+            except Exception:
+                return None
+    return None
 
 
 def _file_sha256(path: Path) -> str:

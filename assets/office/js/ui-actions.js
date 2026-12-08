@@ -1,24 +1,16 @@
-let _LAST_HANDOFF_TEXT = "";
-let _COPY_TIMER = null;
+let _LAST_HANDOFF_TEXT = "", _COPY_TIMER = null;
 const _UI_CACHE = {
-  gatesHtml: "",
-  doctorHtml: "",
-  tokenAuditHtml: "",
-  handoffHtml: "",
-  artifactHtml: "",
-  copyFeedback: "",
-  guardInput: "",
+  gatesHtml: "", doctorHtml: "", tokenAuditHtml: "", handoffHtml: "", reportHtml: "",
+  artifactHtml: "", copyFeedback: "", guardInput: "",
   guardResultHtml: "Evalua cualquier comando sin ejecutarlo contra las 120 reglas."
 };
 
 function _legacyCopy(text) {
   try {
     const ta = document.createElement("textarea");
-    ta.value = text; ta.setAttribute("readonly", "");
-    ta.style.cssText = "position:fixed;top:-9999px;left:-9999px;opacity:0;";
+    ta.value = text; ta.setAttribute("readonly", ""); ta.style.cssText = "position:fixed;top:-9999px;left:-9999px;opacity:0;";
     document.body.appendChild(ta); ta.focus(); ta.select(); ta.setSelectionRange(0, text.length);
-    const ok = document.execCommand("copy");
-    document.body.removeChild(ta);
+    const ok = document.execCommand("copy"); document.body.removeChild(ta);
     return Boolean(ok);
   } catch (_) { return false; }
 }
@@ -27,10 +19,7 @@ function _selectElementText(el) {
   if (!el) return;
   try {
     if (typeof el.select === "function") { el.focus(); el.select(); return; }
-    if (window.getSelection && document.createRange) {
-      const r = document.createRange(); r.selectNodeContents(el);
-      const s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
-    }
+    if (window.getSelection && document.createRange) { const r = document.createRange(); r.selectNodeContents(el); const s = window.getSelection(); s.removeAllRanges(); s.addRange(r); }
   } catch (_) {}
 }
 
@@ -187,8 +176,41 @@ function testOfficeGuardrail() {
 function previewOfficeArtifact(name) {
   _setUiSlot("artifactHtml", "artifact-preview-out", '<div class="code-preview">Cargando ' + escHtml(name) + '...</div>');
   _officeApiCall("GET", "/api/artifact?name=" + encodeURIComponent(name), "office_read_artifact", { name }).then(rep => {
-    if (rep.offline || rep.mcp_error) { _setUiSlot("artifactHtml", "artifact-preview-out", '<div class="code-preview">Vista previa disponible en --serve o tras recargar el panel MCP v6.0.</div>'); return; }
+    if (rep.offline || rep.mcp_error) { _setUiSlot("artifactHtml", "artifact-preview-out", '<div class="code-preview">Vista previa disponible en --serve o tras recargar el panel MCP.</div>'); return; }
     if (!rep.ok) { _setUiSlot("artifactHtml", "artifact-preview-out", '<div class="code-preview">' + escHtml(rep.error || "No disponible") + '</div>'); return; }
-    _setUiSlot("artifactHtml", "artifact-preview-out", `<div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;"><b style="font-size:10px;">${escHtml(rep.path || name)} (${rep.lines || 0}L)</b><button class="tb-btn" onclick="closeArtifactPreview()">Ocultar</button></div><pre class="code-preview">${escHtml(String(rep.content || "").slice(0, 1800))}</pre>`);
+    const openBtn = rep.file_uri ? `<button class="tb-btn" onclick="openArtifactInIde('${escHtml(rep.file_uri)}',this)">Abrir IDE</button>` : "";
+    _setUiSlot("artifactHtml", "artifact-preview-out", `<div style="display:flex;justify-content:space-between;align-items:center;gap:4px;margin-top:6px;"><b style="font-size:10px;min-width:0;overflow:hidden;text-overflow:ellipsis;">${escHtml(rep.path || name)} (${rep.lines || 0}L)</b><span style="display:flex;gap:4px;">${openBtn}<button class="tb-btn" onclick="closeArtifactPreview()">Ocultar</button></span></div><pre class="code-preview">${escHtml(String(rep.content || "").slice(0, 1800))}</pre>`);
   }).catch(() => _setUiSlot("artifactHtml", "artifact-preview-out", '<div class="code-preview">No se pudo leer el artefacto.</div>'));
+}
+
+function openArtifactInIde(uri, btnEl) {
+  if (!uri) return;
+  if (typeof _MCP_READY !== "undefined" && _MCP_READY && typeof mcpOpenWorkspaceFile === "function") {
+    mcpOpenWorkspaceFile(uri).then(r => { if (btnEl) { btnEl.textContent = (r && r.isError) ? "Solo panel" : "Abierto"; setTimeout(() => { btnEl.textContent = "Abrir IDE"; }, 1800); } }).catch(() => { if (btnEl) btnEl.textContent = "Solo IDE"; });
+    return;
+  }
+  copyTextSafe(uri, btnEl, "Abrir IDE");
+}
+
+function renderProjectSwitcherHtml(proj) {
+  const list = Array.isArray(STATE.projects_list) ? STATE.projects_list : [];
+  if (list.length < 2) return "";
+  const opts = list.map(p => `<option value="${escHtml(p.slug)}" ${p.slug === proj.slug ? "selected" : ""}>${escHtml(p.slug)}</option>`).join("");
+  return `<div style="display:flex;align-items:center;gap:6px;margin-top:6px;"><span style="font-size:10px;color:#6F5A45;">Proyecto:</span><select id="proj-switch-select" class="input-sm" style="padding:3px 6px;font-size:10px;" onchange="switchOfficeProject(this.value)">${opts}</select></div>`;
+}
+
+function switchOfficeProject(slug) {
+  if (!slug) return;
+  _officeApiCall("POST", "/api/project/switch", "office_switch_project", { slug }).then(rep => {
+    if (rep && rep.ok && typeof pollLiveStateNow === "function") pollLiveStateNow();
+  }).catch(() => {});
+}
+
+function exportOfficeReport() {
+  _setUiSlot("reportHtml", "report-export-out", '<div style="font-size:10px;color:#6F5A45;margin-top:4px;">Generando PROJECT-REPORT.md...</div>');
+  _officeApiCall("POST", "/api/report", "office_export_report", {}).then(rep => {
+    if (rep.offline || rep.mcp_error) { _setUiSlot("reportHtml", "report-export-out", '<div style="font-size:10px;margin-top:4px;">Ejecuta <code>harness_cli.py report</code></div>'); return; }
+    const openBtn = rep.file_uri ? `<button class="tb-btn" onclick="openArtifactInIde('${escHtml(rep.file_uri)}',this)">Abrir IDE</button>` : "";
+    _setUiSlot("reportHtml", "report-export-out", `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:5px;"><span class="chip guard-badge-allow">PROJECT-REPORT.md (${rep.lines || 0}L)</span>${openBtn}</div>`);
+  }).catch(() => _setUiSlot("reportHtml", "report-export-out", '<div style="font-size:10px;margin-top:4px;">Error al exportar reporte.</div>'));
 }

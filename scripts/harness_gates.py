@@ -23,6 +23,7 @@ from harness_meta import (  # noqa: E402
     ENTERPRISE_SKILL_NAMES as _ENT_SKILLS,
     LEAN_CORE_AGENTS as _LEAN_AGENTS,
     LEAN_CORE_SKILLS as _LEAN_SKILLS,
+    load_custom_profile,
 )
 from harness_secrets import has_leaked_secret  # noqa: E402
 
@@ -363,11 +364,16 @@ def upgrade_target_repo(source_root: Path, target_root: Path, apply: bool = Fals
     prof_f = dst / "harness" / ".install-profile"
     inst_mode = mode_f.read_text(encoding="utf-8", errors="replace").strip() if mode_f.is_file() else "embedded"
     profile = prof_f.read_text(encoding="utf-8", errors="replace").strip() if prof_f.is_file() else "enterprise"
+    custom_prof = load_custom_profile(dst)
+    if custom_prof is not None:
+        profile = "custom"
 
     if inst_mode != "plugin-dedup":
         if (src / ".agents" / "skills").is_dir():
             for sd in sorted((src / ".agents" / "skills").iterdir()):
                 if not sd.is_dir():
+                    continue
+                if custom_prof is not None and custom_prof.get("skills") and sd.name not in custom_prof["skills"]:
                     continue
                 if profile == "tech" and sd.name in _ENT_SKILLS:
                     continue
@@ -381,6 +387,8 @@ def upgrade_target_repo(source_root: Path, target_root: Path, apply: bool = Fals
                         sync_files.append((rel, rel))
         if (src / ".agents" / "agents").is_dir():
             for af in sorted((src / ".agents" / "agents").glob("*.md")):
+                if custom_prof is not None and custom_prof.get("agents") and af.stem not in custom_prof["agents"]:
+                    continue
                 if profile == "tech" and af.stem in _ENT_AGENTS:
                     continue
                 if profile == "business" and af.stem not in _BIZ_AGENTS:

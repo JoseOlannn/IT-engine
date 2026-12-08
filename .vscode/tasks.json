@@ -164,6 +164,16 @@
         "projects"
       ],
       "problemMatcher": []
+    },
+    {
+      "label": "IT Engine: Replay de Sesion y FinOps USD (replay)",
+      "type": "shell",
+      "command": "python",
+      "args": [
+        ".agents/scripts/harness_cli.py",
+        "replay"
+      ],
+      "problemMatcher": []
     }
   ]
 }

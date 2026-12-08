@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds the native Antigravity + Multi-IDE/CLI Enterprise harness v5.6.0 in the workspace root and plugin/it-engine-lab/
+"""Builds the native Antigravity + Multi-IDE/CLI Enterprise harness v6.1.0 in the workspace root and plugin/it-engine-lab/
 from the cloned upstream repository at ./it-engine-lab/ and local source modules.
 """
 
@@ -100,7 +100,7 @@ Orchestrator for **IT Engine Lab**. Pick the right role skill, subagent and chea
 ## Skills (50), Subagents (17) & Gemini 4 Tiers
 - **33 `role-*`** (26 tech + 7 enterprise/GTM/legal/finance) + **17 cross-cutting** (`--profile tech|business|enterprise|lean`).
 - **Tiers**: `T0` Hydrogen (`flash_lite`: docs, copy, `/retro`) · `T1_fast` Argon (`flash`: research, FinOps, credentials) · `T1` Neon (`flash`: `S/M` code, tests, UX) · `T2` Carbon (`pro`: Orchestrator, G1–G3, `architect`, `critic`, security, `debugger`, `evaluator`) · `T3` Carbon+`/boost` (critical/`prod`/`IAM`/SEV1).
-- **CLI** (`python scripts/harness_cli.py` o `it-engine`): `wizard|health|drift|projects|token-audit|handoff|start|gate check|map|budget|report|new-skill|new-agent|dedup|upgrade|route|guard|office --serve --open`.
+- **CLI** (`python scripts/harness_cli.py` o `it-engine`): `wizard|health|drift|projects|token-audit|handoff|start|gate check|map|budget|report|replay|new-skill|new-agent|dedup|upgrade|route|guard|office --serve --open`.
 """
 
 
@@ -362,8 +362,8 @@ Port nativo multi-entorno del harness [IT Engine Lab](https://github.com/isaiale
 
 - **Constitución (11 Artículos) + Router (`rules/AGENTS.md` + `GEMINI.md`)** y **11 Reglas con `trigger: glob`** (`--rules-into` / `--ide-into`).
 - **17 Subagentes (`agents/*.md`)**, **50 Skills (`skills/*/SKILL.md`)** y **Workflows Paralelos (`harness/workflows/*.py`)**.
-- **Puentes VS Code, Cursor y CLI (`scripts/harness_cli.py wizard | health | drift | projects | token-audit | handoff | start | office --serve`)**.
-- **Oficina Virtual Architectural Studio (`IT Engine Office` MCP App)** con **51 especialistas**, Control Center interactivo y **120 guardrails**.
+- **Puentes VS Code, Cursor y CLI (`scripts/harness_cli.py wizard | health | drift | projects | token-audit | handoff | start | replay | office --serve`)**.
+- **Oficina Virtual Architectural Studio (`IT Engine Office` MCP App)** con **51 especialistas**, Control Center interactivo (11 tools MCP, selector de proyectos, Abrir IDE, exportar reporte, FinOps USD) y **120 guardrails**.
 """
 
 
@@ -1385,7 +1385,7 @@ def build_multi_ide_bridges(root: Path) -> None:
     gemini_md = (
         f"# IT Engine Lab — Gemini CLI / Multi-IDE (v{HARNESS_VERSION})\n\n"
         "Sigue `CONSTITUTION.md` y `AGENTS.md` (`harness/models/routing.yaml`). Respuesta silenciosa: 3-6 líneas.\n"
-        "CLI (`python scripts/harness_cli.py` | `it-engine`): `wizard|health|drift|projects|token-audit|handoff|start|gate check|map|budget|report|new-skill|new-agent|dedup|upgrade|route|guard|office --serve --open`\n"
+        "CLI (`python scripts/harness_cli.py` | `it-engine`): `wizard|health|drift|projects|token-audit|handoff|start|gate check|map|budget|report|replay|new-skill|new-agent|dedup|upgrade|route|guard|office --serve --open`\n"
     )
     (root / "GEMINI.md").write_text(gemini_md, encoding="utf-8")
 
@@ -1547,6 +1547,13 @@ def build_multi_ide_bridges(root: Path) -> None:
                 "type": "shell",
                 "command": "python",
                 "args": [".agents/scripts/harness_cli.py", "projects"],
+                "problemMatcher": [],
+            },
+            {
+                "label": "IT Engine: Replay de Sesion y FinOps USD (replay)",
+                "type": "shell",
+                "command": "python",
+                "args": [".agents/scripts/harness_cli.py", "replay"],
                 "problemMatcher": [],
             },
         ],

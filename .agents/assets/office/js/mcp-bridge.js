@@ -22,6 +22,7 @@ function _mcpRequest(method, params) {
 
 function mcpCallTool(name, args) { return _mcpRequest("tools/call", { name: name, arguments: args || {} }); }
 function mcpSendMessage(text) { return _mcpRequest("ui/message", { role: "user", content: [{ type: "text", text: String(text || "") }] }); }
+function mcpOpenWorkspaceFile(fileUri) { return _mcpRequest("com.google.antigravity/toggle-aux-pane", { tabType: "fileView", uri: String(fileUri || "") }); }
 
 function applyIncomingState(nextState, modeTag) {
   if (!nextState || typeof nextState !== "object") return;
@@ -68,7 +69,7 @@ function initMcpBridge() {
     method: "ui/initialize",
     params: {
       protocolVersion: "2026-01-26",
-      appInfo: { name: "IT Engine Office", version: "6.0.0" },
+      appInfo: { name: "IT Engine Office", version: "6.1.0" },
       appCapabilities: {}
     }
   });

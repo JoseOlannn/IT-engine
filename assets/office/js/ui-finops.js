@@ -8,11 +8,15 @@ function renderFinopsTab(fin, health) {
 
   const taHtml = (typeof _UI_CACHE !== "undefined" && _UI_CACHE.tokenAuditHtml) ? _UI_CACHE.tokenAuditHtml : "";
   const hoHtml = (typeof _UI_CACHE !== "undefined" && _UI_CACHE.handoffHtml) ? _UI_CACHE.handoffHtml : "";
+  const repHtml = (typeof _UI_CACHE !== "undefined" && _UI_CACHE.reportHtml) ? _UI_CACHE.reportHtml : "";
+  const usd = fin.usd_summary || {};
+  const usdLine = usd.events_counted ? `<div style="font-size:10px;color:#2F5D24;margin-bottom:4px;">FinOps Est.: <b>$${Number(usd.est_actual_usd || 0).toFixed(4)}</b> vs todo-Carbon $${Number(usd.est_all_carbon_usd || 0).toFixed(4)} (ahorro <b>$${Number(usd.est_saved_usd || 0).toFixed(4)} / ${usd.routing_saved_pct || 0}%</b>)</div>` : "";
   return `<div class="card"><div class="card-title">Presupuesto de Tokens / Turno</div>` +
     `<div style="font-size:11px;display:flex;justify-content:space-between;margin-bottom:4px;"><span>Contexto estatico workspace</span><b>~${fin.static_tokens_per_turn || 0} tok/turno</b></div>` +
+    usdLine +
     `<div style="font-size:10px;color:${fin.duplicate_plugin_active ? "#B4690E" : "#4A7C3A"};margin-bottom:4px;">${fin.duplicate_plugin_active ? "Aviso: plugin global duplicado activo (--pause-plugin)" : "Plugin global sin duplicacion en este workspace"}</div>` +
-    `<div class="action-row"><button class="tb-btn" onclick="runOfficeTokenAudit()">Auditar Tokens</button><button class="tb-btn" onclick="runOfficeHandoff()">Generar Handoff</button></div>` +
-    `<div id="token-audit-out">${taHtml}</div><div id="handoff-out">${hoHtml}</div></div>` +
+    `<div class="action-row"><button class="tb-btn" onclick="runOfficeTokenAudit()">Auditar Tokens</button><button class="tb-btn" onclick="runOfficeHandoff()">Generar Handoff</button><button class="tb-btn" onclick="exportOfficeReport()">Exportar Reporte</button></div>` +
+    `<div id="token-audit-out">${taHtml}</div><div id="handoff-out">${hoHtml}</div><div id="report-export-out">${repHtml}</div></div>` +
     `<div class="card"><div class="card-title">Uso Real en Antigravity (${totalReal} eventos)</div>` +
     ["Gemini 4 Carbon [pro]", "Gemini 4 Neon [flash]", "Gemini 4 Argon [flash]", "Gemini 4 Hydrogen [flash_lite]", "Orquestador [inherit]"].map(k => {
       const cnt = realRuns[k] || 0, pct = totalReal > 0 ? Math.round((cnt / totalReal) * 100) : 0;

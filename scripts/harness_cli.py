@@ -48,6 +48,7 @@ from harness_gates import (  # noqa: E402
 )
 from harness_eco import (  # noqa: E402
     audit_token_footprint,
+    build_session_replay,
     generate_handoff_snapshot,
 )
 from harness_meta import (  # noqa: E402
@@ -63,9 +64,11 @@ from harness_scaffold import (  # noqa: E402
 from office_data import STAFF_DEFS, collect_office_state  # noqa: E402
 from office_mcp_server import (  # noqa: E402
     copy_text_to_os_clipboard,
+    export_office_report,
     read_whitelisted_artifact,
     run_office_doctor,
     run_office_guard_test,
+    switch_office_project,
 )
 from render_office_snapshot import find_roots, render_office_html  # noqa: E402
 from routing_engine import CRITICAL_TOUCHES, TIER_BY_KEY, TIER_TABLE, classify_work, plugin_data_read_dirs  # noqa: E402
@@ -821,6 +824,13 @@ def cmd_office(args: argparse.Namespace) -> int:
                 if req_path == "/api/copy":
                     self._send_json(200, copy_text_to_os_clipboard(str(body.get("text") or "")))
                     return
+                if req_path == "/api/project/switch":
+                    rep = switch_office_project(req_ws, str(body.get("slug") or ""))
+                    self._send_json(200 if rep.get("ok") else 400, rep)
+                    return
+                if req_path == "/api/report":
+                    self._send_json(200, export_office_report(req_ws, req_hr))
+                    return
                 self._send_json(404, {"ok": False, "error": f"Unknown endpoint: {req_path}"})
 
         server = ThreadingHTTPServer(("127.0.0.1", port), OfficeHandler)
@@ -1129,6 +1139,24 @@ def cmd_projects(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_replay(args: argparse.Namespace) -> int:
+    project_root, _ = find_roots(args.workspace)
+    rep = build_session_replay(project_root, limit=max(1, int(args.limit or 25)))
+    if args.json:
+        print(json.dumps(rep, ensure_ascii=False, indent=2))
+    else:
+        usd = rep["finops_usd"]
+        print(f"# IT Engine Lab v{HARNESS_VERSION} — Session Replay ({rep['count']} eventos) @ {rep['workspace']}")
+        print(
+            f"- FinOps Est.: ${usd['est_actual_usd']:.4f} vs all-Carbon ${usd['est_all_carbon_usd']:.4f} "
+            f"(ahorro ~${usd['est_saved_usd']:.4f} / {usd['routing_saved_pct']}% · exec-test: ~{usd['exec_test_saved_tokens']} tok)"
+        )
+        for ev in rep["events"]:
+            extra = f" [{ev['decision']}]" if ev["decision"] else (f" [saved ~{ev['saved_tokens']} tok]" if ev["saved_tokens"] else "")
+            print(f"  {ev['ts'][11:19] or '--:--:--'} {ev['event']:11s} {ev['tier']:7s} {ev['agent']:18s} {ev['summary']}{extra}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=f"IT Engine Lab Universal Multi-IDE & CLI Tool (v{HARNESS_VERSION})")
     sub = parser.add_subparsers(dest="subcmd", required=True)
@@ -1286,6 +1314,12 @@ def main(argv: list[str] | None = None) -> int:
     p_pr.add_argument("--switch", help="Switch active project slug in harness/state/PROGRESS.md")
     p_pr.add_argument("--json", action="store_true", help="Emit JSON output")
     p_pr.set_defaults(func=cmd_projects)
+
+    p_rp = sub.add_parser("replay", help="Inspect recent session events, tier shifts, guardrails & USD FinOps savings")
+    p_rp.add_argument("--workspace", help="Workspace directory")
+    p_rp.add_argument("--limit", type=int, default=25, help="Max events to show (default: 25)")
+    p_rp.add_argument("--json", action="store_true", help="Emit JSON output")
+    p_rp.set_defaults(func=cmd_replay)
 
     ns = parser.parse_args(argv)
     return int(ns.func(ns))

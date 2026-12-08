@@ -137,6 +137,7 @@ function renderDrawer() {
         <div class="card-title">Proyecto y Workspace</div>
         <div style="font-weight:700;font-size:13px;margin-bottom:3px;">${escHtml(proj.display_name || "Workspace activo")}</div>
         <div style="font-size:11px;color:#6F5A45;">${proj.is_protocol_active ? ("Fase " + (proj.phase || 1) + "/7 · " + escHtml(proj.phase_status || "in_progress")) : "Modo Tarea Rapida"} ${proj.branch ? ("· Rama <code>" + escHtml(proj.branch) + "</code>") : ""}</div>
+        ${typeof renderProjectSwitcherHtml === "function" ? renderProjectSwitcherHtml(proj) : ""}
         ${proj.next ? '<div style="margin-top:6px;font-size:11px;padding-top:6px;border-top:1px solid #EFE9DC;"><b>Siguiente:</b> ' + escHtml(proj.next) + '</div>' : ''}
       </div>
       <div class="card card-live">
@@ -174,14 +175,9 @@ function renderDrawer() {
     return;
   }
 
-  if (ACTIVE_TAB === "finops") {
-    body.innerHTML = typeof renderFinopsTab === "function" ? renderFinopsTab(fin, STATE.health || {}) : "";
-    return;
-  }
-
+  if (ACTIVE_TAB === "finops") { body.innerHTML = typeof renderFinopsTab === "function" ? renderFinopsTab(fin, STATE.health || {}) : ""; return; }
   if (ACTIVE_TAB === "guardrail") {
-    const rules = (STATE.policy_rules || []).slice(0, 18);
-    const tester = typeof renderGuardTesterHtml === "function" ? renderGuardTesterHtml() : "";
+    const rules = (STATE.policy_rules || []).slice(0, 18), tester = typeof renderGuardTesterHtml === "function" ? renderGuardTesterHtml() : "";
     body.innerHTML = tester + `<div class="card"><div class="card-title">Seguridad y Guardrails (${m.policy_total || 120})</div><div style="font-size:11px;">Bloqueos: <b>${m.guard_blocks || 0}</b> · Confirmaciones: <b>${m.guard_asks || 0}</b> · Sin verificar: <b>${m.unverified ? "Si" : "No"}</b></div></div><div class="card"><div class="card-title">Reglas Activas</div>` +
       rules.map(r => '<div style="font-size:11px;padding:4px 0;border-top:1px solid #EFE9DC;"><span class="chip">' + escHtml(r.action || r.d) + '</span> <code>' + escHtml(r.pattern || r.p) + '</code></div>').join("") + `</div>`;
     return;

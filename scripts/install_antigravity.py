@@ -39,6 +39,7 @@ from harness_meta import (  # noqa: E402
     LEAN_CORE_AGENTS,
     LEAN_CORE_SKILLS,
     RUNTIME_SCRIPT_FILES,
+    load_custom_profile,
 )
 
 # Works both from repo/scripts/ and plugin/scripts/
@@ -56,7 +57,20 @@ def apply_profile_filter(target: Path, profile: str) -> None:
     """Filter target .agents/skills, .agents/agents, and company context by install profile."""
     skills_dir = target / ".agents" / "skills"
     agents_dir = target / ".agents" / "agents"
-    if profile == "tech":
+    custom = load_custom_profile(target)
+    if custom is not None:
+        keep_sk = set(custom.get("skills") or [])
+        keep_ag = set(custom.get("agents") or [])
+        if keep_sk and skills_dir.is_dir():
+            for sd in list(skills_dir.iterdir()):
+                if sd.is_dir() and sd.name not in keep_sk:
+                    shutil.rmtree(sd)
+        if keep_ag and agents_dir.is_dir():
+            for af in list(agents_dir.glob("*.md")):
+                if af.stem not in keep_ag:
+                    af.unlink()
+        profile = "custom"
+    elif profile == "tech":
         for sname in ENTERPRISE_SKILL_NAMES:
             p = skills_dir / sname
             if p.is_dir():

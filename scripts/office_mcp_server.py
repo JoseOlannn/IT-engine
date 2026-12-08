@@ -25,6 +25,7 @@ if str(SCRIPT_DIR) not in sys.path:
 from harness_eco import audit_token_footprint, generate_handoff_snapshot  # noqa: E402
 from harness_gates import evaluate_gates  # noqa: E402
 from harness_meta import HARNESS_VERSION  # noqa: E402
+from harness_scaffold import generate_project_report  # noqa: E402
 from office_data import collect_office_state  # noqa: E402
 from render_office_snapshot import find_roots, render_office_html  # noqa: E402
 
@@ -222,10 +223,60 @@ def read_whitelisted_artifact(project_root: Path, name: str, max_chars: int = 12
         "name": clean,
         "exists": True,
         "path": str(resolved.relative_to(project_root.resolve()).as_posix()),
+        "file_uri": resolved.as_uri(),
         "lines": len(txt.splitlines()),
         "truncated": truncated,
         "content": txt[:max_chars],
     }
+
+
+def switch_office_project(project_root: Path, slug: str) -> dict[str, Any]:
+    """Switch active project slug in harness/state/PROGRESS.md after validating directory exists."""
+    clean = str(slug or "").strip()
+    if not clean or "/" in clean or "\\" in clean or ".." in clean:
+        return {"ok": False, "error": f"Invalid project slug: {clean}"}
+    pdir = project_root.resolve() / "harness" / "specs" / "projects" / clean
+    if not pdir.is_dir():
+        return {"ok": False, "error": f"Project not found: {clean}"}
+    prog = project_root.resolve() / "harness" / "state" / "PROGRESS.md"
+    if not prog.is_file():
+        return {"ok": False, "error": "PROGRESS.md not found"}
+    from datetime import date  # noqa: E402
+
+    today = date.today().isoformat()
+    text = prog.read_text(encoding="utf-8", errors="replace")
+    if text.startswith("---"):
+        parts = text.split("---", 2)
+        if len(parts) == 3:
+            kv: dict[str, str] = {}
+            order: list[str] = []
+            for ln in parts[1].strip().splitlines():
+                if ":" in ln:
+                    k, v = ln.split(":", 1)
+                    k = k.strip()
+                    kv[k] = v.strip()
+                    order.append(k)
+            for k, v in (("project", clean), ("slug", clean), ("updated", today)):
+                if k not in kv:
+                    order.append(k)
+                kv[k] = v
+            text = "---\n" + "\n".join(f"{k}: {kv[k]}" for k in order) + "\n---" + parts[2]
+    if not text.endswith("\n"):
+        text += "\n"
+    text += f"- {today}: Proyecto activo cambiado a `{clean}` desde Oficina Virtual.\n"
+    prog.write_text(text, encoding="utf-8")
+    return {"ok": True, "active": clean, "workspace": str(project_root.resolve())}
+
+
+def export_office_report(project_root: Path, harness_root: Path) -> dict[str, Any]:
+    """Generate PROJECT-REPORT.md from live gates, FinOps, and PROGRESS telemetry."""
+    rep = generate_project_report(project_root, harness_root)
+    if rep.get("ok") and rep.get("path"):
+        try:
+            rep["file_uri"] = Path(rep["path"]).resolve().as_uri()
+        except Exception:
+            pass
+    return rep
 
 
 def read_message() -> dict[str, Any] | None:
@@ -381,6 +432,30 @@ def tools_definition() -> list[dict[str, Any]]:
             },
             "_meta": {"ui": {"visibility": ["app"]}},
         },
+        {
+            "name": "office_switch_project",
+            "title": "Switch Active SDD Project",
+            "description": "Switch the active SDD project slug in harness/state/PROGRESS.md from harness/specs/projects/.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "slug": {"type": "string", "description": "Existing project slug in harness/specs/projects/."},
+                    "workspace_path": {"type": "string"},
+                },
+                "required": ["slug"],
+            },
+            "_meta": {"ui": {"visibility": ["model", "app"]}},
+        },
+        {
+            "name": "office_export_report",
+            "title": "Export Executive Project Report",
+            "description": "Generate a 1-page PROJECT-REPORT.md from gates G1-G7, FinOps, and PROGRESS telemetry.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {"workspace_path": {"type": "string"}},
+            },
+            "_meta": {"ui": {"visibility": ["model", "app"]}},
+        },
     ]
 
 
@@ -462,6 +537,22 @@ def handle_tool_call(name: str, args: dict[str, Any]) -> dict[str, Any]:
         return {
             "isError": not rep.get("ok"),
             "content": [{"type": "text", "text": "Copied" if rep.get("ok") else str(rep.get("error") or "Copy failed")}],
+            "structuredContent": rep,
+        }
+
+    if name == "office_switch_project":
+        rep = switch_office_project(project_root, str(args.get("slug") or ""))
+        return {
+            "isError": not rep.get("ok"),
+            "content": [{"type": "text", "text": f"Switched to {rep['active']}" if rep.get("ok") else str(rep.get("error") or "Switch failed")}],
+            "structuredContent": rep,
+        }
+
+    if name == "office_export_report":
+        rep = export_office_report(project_root, harness_root)
+        return {
+            "isError": not rep.get("ok"),
+            "content": [{"type": "text", "text": f"Report written -> {rep.get('path')}" if rep.get("ok") else "Report failed"}],
             "structuredContent": rep,
         }
 

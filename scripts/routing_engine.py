@@ -119,7 +119,7 @@ CRITICAL_ESCALATE_RE = re.compile(
 )
 SECURITY_ARCH_RE = re.compile(
     r"\b(arquitectura|architecture|dise[nñ]a|disena|design|microservicios|microservices|causa\s+ra[ií]z|"
-    r"root\s+cause|seguridad|security|owasp|bola|idor|auditor[ií]a|auditoria|audita|audit|amenaza|"
+    r"root\s+cause|seguridad|security|owasp|bola|idor|auditor[ií]a|auditoria|audita|(?<!token-)audit|amenaza|"
     r"threat|migraci[oó]n|migration|refactor\s+(grande|completo|profundo)|escalabilidad|adr|"
     r"gdpr|ccpa|compliance|soc2|iso.?27001|legal|gtm|go-to-market)\b|/plan\b",
     re.IGNORECASE,

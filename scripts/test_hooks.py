@@ -553,7 +553,7 @@ def main() -> int:
     tools_list = mcp_resps.get(2, {}).get("result", {}).get("tools", [])
     check(
         "MCP tools/list exposes open_virtual_office with aux_pane + global entrypoints",
-        len(tools_list) == 9 and any(t["name"] == "open_virtual_office" and len((t.get("_meta", {}).get("com.google.antigravity/ui", {}).get("entrypoints") or [])) == 2 for t in tools_list),
+        len(tools_list) == 11 and any(t["name"] == "open_virtual_office" and len((t.get("_meta", {}).get("com.google.antigravity/ui", {}).get("entrypoints") or [])) == 2 for t in tools_list),
         f"tools={[t.get('name') for t in tools_list]}",
     )
     open_res = mcp_resps.get(4, {}).get("result", {})
@@ -594,58 +594,17 @@ def main() -> int:
         f"got {doc_res.get('structuredContent', {}).get('returncode')}",
     )
 
-    # --- 9. Multi-Runtime Hook Payloads + Universal CLI + VS Code/Gemini Bridges ---
+    # --- 9. Multi-Runtime Hook Payloads + Universal CLI + VS Code/Gemini Bridges [parallelized] ---
     no_audit_env = {**os.environ, "IT_ENGINE_LAB_AUDIT": "0", "IT_ENGINE_LAB_FORCE_ASK": "1"}
-    r_gem_ask = run_hook(
-        WS_HOOK,
-        "guard-command",
-        {
-            "cwd": str(ROOT),
-            "hook_event_name": "BeforeTool",
-            "tool_name": "run_shell_command",
-            "tool_input": {"command": "terraform apply tfplan"},
-        },
-        no_audit_env,
-    )
+    r_gem_ask, r_gem_deny, r_gem_env, r_cl_ask = run_hooks_parallel([
+        (WS_HOOK, "guard-command", {"cwd": str(ROOT), "hook_event_name": "BeforeTool", "tool_name": "run_shell_command", "tool_input": {"command": "terraform apply tfplan"}}, no_audit_env),
+        (WS_HOOK, "guard-command", {"cwd": str(ROOT), "hook_event_name": "BeforeTool", "tool_name": "run_shell_command", "tool_input": {"command": "rm -rf /"}}, no_audit_env),
+        (WS_HOOK, "protect-files", {"cwd": str(ROOT), "hook_event_name": "BeforeTool", "tool_name": "read_file", "tool_input": {"file_path": ".env"}}, no_audit_env),
+        (WS_HOOK, "guard-command", {"cwd": str(ROOT), "hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": "terraform apply tfplan"}}, no_audit_env),
+    ])
     check("Gemini CLI BeforeTool terraform apply maps force_ask -> ask", r_gem_ask.get("decision") == "ask", f"got {r_gem_ask}")
-
-    r_gem_deny = run_hook(
-        WS_HOOK,
-        "guard-command",
-        {
-            "cwd": str(ROOT),
-            "hook_event_name": "BeforeTool",
-            "tool_name": "run_shell_command",
-            "tool_input": {"command": "rm -rf /"},
-        },
-        no_audit_env,
-    )
     check("Gemini CLI BeforeTool rm -rf / -> deny", r_gem_deny.get("decision") == "deny", f"got {r_gem_deny}")
-
-    r_gem_env = run_hook(
-        WS_HOOK,
-        "protect-files",
-        {
-            "cwd": str(ROOT),
-            "hook_event_name": "BeforeTool",
-            "tool_name": "read_file",
-            "tool_input": {"file_path": ".env"},
-        },
-        no_audit_env,
-    )
     check("Gemini CLI BeforeTool read_file .env -> deny", r_gem_env.get("decision") == "deny", f"got {r_gem_env}")
-
-    r_cl_ask = run_hook(
-        WS_HOOK,
-        "guard-command",
-        {
-            "cwd": str(ROOT),
-            "hook_event_name": "PreToolUse",
-            "tool_name": "Bash",
-            "tool_input": {"command": "terraform apply tfplan"},
-        },
-        no_audit_env,
-    )
     check(
         "Claude Code PreToolUse Bash terraform apply sets hookSpecificOutput.permissionDecision=ask",
         (r_cl_ask.get("hookSpecificOutput") or {}).get("permissionDecision") == "ask",

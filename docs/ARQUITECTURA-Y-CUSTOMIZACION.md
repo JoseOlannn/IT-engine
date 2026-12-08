@@ -1,16 +1,16 @@
-# Arquitectura, Multi-IDE y Cómo Extender el Harness (`v6.0.0 Enterprise`)
+# Arquitectura, Multi-IDE y Cómo Extender el Harness (`v6.1.0 Enterprise`)
 
 ## Estructura del Repositorio y Componentes Clave
 
 - **`AGENTS.md` / `GEMINI.md` / `CONSTITUTION.md`** — reglas siempre activas (11 Artículos), router y tabla de roles.
 - **`harness/models/routing.yaml` y `scripts/routing_engine.py`** — motor único y unificado de enrutamiento adaptativo multi-runtime y niveles de esfuerzo Gemini 4 (`Bajo` → `Muy Alto`), gestionando sincronización y persistencia por turno.
-- **`scripts/harness_meta.py` y `scripts/harness_secrets.py`** — Single Source of Truth de versión (`6.0.0`), perfiles (`enterprise`/`tech`/`business`/`lean`), detector/reparador de drift (`drift --fix`) y motor unificado de detección de secretos (hooks + Gate G4 + `pre-commit`).
-- **`scripts/agy_hooks_src.py`** — guardrails (`120` reglas deny/ask), filtro `exec-test` ampliado con telemetría real de `saved_bytes`, auto-handoff en sesiones largas y `audit.jsonl` ASCII-safe con rotación automática.
-- **`scripts/office_data.py`, `scripts/office_roster.py`, `scripts/render_office_snapshot.py`, `scripts/office_mcp_server.py`** — telemetría en vivo, catálogo de 51 especialistas y servidor MCP con **9 tools** (`open_virtual_office`, `office_get_state`, `office_run_doctor`, `office_run_gate_check`, `office_token_audit`, `office_generate_handoff`, `office_test_guard`, `office_read_artifact`, `office_copy_text`).
-- **`scripts/harness_gates.py` y `scripts/harness_eco.py`** — validador `gate check`, `CODEBASE-MAP.md`, `budget`, `token-audit`, `handoff`, `dedup`, `sync-issues` y `upgrade` por perfil.
-- **`scripts/harness_cli.py` y `pyproject.toml`** — CLI universal (`python scripts/harness_cli.py` o `it-engine` tras `pip install -e .`): `wizard`, `health`, `drift`, `projects`, `token-audit`, `handoff`, `start`, `reset`, `gate check`, `map`, `budget`, `report`, `new-skill`, `new-agent`, `dedup`, `sync-issues`, `upgrade`, `cost-report`, `install-git-hooks`, `models`, `route`, `guard`, `status`, `office`.
-- **`assets/office/`** — código fuente modular del Control Center (**19 módulos** `<220` líneas c/u, cero emojis, paleta **Warm Editorial Craft**, `ui-actions.js`, rotación 360° real, minimapa y Tablero SDD).
-- **Control de Versiones y CI**: Repositorio Git en rama `main`, hook `pre-commit` de protección de secretos y matriz CI **`ubuntu-latest` + `windows-latest`** (`.github/workflows/ci.yml`).
+- **`scripts/harness_meta.py` y `scripts/harness_secrets.py`** — Single Source of Truth de versión (`6.1.0`), perfiles (`enterprise`/`tech`/`business`/`lean` + `.harness-profile.json` por repo), detector/reparador de drift (`drift --fix`) y motor unificado de detección de secretos (hooks + Gate G4 + `pre-commit`).
+- **`scripts/agy_hooks_src.py`** — guardrails (`120` reglas deny/ask), filtro `exec-test` ampliado con telemetría real de `saved_bytes`, lint post-edición opcional (`IT_ENGINE_LAB_FAST_LINT=1`: `biome`/`eslint`/`yamllint`), auto-handoff en sesiones largas y `audit.jsonl` ASCII-safe con rotación automática.
+- **`scripts/office_data.py`, `scripts/office_roster.py`, `scripts/render_office_snapshot.py`, `scripts/office_mcp_server.py`** — telemetría en vivo, FinOps USD, catálogo de 51 especialistas y servidor MCP con **11 tools** (`open_virtual_office`, `office_get_state`, `office_run_doctor`, `office_run_gate_check`, `office_token_audit`, `office_generate_handoff`, `office_test_guard`, `office_read_artifact`, `office_copy_text`, `office_switch_project`, `office_export_report`).
+- **`scripts/harness_gates.py` y `scripts/harness_eco.py`** — validador `gate check`, `CODEBASE-MAP.md`, `budget`, `token-audit`, `handoff`, estimador **FinOps USD** (`estimate_finops_usd`), `replay`, `dedup`, `sync-issues` y `upgrade` por perfil (+ `.harness-profile.json`).
+- **`scripts/harness_cli.py` y `pyproject.toml`** — CLI universal (`python scripts/harness_cli.py` o `it-engine` tras `pip install -e .`): `wizard`, `health`, `drift`, `projects`, `token-audit`, `handoff`, `start`, `reset`, `gate check`, `map`, `budget`, `report`, `replay`, `new-skill`, `new-agent`, `dedup`, `sync-issues`, `upgrade`, `cost-report`, `install-git-hooks`, `models`, `route`, `guard`, `status`, `office`.
+- **`assets/office/`** — código fuente modular del Control Center (**19 módulos** `<220` líneas c/u, cero emojis, paleta **Warm Editorial Craft**, `ui-actions.js`, selector de proyectos, Abrir IDE, rotación 360° real, minimapa y Tablero SDD).
+- **Control de Versiones, CI y Releases**: Repositorio Git en rama `main`, hook `pre-commit` de protección de secretos, matriz CI **`ubuntu-latest` + `windows-latest`** (`.github/workflows/ci.yml`) y empaquetado automático de Releases en tags `v*` (`.github/workflows/release.yml`).
 
 ---
 

@@ -85,10 +85,10 @@ def run_v6_checks(check: Callable[[str, bool, str], None]) -> None:
         g_meta_after = harness_meta.read_plugin_meta(fake_global)
         check(
             "v6.0.0 harness_meta SSOT & CLI drift --fix repairs stale plugin preserving disabled flag",
-            harness_meta.HARNESS_VERSION == "6.0.0"
+            harness_meta.HARNESS_VERSION == "6.1.0"
             and p_dr1.returncode == 1 and dr1.get("drift_count", 0) >= 1
             and p_dr2.returncode == 0 and dr2.get("ok") is True
-            and g_meta_after["version"] == "6.0.0" and g_meta_after["disabled"] is True,
+            and g_meta_after["version"] == "6.1.0" and g_meta_after["disabled"] is True,
             f"rc1={p_dr1.returncode} rc2={p_dr2.returncode} after={g_meta_after}",
         )
 
@@ -156,12 +156,12 @@ def run_v6_checks(check: Callable[[str, bool, str], None]) -> None:
         ho_sc = mres.get(6, {}).get("result", {}).get("structuredContent", {})
         cp_sc = mres.get(7, {}).get("result", {}).get("structuredContent", {})
         check(
-            "v6.0.0 MCP Control Center exposes 9 tools (incl. office_copy_text), runs token-audit/handoff/guard/artifact & blocks traversal",
-            len(tnames) == 9
-            and {"office_token_audit", "office_generate_handoff", "office_test_guard", "office_read_artifact", "office_copy_text"} <= tnames
+            "v6.0.0 MCP Control Center exposes 11 tools (incl. office_copy_text/switch/report), runs actions & blocks traversal",
+            len(tnames) == 11
+            and {"office_token_audit", "office_generate_handoff", "office_test_guard", "office_read_artifact", "office_copy_text", "office_switch_project", "office_export_report"} <= tnames
             and int(ta_sc.get("total_tokens_per_turn", 0)) > 0
             and gd_sc.get("decision") == "deny"
-            and ar_ok.get("ok") is True and "project:" in ar_ok.get("content", "")
+            and ar_ok.get("ok") is True and "project:" in ar_ok.get("content", "") and str(ar_ok.get("file_uri", "")).startswith("file://")
             and ar_bad.get("isError") is True
             and ho_sc.get("ok") is True and "# Session Handoff" in ho_sc.get("content", "")
             and cp_sc.get("ok") is True and cp_sc.get("length") == 26,
@@ -451,6 +451,40 @@ runChecks().catch(err => { console.error(err); process.exit(1); });
             )
         finally:
             js_e2e_path.unlink(missing_ok=True)
+
+    # 8. v6.1.0 FinOps USD + replay CLI, custom .harness-profile.json, project switch/report endpoints, toggle-aux-pane & release.yml
+    p_rp = subprocess.run([sys.executable, str(cli), "replay", "--limit", "10", "--workspace", str(ROOT), "--json"], capture_output=True, text=True, timeout=15)
+    j_rp = json.loads(p_rp.stdout) if p_rp.returncode == 0 else {}
+    usd = j_rp.get("finops_usd") or {}
+    with tempfile.TemporaryDirectory() as tmp61:
+        t61 = Path(tmp61)
+        (t61 / ".harness-profile.json").write_text(
+            json.dumps({"skills": ["protocol", "role-developer", "harness-doctor"], "agents": ["planner", "implementer"]}),
+            encoding="utf-8",
+        )
+        p_cp = subprocess.run([sys.executable, str(ROOT / "scripts" / "install_antigravity.py"), "--into", str(t61)], capture_output=True, text=True, timeout=30)
+        sk_cnt = len([p for p in (t61 / ".agents" / "skills").iterdir() if p.is_dir()]) if (t61 / ".agents" / "skills").is_dir() else 0
+        ag_cnt = len(list((t61 / ".agents" / "agents").glob("*.md"))) if (t61 / ".agents" / "agents").is_dir() else 0
+        (t61 / "harness" / "specs" / "projects" / "proj-a").mkdir(parents=True, exist_ok=True)
+        (t61 / "harness" / "specs" / "projects" / "proj-b").mkdir(parents=True, exist_ok=True)
+        (t61 / "harness" / "specs" / "projects" / "proj-b" / "spec.md").write_text("# b\n", encoding="utf-8")
+        import office_mcp_server as oms  # noqa: E402
+        sw_res = oms.switch_office_project(t61, "proj-b")
+        rep_res = oms.export_office_report(t61, ROOT)
+        rep_exists = bool(rep_res.get("path")) and Path(rep_res["path"]).is_file()
+
+    rel_yml = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8") if (ROOT / ".github" / "workflows" / "release.yml").is_file() else ""
+    mcp_js = (ROOT / "assets" / "office" / "js" / "mcp-bridge.js").read_text(encoding="utf-8")
+    check(
+        "v6.1.0 FinOps USD + replay CLI, custom .harness-profile.json, project switcher/report, toggle-aux-pane & release.yml",
+        p_rp.returncode == 0 and "est_saved_usd" in usd and "routing_saved_pct" in usd
+        and p_cp.returncode == 0 and sk_cnt == 3 and ag_cnt == 2
+        and sw_res.get("ok") is True and sw_res.get("active") == "proj-b"
+        and rep_res.get("ok") is True and rep_exists
+        and "it-engine-lab-plugin-" in rel_yml and "softprops/action-gh-release" in rel_yml
+        and "com.google.antigravity/toggle-aux-pane" in mcp_js,
+        f"rp={p_rp.returncode} custom={p_cp.returncode}/{sk_cnt}/{ag_cnt} sw={sw_res} rep={rep_res.get('ok')}/{rep_exists}",
+    )
 
 
 if __name__ == "__main__":

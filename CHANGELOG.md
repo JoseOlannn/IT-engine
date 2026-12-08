@@ -2,6 +2,22 @@
 
 All notable changes to **IT Engine Lab** are documented in this file.
 
+## [6.1.0] - 2026-12-08
+### Added
+- **FinOps USD Cost Estimator & Session Replay (`scripts/harness_eco.py`, `scripts/harness_cli.py`)**: Added `estimate_finops_usd()` (estimated session USD vs always-Carbon baseline + % savings) and `harness_cli.py replay [--limit N] [--json]` CLI timeline + USD savings panel in the Virtual Office FinOps tab (`assets/office/js/ui-finops.js`).
+- **Virtual Office v6.1 Actions (`scripts/office_mcp_server.py`, `assets/office/js/ui-actions.js`, `assets/office/js/mcp-bridge.js`)**:
+  - Exposed **11 MCP tools** total (adding `office_switch_project` and `office_export_report`) plus parallel HTTP endpoints (`POST /api/project/switch`, `POST /api/report`).
+  - Interactive **Project Switcher** directly inside the **En Vivo** tab (`renderProjectSwitcherHtml()` / `switchOfficeProject()`).
+  - Native **Abrir IDE** button on artifact previews using `com.google.antigravity/toggle-aux-pane` with `file_uri`.
+  - 1-click **Exportar Reporte** (`PROJECT-REPORT.md`) inside the **Modelos / FinOps** tab.
+- **Custom Per-Repo Profiles (`.harness-profile.json`)**: Added `load_custom_profile()` in `scripts/harness_meta.py`, integrated into `install_antigravity.py` and `harness_gates.py` (`upgrade`) to allow `extends`, `include_skills`, `exclude_skills`, `include_agents`, and `exclude_agents`.
+- **Optional Fast Post-Edit Linters (`scripts/agy_hooks_src.py`)**: Guarded by `IT_ENGINE_LAB_FAST_LINT=1`, runs `biome`/`eslint` for `.ts/.tsx/.jsx` and `yamllint` for `.yml/.yaml` (non-blocking, with 4s timeout).
+- **Automated GitHub Release Workflow (`.github/workflows/release.yml`)**: On `v*` tag pushes, runs full verification, packages `plugin/it-engine-lab/` into a versioned `.zip`, extracts release notes from `CHANGELOG.md`, and publishes a GitHub Release.
+
+### Fixed
+- **45/45 (100.0%) Calibrated Routing (`scripts/routing_engine.py`)**: Updated `SECURITY_ARCH_RE` (`(?<!token-)audit`) so `"revisa drift y token-audit"` routes cleanly to `T1_fast` instead of `T2`.
+- **Parallelized Multi-Runtime Hook Tests (`scripts/test_hooks.py`)**: Parallelized hook validation batches via `run_hooks_parallel()` and added comprehensive `v6.1.0` coverage in `scripts/test_v6_features.py`.
+
 ## [6.0.0] - 2026-12-07
 ### Added
 - **Single Source of Truth (`scripts/harness_meta.py`)**: Centralized `HARNESS_VERSION`, profile definitions (`enterprise`/`tech`/`business`/`lean`), runtime script inventory, and SHA-256 drift verification/repair (`harness_cli.py drift [--fix]`).

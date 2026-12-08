@@ -611,6 +611,12 @@ def collect_office_state(project_root: Path, harness_root: Path) -> dict[str, An
         except Exception:
             gp_enabled = True
     dup_plugin_active = gp_enabled and ws_sk_dir.is_dir()
+    try:
+        from harness_eco import estimate_finops_usd  # noqa: E402
+
+        usd_summary = estimate_finops_usd(project_root)
+    except Exception:
+        usd_summary = {"est_actual_usd": 0.0, "est_all_carbon_usd": 0.0, "est_saved_usd": 0.0, "routing_saved_pct": 0.0}
     finops = {
         "roster_mix": roster_mix,
         "model_mix": model_mix,
@@ -620,6 +626,7 @@ def collect_office_state(project_root: Path, harness_root: Path) -> dict[str, An
         "est_saved_tokens": saved_test_bytes // 4,
         "static_tokens_per_turn": max(1, (static_b + 3) // 4),
         "duplicate_plugin_active": dup_plugin_active,
+        "usd_summary": usd_summary,
     }
 
     last_audit_ts = str(audit_events[-1].get("ts") or "") if audit_events else ""

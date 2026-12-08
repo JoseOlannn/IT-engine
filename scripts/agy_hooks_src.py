@@ -1621,6 +1621,13 @@ def run_syntax_check(path: Path) -> str:
             errs.append(f"[toml] {exc}")
     elif ext in (".js", ".mjs", ".cjs") and shutil.which("node"):
         check_cmd("node --check", ["node", "--check", str(path)])
+    elif ext in (".ts", ".tsx", ".jsx") and os.environ.get("IT_ENGINE_LAB_FAST_LINT", "1") == "1":
+        if shutil.which("biome"):
+            check_cmd("biome check", ["biome", "check", "--no-errors-on-unmatched", str(path)])
+        elif shutil.which("eslint"):
+            check_cmd("eslint", ["eslint", "--quiet", str(path)])
+    elif ext in (".yml", ".yaml") and os.environ.get("IT_ENGINE_LAB_FAST_LINT", "1") == "1" and shutil.which("yamllint"):
+        check_cmd("yamllint", ["yamllint", "-f", "parsable", str(path)])
     elif ext in (".tf", ".tfvars") and shutil.which("terraform"):
         check_cmd("terraform fmt", ["terraform", "fmt", "-check", "-diff", str(path)])
     elif ext == ".go" and shutil.which("gofmt"):

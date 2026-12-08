@@ -252,3 +252,90 @@ def generate_handoff_snapshot(
         "bytes": n_bytes,
         "est_tokens": _est_tokens(n_bytes),
     }
+
+
+# Reference per-turn USD estimates by Gemini 4 effort tier (illustrative FinOps comparison vs all-Carbon)
+_TIER_REF_USD: dict[str, float] = {
+    "T0": 0.0012,       # Gemini 4 Hydrogen (flash_lite)
+    "T1_fast": 0.0035,  # Gemini 4 Argon (flash)
+    "T1": 0.0055,       # Gemini 4 Neon (flash)
+    "T2": 0.0240,       # Gemini 4 Carbon (pro)
+    "T3": 0.0360,       # Gemini 4 Carbon (+ /boost)
+}
+
+
+def estimate_finops_usd(project_root: Path) -> dict[str, Any]:
+    """Estimate FinOps spend by Gemini 4 tier vs an all-Carbon baseline from audit.jsonl."""
+    audit_path = project_root.resolve() / "harness" / "state" / "audit.jsonl"
+    tier_counts: dict[str, int] = {"T0": 0, "T1_fast": 0, "T1": 0, "T2": 0, "T3": 0}
+    saved_bytes = 0
+    if audit_path.is_file():
+        for ln in audit_path.read_text(encoding="utf-8", errors="replace").splitlines():
+            try:
+                ev = json.loads(ln)
+            except Exception:
+                continue
+            saved_bytes += int(ev.get("saved_bytes") or 0)
+            if ev.get("event") in ("route", "subagent", "skill", "command"):
+                t = str(ev.get("tier") or "")
+                if t in tier_counts:
+                    tier_counts[t] += 1
+
+    total_events = sum(tier_counts.values())
+    actual_usd = sum(cnt * _TIER_REF_USD[t] for t, cnt in tier_counts.items())
+    baseline_usd = total_events * _TIER_REF_USD["T2"]
+    saved_tokens = saved_bytes // 4
+    exec_saved_usd = (saved_tokens / 1_000_000.0) * 3.50
+    routing_saved_usd = max(0.0, baseline_usd - actual_usd)
+    total_saved_usd = routing_saved_usd + exec_saved_usd
+    saved_pct = round((routing_saved_usd / baseline_usd) * 100.0, 1) if baseline_usd > 0 else 0.0
+    return {
+        "events_counted": total_events,
+        "tier_counts": tier_counts,
+        "est_actual_usd": round(actual_usd, 4),
+        "est_all_carbon_usd": round(baseline_usd, 4),
+        "est_saved_usd": round(total_saved_usd, 4),
+        "routing_saved_pct": saved_pct,
+        "exec_test_saved_tokens": saved_tokens,
+    }
+
+
+def build_session_replay(project_root: Path, limit: int = 25) -> dict[str, Any]:
+    """Build a concise chronological replay of recent harness events, tiers, guards, and token savings."""
+    p_root = project_root.resolve()
+    audit_path = p_root / "harness" / "state" / "audit.jsonl"
+    events: list[dict[str, Any]] = []
+    if audit_path.is_file():
+        for ln in audit_path.read_text(encoding="utf-8", errors="replace").splitlines()[-max(1, limit * 2):]:
+            try:
+                ev = json.loads(ln)
+            except Exception:
+                continue
+            kind = str(ev.get("event") or "event")
+            summary = str(
+                ev.get("summary")
+                or ev.get("cmd")
+                or ev.get("reason")
+                or ev.get("type")
+                or ""
+            ).strip()[:100]
+            events.append(
+                {
+                    "ts": str(ev.get("ts") or ""),
+                    "event": kind,
+                    "tier": str(ev.get("tier") or "-"),
+                    "agent": str(ev.get("callee") or ev.get("type") or "orquestador"),
+                    "decision": str(ev.get("decision") or ""),
+                    "saved_tokens": int(ev.get("saved_bytes") or 0) // 4,
+                    "summary": summary,
+                }
+            )
+    tail = events[-max(1, limit):]
+    usd = estimate_finops_usd(p_root)
+    return {
+        "ok": True,
+        "workspace": str(p_root),
+        "count": len(tail),
+        "finops_usd": usd,
+        "events": tail,
+    }
