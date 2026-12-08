@@ -688,27 +688,52 @@ def collect_office_state(project_root: Path, harness_root: Path) -> dict[str, An
 
     work_mode = "auto"
     hook_profile = "standard"
-    instincts_count = 0
-    hookify_count = 0
+    instincts_list: list[dict[str, Any]] = []
+    hookify_list: list[dict[str, Any]] = []
+    checkpoints_list: list[dict[str, Any]] = []
     try:
-        from harness_gates import get_work_mode  # noqa: E402
+        from harness_gates import get_work_mode, list_checkpoints  # noqa: E402
 
         work_mode = get_work_mode(project_root)
+        checkpoints_list = [
+            {
+                "name": str(cp.get("name") or ""),
+                "sha": str(cp.get("sha") or ""),
+                "gates_passed": int(cp.get("gates_passed") or 0),
+                "gates_total": int(cp.get("gates_total") or 7),
+                "ts": str(cp.get("ts") or ""),
+            }
+            for cp in list_checkpoints(project_root)[-5:]
+        ]
     except Exception:
         pass
     try:
         from harness_hookify import get_hook_profile, load_hookify_rules  # noqa: E402
 
         hook_profile = get_hook_profile(project_root)
-        hookify_count = len(load_hookify_rules(project_root))
+        hookify_list = [
+            {"name": str(r.get("name") or ""), "event": str(r.get("event") or ""), "action": str(r.get("action") or "")}
+            for r in load_hookify_rules(project_root)[:6]
+        ]
     except Exception:
         pass
     try:
         from harness_instincts import list_instincts  # noqa: E402
 
-        instincts_count = len(list_instincts(project_root))
+        raw_inst = list_instincts(project_root)
+        instincts_list = [
+            {
+                "id": str(i.get("id") or ""),
+                "domain": str(i.get("domain") or "general"),
+                "confidence": float(i.get("confidence") or 0.5),
+                "scope": str(i.get("scope") or "project"),
+                "action": str(i.get("action") or "")[:70],
+            }
+            for i in raw_inst[:6]
+        ]
+        instincts_total = len(raw_inst)
     except Exception:
-        pass
+        instincts_total = 0
 
     pinned_ws = read_pinned_office_workspace()
     pinned_norm = os.path.normcase(str(pinned_ws)) if pinned_ws else ""
@@ -753,8 +778,11 @@ def collect_office_state(project_root: Path, harness_root: Path) -> dict[str, An
         "control": {
             "work_mode": work_mode,
             "hook_profile": hook_profile,
-            "instincts_count": instincts_count,
-            "hookify_count": hookify_count,
+            "instincts_count": instincts_total,
+            "hookify_count": len(hookify_list),
+            "instincts_list": instincts_list,
+            "hookify_list": hookify_list,
+            "checkpoints_list": list(reversed(checkpoints_list)),
         },
         "projects_list": projects_list,
         "project": {

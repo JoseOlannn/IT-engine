@@ -4,7 +4,10 @@
     {
       "label": "IT Engine: Asistente Interactivo (wizard)",
       "type": "shell",
-      "command": "python",
+      "command": "python3",
+      "windows": {
+        "command": "python"
+      },
       "args": [
         ".agents/scripts/harness_cli.py",
         "wizard"
@@ -14,7 +17,10 @@
     {
       "label": "IT Engine: Abrir Oficina 3D",
       "type": "shell",
-      "command": "python",
+      "command": "python3",
+      "windows": {
+        "command": "python"
+      },
       "args": [
         ".agents/scripts/harness_cli.py",
         "office",
@@ -25,20 +31,26 @@
     {
       "label": "IT Engine: Oficina 3D en Vivo (--serve)",
       "type": "shell",
-      "command": "python",
+      "command": "python3",
+      "windows": {
+        "command": "python"
+      },
       "args": [
         ".agents/scripts/harness_cli.py",
         "office",
         "--serve",
         "--open"
       ],
-      "isBackground": true,
-      "problemMatcher": []
+      "problemMatcher": [],
+      "isBackground": true
     },
     {
       "label": "IT Engine: Salud y Modelos en Vivo (health)",
       "type": "shell",
-      "command": "python",
+      "command": "python3",
+      "windows": {
+        "command": "python"
+      },
       "args": [
         ".agents/scripts/harness_cli.py",
         "health"
@@ -48,7 +60,10 @@
     {
       "label": "IT Engine: Reporte FinOps (cost-report)",
       "type": "shell",
-      "command": "python",
+      "command": "python3",
+      "windows": {
+        "command": "python"
+      },
       "args": [
         ".agents/scripts/harness_cli.py",
         "cost-report"
@@ -58,7 +73,10 @@
     {
       "label": "IT Engine: Modelos Gemini 4 y Ruteo",
       "type": "shell",
-      "command": "python",
+      "command": "python3",
+      "windows": {
+        "command": "python"
+      },
       "args": [
         ".agents/scripts/harness_cli.py",
         "models"
@@ -68,7 +86,10 @@
     {
       "label": "IT Engine: Doctor Self-Check",
       "type": "shell",
-      "command": "python",
+      "command": "python3",
+      "windows": {
+        "command": "python"
+      },
       "args": [
         ".agents/skills/harness-doctor/scripts/validate.py"
       ],
@@ -77,7 +98,10 @@
     {
       "label": "IT Engine: Estado del Proyecto",
       "type": "shell",
-      "command": "python",
+      "command": "python3",
+      "windows": {
+        "command": "python"
+      },
       "args": [
         ".agents/scripts/harness_cli.py",
         "status"
@@ -87,7 +111,10 @@
     {
       "label": "IT Engine: Verificar Compuertas G1-G7 (gate check)",
       "type": "shell",
-      "command": "python",
+      "command": "python3",
+      "windows": {
+        "command": "python"
+      },
       "args": [
         ".agents/scripts/harness_cli.py",
         "gate",
@@ -98,7 +125,10 @@
     {
       "label": "IT Engine: Auditoria de Tokens (token-audit)",
       "type": "shell",
-      "command": "python",
+      "command": "python3",
+      "windows": {
+        "command": "python"
+      },
       "args": [
         ".agents/scripts/harness_cli.py",
         "token-audit"
@@ -108,7 +138,10 @@
     {
       "label": "IT Engine: Generar Handoff /compact (handoff)",
       "type": "shell",
-      "command": "python",
+      "command": "python3",
+      "windows": {
+        "command": "python"
+      },
       "args": [
         ".agents/scripts/harness_cli.py",
         "handoff"
@@ -118,7 +151,10 @@
     {
       "label": "IT Engine: Mapa del Codebase (map)",
       "type": "shell",
-      "command": "python",
+      "command": "python3",
+      "windows": {
+        "command": "python"
+      },
       "args": [
         ".agents/scripts/harness_cli.py",
         "map"
@@ -128,7 +164,10 @@
     {
       "label": "IT Engine: Presupuesto de Sesion (budget)",
       "type": "shell",
-      "command": "python",
+      "command": "python3",
+      "windows": {
+        "command": "python"
+      },
       "args": [
         ".agents/scripts/harness_cli.py",
         "budget"
@@ -138,7 +177,10 @@
     {
       "label": "IT Engine: Reporte Ejecutivo (report)",
       "type": "shell",
-      "command": "python",
+      "command": "python3",
+      "windows": {
+        "command": "python"
+      },
       "args": [
         ".agents/scripts/harness_cli.py",
         "report"
@@ -148,7 +190,10 @@
     {
       "label": "IT Engine: Verificar Drift y Sync (drift)",
       "type": "shell",
-      "command": "python",
+      "command": "python3",
+      "windows": {
+        "command": "python"
+      },
       "args": [
         ".agents/scripts/harness_cli.py",
         "drift"
@@ -158,7 +203,10 @@
     {
       "label": "IT Engine: Listar Proyectos SDD (projects)",
       "type": "shell",
-      "command": "python",
+      "command": "python3",
+      "windows": {
+        "command": "python"
+      },
       "args": [
         ".agents/scripts/harness_cli.py",
         "projects"
@@ -168,7 +216,10 @@
     {
       "label": "IT Engine: Replay de Sesion y FinOps USD (replay)",
       "type": "shell",
-      "command": "python",
+      "command": "python3",
+      "windows": {
+        "command": "python"
+      },
       "args": [
         ".agents/scripts/harness_cli.py",
         "replay"
@@ -178,7 +229,10 @@
     {
       "label": "IT Engine: Auditoria Scorecard /80 (audit)",
       "type": "shell",
-      "command": "python",
+      "command": "python3",
+      "windows": {
+        "command": "python"
+      },
       "args": [
         ".agents/scripts/harness_cli.py",
         "audit"
@@ -188,11 +242,28 @@
     {
       "label": "IT Engine: Instintos Aprendidos (instinct status)",
       "type": "shell",
-      "command": "python",
+      "command": "python3",
+      "windows": {
+        "command": "python"
+      },
       "args": [
         ".agents/scripts/harness_cli.py",
         "instinct",
         "status"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "IT Engine: Checkpoints Git (checkpoint list)",
+      "type": "shell",
+      "command": "python3",
+      "windows": {
+        "command": "python"
+      },
+      "args": [
+        ".agents/scripts/harness_cli.py",
+        "checkpoint",
+        "list"
       ],
       "problemMatcher": []
     }

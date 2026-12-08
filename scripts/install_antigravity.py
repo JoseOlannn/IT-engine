@@ -18,10 +18,12 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import shutil
 import subprocess
 import sys
+import sysconfig
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -213,6 +215,10 @@ def ensure_gitignore_lines(target_repo: Path) -> None:
         "harness/state/.unverified",
         "harness/state/.pending-lint-errors",
         "harness/state/.preinv-*.json",
+        "harness/state/active-mode.json",
+        "harness/state/workspace.json",
+        "harness/state/checkpoints.jsonl",
+        "PROJECT-REPORT.md",
     ]
     added = [line for line in needed if line not in existing]
     if added:
@@ -556,6 +562,71 @@ def cmd_toggle_plugin(disabled: bool) -> int:
     return 0
 
 
+def cmd_install_cli(cli_dir: str | None = None) -> int:
+    cli_script = ROOT / "scripts" / "harness_cli.py"
+    if not cli_script.is_file():
+        cli_script = ROOT / ".agents" / "scripts" / "harness_cli.py"
+    if not cli_script.is_file():
+        print(f"ERROR: harness_cli.py not found under {ROOT}", file=sys.stderr)
+        return 1
+
+    if cli_dir:
+        bin_dir = Path(cli_dir).expanduser().resolve()
+    elif os.name == "nt":
+        sc_dir = Path(sysconfig.get_path("scripts") or str(Path.home() / "AppData" / "Local" / "Programs" / "it-engine-lab" / "bin"))
+        bin_dir = sc_dir
+        try:
+            bin_dir.mkdir(parents=True, exist_ok=True)
+            probe = bin_dir / ".it_engine_write_probe"
+            probe.write_text("ok", encoding="utf-8")
+            probe.unlink(missing_ok=True)
+        except Exception:
+            bin_dir = Path.home() / "AppData" / "Local" / "Programs" / "it-engine-lab" / "bin"
+    else:
+        bin_dir = Path.home() / ".local" / "bin"
+
+    bin_dir.mkdir(parents=True, exist_ok=True)
+    installed: list[str] = []
+    posix_script = str(cli_script.resolve()).replace("\\", "/")
+    sh_body = (
+        "#!/bin/sh\n"
+        "PY=\"\"\n"
+        "if command -v python3 >/dev/null 2>&1 && python3 -c \"import sys\" >/dev/null 2>&1; then\n"
+        "  PY=python3\n"
+        "elif command -v python >/dev/null 2>&1; then\n"
+        "  PY=python\n"
+        "fi\n"
+        f'exec "$PY" "{posix_script}" "$@"\n'
+    )
+    sh_path = bin_dir / "it-engine"
+    sh_path.write_text(sh_body, encoding="utf-8", newline="\n")
+    try:
+        sh_path.chmod(0o755)
+    except OSError:
+        pass
+    installed.append(str(sh_path))
+
+    if os.name == "nt":
+        cmd_body = f'@echo off\r\n"{sys.executable}" "{cli_script.resolve()}" %*\r\n'
+        cmd_path = bin_dir / "it-engine.cmd"
+        cmd_path.write_text(cmd_body, encoding="utf-8", newline="")
+        installed.append(str(cmd_path))
+
+    in_path = any(
+        os.path.normcase(str(Path(p).resolve())) == os.path.normcase(str(bin_dir))
+        for p in os.environ.get("PATH", "").split(os.pathsep)
+        if p.strip()
+    )
+    print(f"Installed global 'it-engine' CLI into: {bin_dir}")
+    for fp in installed:
+        print(f"  -> {fp}")
+    if not in_path:
+        print(f"NOTE: Add {bin_dir} to your PATH to invoke 'it-engine' from any folder.")
+    else:
+        print("PATH check: READY ('it-engine --help' available from any folder).")
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="IT Engine Lab Antigravity installer & repair CLI")
     parser.add_argument("--preflight", action="store_true", help="Check machine prerequisites")
@@ -563,6 +634,8 @@ def main() -> int:
     parser.add_argument("--test", action="store_true", help="Run hook contract test suite (standalone or with --repair)")
     parser.add_argument("--install-plugin", action="store_true", help="Install global Antigravity plugin")
     parser.add_argument("--uninstall-plugin", action="store_true", help="Remove global Antigravity plugin")
+    parser.add_argument("--install-cli", action="store_true", help="Install global 'it-engine' command shim (Linux/Windows/macOS)")
+    parser.add_argument("--cli-dir", metavar="DIR", help="Custom target bin directory for --install-cli")
     parser.add_argument("--pause-plugin", action="store_true", help="Disable global plugin (disabled=true) without removing files")
     parser.add_argument("--resume-plugin", action="store_true", help="Re-enable paused global plugin")
     parser.add_argument("--into", metavar="REPO", help="Embed full harness + Multi-IDE bridges into another repo")
@@ -585,6 +658,8 @@ def main() -> int:
         return cmd_install_plugin()
     if args.uninstall_plugin:
         return cmd_uninstall_plugin()
+    if args.install_cli:
+        return cmd_install_cli(cli_dir=args.cli_dir)
     if args.pause_plugin:
         return cmd_toggle_plugin(disabled=True)
     if args.resume_plugin:

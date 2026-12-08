@@ -322,7 +322,7 @@ def read_disk_harness_version(harness_root: Path) -> str:
                     return m.group(1).strip()
             except Exception:
                 continue
-    return "6.3.2"
+    return "6.4.0"
 
 
 def _write_json_atomic(path: Path, payload: Any) -> None:
@@ -461,7 +461,7 @@ def read_recent_workspaces(limit: int = 10) -> list[dict[str, str]]:
                 except Exception:
                     is_real_agy = False
                 if is_real_agy:
-                    for sub in ("Documents", "Projects", "Repos", "dev", "workspace", "code", "Desktop"):
+                    for sub in ("Documents", "Projects", "projects", "Repos", "repos", "dev", "workspace", "workspaces", "code", "src", "Desktop"):
                         parent = Path.home() / sub
                         if not parent.is_dir():
                             continue

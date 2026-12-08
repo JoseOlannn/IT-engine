@@ -799,7 +799,7 @@ def cmd_install_git_hooks(args: argparse.Namespace) -> int:
 
     hook_path = hooks_dir / "pre-commit"
     hook_path.write_text(
-        '#!/bin/sh\nexec python "$(dirname "$0")/it_engine_pre_commit.py" "$@"\n',
+        '#!/bin/sh\nPY=""\nif command -v python3 >/dev/null 2>&1 && python3 -c "import sys" >/dev/null 2>&1; then\n  PY=python3\nelif command -v python >/dev/null 2>&1; then\n  PY=python\nfi\nexec "$PY" "$(dirname "$0")/it_engine_pre_commit.py" "$@"\n',
         encoding="utf-8",
         newline="\n",
     )
@@ -915,6 +915,44 @@ def cmd_office(args: argparse.Namespace) -> int:
                     return
                 if req_path == "/api/mode":
                     rep = set_work_mode(req_ws, str(body.get("mode") or "auto"))
+                    self._send_json(200 if rep.get("ok") else 400, rep)
+                    return
+                if req_path == "/api/hook-profile":
+                    rep = set_hook_profile(req_ws, str(body.get("profile") or "standard"))
+                    self._send_json(200 if rep.get("ok") else 400, rep)
+                    return
+                if req_path == "/api/checkpoint":
+                    from datetime import datetime, timezone  # noqa: E402
+
+                    act = str(body.get("action") or "list").strip().lower()
+                    cp_name = str(body.get("name") or "").strip()
+                    if act == "create":
+                        if not cp_name:
+                            cp_name = "cp-" + datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
+                        rep = create_checkpoint(req_ws, req_hr, cp_name)
+                    elif act == "verify":
+                        if not cp_name:
+                            cps = list_checkpoints(req_ws)
+                            cp_name = str(cps[-1].get("name") or "") if cps else ""
+                        rep = verify_checkpoint(req_ws, req_hr, cp_name)
+                    else:
+                        cps = list_checkpoints(req_ws)
+                        rep = {"ok": True, "checkpoints": cps[-10:], "count": len(cps)}
+                    self._send_json(200 if rep.get("ok") else 400, rep)
+                    return
+                if req_path == "/api/instincts":
+                    act = str(body.get("action") or "list").strip().lower()
+                    iid = str(body.get("id") or "").strip()
+                    if act == "add":
+                        trig = str(body.get("trigger") or f"when working in {req_ws.name}").strip()
+                        rule_txt = str(body.get("rule") or body.get("action_text") or "").strip()
+                        dom = str(body.get("domain") or "workflow").strip()
+                        rep = add_instinct(req_ws, iid, trig, rule_txt, domain=dom)
+                    elif act == "reinforce":
+                        rep = reinforce_instinct(req_ws, iid)
+                    else:
+                        items = list_instincts(req_ws)
+                        rep = {"ok": True, "instincts": items[:20], "count": len(items)}
                     self._send_json(200 if rep.get("ok") else 400, rep)
                     return
                 self._send_json(404, {"ok": False, "error": f"Unknown endpoint: {req_path}"})

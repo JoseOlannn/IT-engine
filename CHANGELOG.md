@@ -2,6 +2,15 @@
 
 All notable changes to **IT Engine Lab** are documented in this file.
 
+## [6.4.0] - 2026-12-08
+### Added & Improved
+- **Cross-Platform Global CLI & Multi-OS / Multi-IDE Portability (`scripts/install_antigravity.py`, `.gitattributes`, `build_antigravity_harness.py`, `harness_cli.py`)**:
+  - Added pure-stdlib `install_antigravity.py --install-cli [--cli-dir DIR]` creating `it-engine` (POSIX `python3`/`python` launcher for Linux/macOS/WSL/Git Bash) and `it-engine.cmd` (Windows CMD/PowerShell) without requiring `setuptools`.
+  - Added `.gitattributes` enforcing consistent `LF` across `.py/.sh/.js/.css/.html/.md` and `CRLF` only for `.cmd/.bat`, POSIX-portable `.git/hooks/pre-commit`, cross-platform `.vscode/tasks.json` (`python3` + `windows: {command: python}` + Checkpoints task), lowercase Linux/macOS workspace folder scanning, and `.git`-aware `find_roots()` fallback.
+  - Updated `.github/workflows/ci.yml` to enforce `harness_cli.py drift` on both `ubuntu-latest` and `windows-latest`, and ignored ephemeral state (`active-mode.json`, `workspace.json`, `checkpoints.jsonl`, `PROJECT-REPORT.md`) in `.gitignore`.
+- **Virtual Office Full Control v6.4 (`17` MCP tools, `state.js`, `ui-finops.js`, `office_data.py`, `harness_cli.py`)**: Added 1-click Hook Rigor profile toggles (`minimal|standard|strict` via `/api/hook-profile` & `office_set_hook_profile`), Git Checkpoint creation & verification (`/api/checkpoint` & `office_checkpoint`), and live Instinct management (`+0.1` reinforce & quick-add via `/api/instincts` & `office_manage_instincts`).
+- **Optional Playwright Visual QA (`scripts/qa_office_playwright.py`)**: Standalone headless Chromium verifier testing `1280x720` desktop and `720x640` narrow `aux_pane` viewports for zero overflow and zero JS errors (with `--optional` graceful skip).
+
 ## [6.3.2] - 2026-12-08
 ### Fixed & Improved
 - **Retroactive SHA-256 Workspace Discovery (`scripts/routing_engine.py`)**: Extended `read_recent_workspaces()` to read per-workspace `workspace.json` metadata and retroactively match previously tracked `plugin_data/state/<name>_<hash8>` folders via exact SHA-256 verification against local workspace roots (isolated safely from temp `PLUGIN_DATA` tests).

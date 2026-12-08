@@ -35,6 +35,9 @@ jobs:
       - name: Run offline constitutional evals
         run: python scripts/run_evals_offline.py
 
+      - name: Verify zero drift (workspace & plugin SSOT)
+        run: python scripts/harness_cli.py drift
+
       - name: Verify strict G1-G7 gate contract
         run: python scripts/harness_cli.py gate check --strict
 

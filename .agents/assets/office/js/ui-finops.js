@@ -22,7 +22,8 @@ function renderFinopsTab(fin, health) {
   ).join("");
   const ctrlCard = `<div class="card"><div class="card-title">Control · Modo, Hooks &amp; Audit /80</div>` +
     `<div style="font-size:10px;color:#6F5A45;margin-bottom:4px;">Modo activo: <b>${escHtml(curMode)}</b> · Hooks: <b>${escHtml(ctrl.hook_profile || "standard")}</b> · Instintos: <b>${ctrl.instincts_count || 0}</b> · Hookify: <b>${ctrl.hookify_count || 0}</b></div>` +
-    staleSrvNote + `<div class="action-row">${modeBtns}<button class="tb-btn" onclick="runOfficeAudit()">Audit /80</button></div><div id="mode-status-out">${modeHtml}</div><div id="audit-score-out">${audHtml}</div></div>`;
+    staleSrvNote + `<div class="action-row">${modeBtns}<button class="tb-btn" onclick="runOfficeAudit()">Audit /80</button></div><div id="mode-status-out">${modeHtml}</div><div id="audit-score-out">${audHtml}</div>` +
+    `${typeof renderControlExtrasHtml === "function" ? renderControlExtrasHtml(ctrl) : ""}</div>`;
   const routeMix = fin.route_model_mix || {}, totalMix = Object.values(routeMix).reduce((a, b) => a + b, 0);
   const mixHtml = totalMix > 0 ? `<div class="card"><div class="card-title">Distribucion Gemini 4 por Rutas (${totalMix} prompts)</div>` +
     ["Gemini 4 Carbon [T2/T3]", "Gemini 4 Neon [T1]", "Gemini 4 Argon [T1_fast]", "Gemini 4 Hydrogen [T0]"].map(k => {

@@ -492,6 +492,53 @@ def tools_definition() -> list[dict[str, Any]]:
             },
             "_meta": {"ui": {"visibility": ["model", "app"]}},
         },
+        {
+            "name": "office_set_hook_profile",
+            "title": "Set Hook Rigor Profile (minimal/standard/strict)",
+            "description": "Persist hook rigor profile (minimal, standard, strict) in harness/state/hook-profile.json.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "profile": {"type": "string", "description": "minimal, standard, or strict."},
+                    "workspace_path": {"type": "string"},
+                },
+                "required": ["profile"],
+            },
+            "_meta": {"ui": {"visibility": ["model", "app"]}},
+        },
+        {
+            "name": "office_checkpoint",
+            "title": "Manage Git Checkpoints (create/verify/list)",
+            "description": "Create, verify, or list verifiable Git + Gate checkpoints in harness/state/checkpoints.jsonl.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "action": {"type": "string", "description": "create, verify, or list."},
+                    "name": {"type": "string", "description": "Checkpoint name (optional for create/verify)."},
+                    "workspace_path": {"type": "string"},
+                },
+                "required": ["action"],
+            },
+            "_meta": {"ui": {"visibility": ["model", "app"]}},
+        },
+        {
+            "name": "office_manage_instincts",
+            "title": "Manage Continuous Learning Instincts (list/add/reinforce)",
+            "description": "List, create, or reinforce atomic instincts (confidence 0.3-0.9).",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "action": {"type": "string", "description": "list, add, or reinforce."},
+                    "id": {"type": "string"},
+                    "trigger": {"type": "string"},
+                    "rule": {"type": "string"},
+                    "domain": {"type": "string"},
+                    "workspace_path": {"type": "string"},
+                },
+                "required": ["action"],
+            },
+            "_meta": {"ui": {"visibility": ["model", "app"]}},
+        },
     ]
 
 
@@ -628,6 +675,59 @@ def handle_tool_call(name: str, args: dict[str, Any]) -> dict[str, Any]:
             "content": [{"type": "text", "text": f"Work mode -> {rep.get('mode')}" if rep.get("ok") else str(rep.get("error"))}],
             "structuredContent": rep,
         }
+
+    if name == "office_set_hook_profile":
+        from harness_hookify import set_hook_profile  # noqa: E402
+
+        rep = set_hook_profile(project_root, str(args.get("profile") or "standard"))
+        return {
+            "isError": not rep.get("ok"),
+            "content": [{"type": "text", "text": f"Hook profile -> {rep.get('profile')}" if rep.get("ok") else str(rep.get("error"))}],
+            "structuredContent": rep,
+        }
+
+    if name == "office_checkpoint":
+        from datetime import datetime, timezone  # noqa: E402
+        from harness_gates import create_checkpoint, list_checkpoints, verify_checkpoint  # noqa: E402
+
+        act = str(args.get("action") or "list").strip().lower()
+        cp_name = str(args.get("name") or "").strip()
+        if act == "create":
+            if not cp_name:
+                cp_name = "cp-" + datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
+            rep = create_checkpoint(project_root, harness_root, cp_name)
+            txt = f"Checkpoint created: {cp_name}" if rep.get("ok") else str(rep.get("error"))
+        elif act == "verify":
+            if not cp_name:
+                cps = list_checkpoints(project_root)
+                cp_name = str(cps[-1].get("name") or "") if cps else ""
+            rep = verify_checkpoint(project_root, harness_root, cp_name)
+            txt = f"Checkpoint verified: {cp_name}" if rep.get("ok") else str(rep.get("error"))
+        else:
+            cps = list_checkpoints(project_root)
+            rep = {"ok": True, "checkpoints": cps[-10:], "count": len(cps)}
+            txt = f"Checkpoints: {len(cps)}"
+        return {"isError": not rep.get("ok"), "content": [{"type": "text", "text": txt}], "structuredContent": rep}
+
+    if name == "office_manage_instincts":
+        from harness_instincts import add_instinct, list_instincts, reinforce_instinct  # noqa: E402
+
+        act = str(args.get("action") or "list").strip().lower()
+        iid = str(args.get("id") or "").strip()
+        if act == "add":
+            trig = str(args.get("trigger") or f"when working in {project_root.name}").strip()
+            rule_txt = str(args.get("rule") or args.get("action_text") or "").strip()
+            dom = str(args.get("domain") or "workflow").strip()
+            rep = add_instinct(project_root, iid, trig, rule_txt, domain=dom)
+            txt = f"Instinct added: {iid}" if rep.get("ok") else str(rep.get("error"))
+        elif act == "reinforce":
+            rep = reinforce_instinct(project_root, iid)
+            txt = f"Instinct reinforced: {iid}" if rep.get("ok") else str(rep.get("error"))
+        else:
+            items = list_instincts(project_root)
+            rep = {"ok": True, "instincts": items[:20], "count": len(items)}
+            txt = f"Instincts: {len(items)}"
+        return {"isError": not rep.get("ok"), "content": [{"type": "text", "text": txt}], "structuredContent": rep}
 
     return {
         "isError": True,

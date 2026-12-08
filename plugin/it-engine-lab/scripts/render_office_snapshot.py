@@ -45,7 +45,7 @@ def find_roots(workspace_arg: str | None = None, follow_active: bool = False) ->
 
     cwd = Path.cwd().resolve()
     is_plugin_dir = (cwd / "plugin.json").is_file()
-    if not is_plugin_dir and ((cwd / ".agents").is_dir() or (cwd / "harness").is_dir()):
+    if not is_plugin_dir and ((cwd / ".agents").is_dir() or (cwd / "harness").is_dir() or (cwd / ".git").exists()):
         return cwd, harness_root
 
     ptr_ws = read_active_workspace_pointer()

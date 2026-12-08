@@ -1,4 +1,4 @@
-# Guía Rápida — IT Engine Lab v6.3.0 Enterprise (en 2 minutos)
+# Guía Rápida — IT Engine Lab v6.4.0 Enterprise (Linux · Windows · macOS)
 
 No necesitas aprender decenas de comandos para usar todo el sistema. Aquí tienes el camino más rápido para aprovechar los **51 especialistas** (Ingeniería + Marketing/GTM + Ventas + Legal + Finanzas), los **niveles de esfuerzo adaptativo Gemini 4** y la **Oficina Virtual**.
 
@@ -22,7 +22,7 @@ No necesitas aprender decenas de comandos para usar todo el sistema. Aquí tiene
 | **Optimizar costes cloud / FinOps** | `Usa /role-cloud-finops para revisar presupuestos y rightsizing` |
 | **Encontrar un bug difícil (causa raíz)** | `Usa el subagente debugger para aislar la causa raíz del error` |
 | **Auditar madurez `/80`, cambiar modo o gestionar instintos** | Ejecuta `python scripts/harness_cli.py audit`, `mode review|dev|research`, `hook-profile strict|standard|minimal`, `instinct status` o `checkpoint create <nombre>` |
-| **Comprobar salud, drift, compuertas `G1-G7`, tokens y FinOps USD** | Ejecuta `python scripts/harness_cli.py health`, `drift --fix`, `gate check --strict`, `token-audit`, `handoff`, `projects`, `replay` y `map` (o `it-engine ...` tras `pip install -e .`) |
+| **Comprobar salud, drift, compuertas `G1-G7`, tokens y FinOps USD** | Ejecuta `python scripts/harness_cli.py health`, `drift --fix`, `gate check --strict`, `token-audit`, `handoff`, `projects`, `replay` y `map` (o `it-engine ...` tras `python scripts/install_antigravity.py --install-cli` en Linux/Windows/macOS) |
 | **Ver la Oficina Virtual en Vivo** | Haz clic en `EN VIVO` en el panel `IT Engine Office` (Antigravity IDE) o ejecuta `python scripts/harness_cli.py office --serve --open` (rotación 3D, zoom `+`/`-`, `WASD` rotado, Modo Enfoque, Auto-Sala y Vista Dual) |
 
 ---

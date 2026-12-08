@@ -85,10 +85,10 @@ def run_v6_checks(check: Callable[[str, bool, str], None]) -> None:
         g_meta_after = harness_meta.read_plugin_meta(fake_global)
         check(
             "v6.0.0 harness_meta SSOT & CLI drift --fix repairs stale plugin preserving disabled flag",
-            harness_meta.HARNESS_VERSION == "6.3.2"
+            harness_meta.HARNESS_VERSION == "6.4.0"
             and p_dr1.returncode == 1 and dr1.get("drift_count", 0) >= 1
             and p_dr2.returncode == 0 and dr2.get("ok") is True
-            and g_meta_after["version"] == "6.3.2" and g_meta_after["disabled"] is True,
+            and g_meta_after["version"] == "6.4.0" and g_meta_after["disabled"] is True,
             f"rc1={p_dr1.returncode} rc2={p_dr2.returncode} after={g_meta_after}",
         )
 
@@ -156,9 +156,9 @@ def run_v6_checks(check: Callable[[str, bool, str], None]) -> None:
         ho_sc = mres.get(6, {}).get("result", {}).get("structuredContent", {})
         cp_sc = mres.get(7, {}).get("result", {}).get("structuredContent", {})
         check(
-            "v6.0.0 MCP Control Center exposes 14 tools (incl. office_copy_text/switch/report/audit/mode/select_workspace), runs actions & blocks traversal",
-            len(tnames) == 14
-            and {"office_token_audit", "office_generate_handoff", "office_test_guard", "office_read_artifact", "office_copy_text", "office_switch_project", "office_export_report", "office_run_audit", "office_set_mode", "office_select_workspace"} <= tnames
+            "v6.0.0 MCP Control Center exposes 17 tools (incl. Office Control v6.4 & workspace/mode/audit), runs actions & blocks traversal",
+            len(tnames) == 17
+            and {"office_token_audit", "office_generate_handoff", "office_test_guard", "office_read_artifact", "office_copy_text", "office_switch_project", "office_export_report", "office_run_audit", "office_set_mode", "office_select_workspace", "office_set_hook_profile", "office_checkpoint", "office_manage_instincts"} <= tnames
             and int(ta_sc.get("total_tokens_per_turn", 0)) > 0
             and gd_sc.get("decision") == "deny"
             and ar_ok.get("ok") is True and "project:" in ar_ok.get("content", "") and str(ar_ok.get("file_uri", "")).startswith("file://")
@@ -446,6 +446,13 @@ async function runChecks() {
   results.liveRecentOk = _isLiveRecent() === true;
   STATE.workspaces_list = [{ workspace: "C:\\demo", name: "demo", active: true, pinned: false }];
   results.wsSwitcherOk = renderWorkspaceSwitcherHtml().includes("Auto (vivo)");
+
+  // 11. v6.4.0 Office Control extras (hook-profile, checkpoints, instincts)
+  setOfficeHookProfile("strict");
+  runOfficeCheckpoint("list");
+  results.v64CtrlCalls = postedMsgs.some(m => m && m.method === "tools/call" && m.params && m.params.name === "office_set_hook_profile")
+    && postedMsgs.some(m => m && m.method === "tools/call" && m.params && m.params.name === "office_checkpoint")
+    && renderControlExtrasHtml(STATE.control || {}).includes("Checkpoints Git");
 
   console.log(JSON.stringify(results));
 }
@@ -767,6 +774,64 @@ runChecks().catch(err => { console.error(err); process.exit(1); });
         and "54 skills" in oms_txt and "124 guardrails" in oms_txt and "124 guardrail rules" in oms_txt
         and len(office_files) == 19 and max_lines < 220 and em_cnt632 == 0,
         f"rec632={rec632} files={len(office_files)} maxL={max_lines} em={em_cnt632}",
+    )
+
+    # 14. v6.4.0 Cross-platform CLI installer (--install-cli), .gitattributes, VS Code dual python3/python, Control v6.4 MCP tools & Playwright optional QA
+    with tempfile.TemporaryDirectory() as tmp64:
+        t64 = Path(tmp64)
+        ws64 = t64 / "ws64"
+        cli_bin = t64 / "bin"
+        (ws64 / "harness" / "state").mkdir(parents=True)
+        (ws64 / "harness" / "state" / "PROGRESS.md").write_text(
+            "---\nproject: demo\nslug: demo\nphase: 5\nphase_status: in_progress\n---\n", encoding="utf-8"
+        )
+        subprocess.run(["git", "-C", str(ws64), "init", "-q"], check=True)
+        subprocess.run(["git", "-C", str(ws64), "config", "user.email", "t@e.com"], check=True)
+        subprocess.run(["git", "-C", str(ws64), "config", "user.name", "T"], check=True)
+        (ws64 / "README.md").write_text("# demo\n", encoding="utf-8")
+        subprocess.run(["git", "-C", str(ws64), "add", "README.md"], check=True)
+        subprocess.run(["git", "-C", str(ws64), "commit", "-q", "-m", "init"], check=True)
+
+        p_ic = subprocess.run(
+            [sys.executable, str(ROOT / "scripts" / "install_antigravity.py"), "--install-cli", "--cli-dir", str(cli_bin)],
+            capture_output=True, text=True, timeout=15,
+        )
+        sh_shim = cli_bin / "it-engine"
+        sh_shim_ok = sh_shim.is_file() and "command -v python3" in sh_shim.read_text(encoding="utf-8")
+
+        p_gh = subprocess.run(
+            [sys.executable, str(cli), "install-git-hooks", "--workspace", str(ws64)],
+            capture_output=True, text=True, timeout=15,
+        )
+        pc_hook = (ws64 / ".git" / "hooks" / "pre-commit").read_text(encoding="utf-8") if (ws64 / ".git" / "hooks" / "pre-commit").is_file() else ""
+
+        r_hp = _oms631.handle_tool_call("office_set_hook_profile", {"profile": "strict", "workspace_path": str(ws64)})
+        r_cpc = _oms631.handle_tool_call("office_checkpoint", {"action": "create", "name": "cp64", "workspace_path": str(ws64)})
+        r_cpv = _oms631.handle_tool_call("office_checkpoint", {"action": "verify", "workspace_path": str(ws64)})
+        r_ia = _oms631.handle_tool_call("office_manage_instincts", {"action": "add", "id": "prefer-lf", "rule": "Always use LF", "workspace_path": str(ws64)})
+        r_ir = _oms631.handle_tool_call("office_manage_instincts", {"action": "reinforce", "id": "prefer-lf", "workspace_path": str(ws64)})
+        st64 = _od631.collect_office_state(ws64, ROOT)
+
+    p_qa = subprocess.run(
+        [sys.executable, str(ROOT / "scripts" / "qa_office_playwright.py"), "--optional"],
+        capture_output=True, text=True, timeout=30,
+    )
+    vs_tasks = json.loads((ROOT / ".vscode" / "tasks.json").read_text(encoding="utf-8")).get("tasks", [])
+    gitattr_txt = (ROOT / ".gitattributes").read_text(encoding="utf-8") if (ROOT / ".gitattributes").is_file() else ""
+    check(
+        "v6.4.0 cross-platform --install-cli (POSIX+Win), .gitattributes LF, VS Code python3/python, Control v6.4 tools & Playwright QA",
+        p_ic.returncode == 0 and sh_shim_ok
+        and p_gh.returncode == 0 and "command -v python3" in pc_hook
+        and not r_hp.get("isError") and not r_cpc.get("isError") and not r_cpv.get("isError")
+        and not r_ia.get("isError") and not r_ir.get("isError")
+        and (st64.get("control") or {}).get("hook_profile") == "strict"
+        and len((st64.get("control") or {}).get("checkpoints_list") or []) >= 1
+        and len((st64.get("control") or {}).get("instincts_list") or []) >= 1
+        and p_qa.returncode == 0
+        and len(vs_tasks) >= 20 and all(t.get("command") == "python3" and (t.get("windows") or {}).get("command") == "python" for t in vs_tasks)
+        and "*.py text eol=lf" in gitattr_txt
+        and len(office_files) == 19 and max_lines < 220 and em_cnt632 == 0,
+        f"ic={p_ic.returncode}/{sh_shim_ok} qa={p_qa.returncode} vs={len(vs_tasks)} ctrl={st64.get('control')}",
     )
 
 

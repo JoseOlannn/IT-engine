@@ -14,6 +14,10 @@ harness/state/.preinv-*.json
 harness/state/compact-snapshot.md
 harness/state/.unverified
 harness/state/.pending-lint-errors
+harness/state/active-mode.json
+harness/state/workspace.json
+harness/state/checkpoints.jsonl
+PROJECT-REPORT.md
 office_*_check.html
 office_rendered.html
 .DS_Store

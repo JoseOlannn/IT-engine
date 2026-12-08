@@ -42,7 +42,7 @@ function mergeStateDefaults(raw) {
   const effRow = (typeof EFFORT_MATRIX !== "undefined" ? EFFORT_MATRIX : []).find(e => e.tier === s.live.tier);
   if (!s.live.effort && effRow) s.live.effort = effRow.key;
   if (!s.live.effort_es) s.live.effort_es = effRow ? effRow.level : "Alto";
-  if (!s.metrics) s.metrics = {skills_count:50, subagents_count:17, roles_count:33, staff_count:51, policy_total:108, policy_deny:24, policy_ask:84, guard_blocks:0, guard_asks:0, commands_ok:0, agent_runs:0, unverified:false};
+  if (!s.metrics) s.metrics = {skills_count:54, subagents_count:17, roles_count:33, staff_count:51, policy_total:124, policy_deny:24, policy_ask:100, guard_blocks:0, guard_asks:0, commands_ok:0, agent_runs:0, unverified:false};
   if (!s.health) s.health = {hooks_alive:false, stale_seconds:999, last_event_ts:"", real_subagent_runs:0, route_counts:{T0:0,T1_fast:0,T1:0,T2:0,T3:0}, recent_routes:[]};
   if (!s.finops) s.finops = {roster_mix:{"Gemini 4 Hydrogen":5,"Gemini 4 Argon":7,"Gemini 4 Neon":21,"Gemini 4 Carbon":18}, model_mix:{}, real_model_runs:{}, test_log_bytes:0, saved_test_bytes:0, est_saved_tokens:0};
   if (!s.finops.real_model_runs) s.finops.real_model_runs = {};
@@ -54,3 +54,71 @@ function mergeStateDefaults(raw) {
 }
 
 STATE = mergeStateDefaults(STATE);
+
+function _ctrlMsg(cacheKey, elId, html) {
+  if (typeof _UI_CACHE !== "undefined") _UI_CACHE[cacheKey] = html;
+  const el = document.getElementById(elId);
+  if (el) el.innerHTML = html;
+}
+
+function setOfficeHookProfile(profile) {
+  _ctrlMsg("hpHtml", "hp-status-out", '<div class="action-out">Aplicando perfil ' + escHtml(profile) + '...</div>');
+  if (typeof _officeApiCall !== "function") return;
+  _officeApiCall("POST", "/api/hook-profile", "office_set_hook_profile", { profile }).then(res => {
+    if (res && res.ok) {
+      STATE.control = STATE.control || {}; STATE.control.hook_profile = res.profile || profile;
+      _ctrlMsg("hpHtml", "hp-status-out", '<div class="action-out ok">Perfil Hooks: <b>' + escHtml(STATE.control.hook_profile) + '</b></div>');
+      if (typeof renderDrawer === "function") renderDrawer();
+      if (typeof pollLiveStateNow === "function") setTimeout(pollLiveStateNow, 150);
+    } else _ctrlMsg("hpHtml", "hp-status-out", '<div class="action-out err">' + escHtml((res && (res.error || res.mcp_error)) || "Requiere --serve o MCP v6.4") + '</div>');
+  }).catch(() => _ctrlMsg("hpHtml", "hp-status-out", '<div class="action-out err">Error cambiando perfil.</div>'));
+}
+
+function runOfficeCheckpoint(action, name) {
+  _ctrlMsg("cpHtml", "cp-status-out", '<div class="action-out">Ejecutando checkpoint (' + escHtml(action) + ')...</div>');
+  if (typeof _officeApiCall !== "function") return;
+  _officeApiCall("POST", "/api/checkpoint", "office_checkpoint", { action, name: name || "" }).then(res => {
+    if (res && res.ok) {
+      let msg = "Checkpoints: " + (res.count != null ? res.count : 0);
+      if (res.checkpoint && action === "create") msg = "Creado <b>" + escHtml(res.checkpoint.name) + "</b> (" + escHtml(res.checkpoint.sha) + ")";
+      else if (res.checkpoint && action === "verify") msg = "Verificado <b>" + escHtml(res.checkpoint.name) + "</b> · Gates " + res.gates_now + "/7 · Dirty " + res.dirty_count;
+      _ctrlMsg("cpHtml", "cp-status-out", '<div class="action-out ok">' + msg + '</div>');
+      if (typeof pollLiveStateNow === "function") setTimeout(pollLiveStateNow, 150);
+    } else _ctrlMsg("cpHtml", "cp-status-out", '<div class="action-out err">' + escHtml((res && (res.error || res.mcp_error)) || "Sin checkpoints") + '</div>');
+  }).catch(() => _ctrlMsg("cpHtml", "cp-status-out", '<div class="action-out err">Error en checkpoint.</div>'));
+}
+
+function reinforceOfficeInstinct(id) {
+  if (!id || typeof _officeApiCall !== "function") return;
+  _officeApiCall("POST", "/api/instincts", "office_manage_instincts", { action: "reinforce", id }).then(res => {
+    if (res && res.ok) {
+      _ctrlMsg("instHtml", "inst-status-out", '<div class="action-out ok">Reforzado <b>' + escHtml(id) + '</b> (' + res.confidence + ')</div>');
+      if (typeof pollLiveStateNow === "function") setTimeout(pollLiveStateNow, 120);
+    }
+  }).catch(() => {});
+}
+
+function addQuickInstinct() {
+  const idEl = document.getElementById("inst-id-in"), ruleEl = document.getElementById("inst-rule-in");
+  const iid = (idEl ? idEl.value : "").trim(), rule = (ruleEl ? ruleEl.value : "").trim();
+  if (!iid || !rule || typeof _officeApiCall !== "function") { _ctrlMsg("instHtml", "inst-status-out", '<div class="action-out err">Escribe id y regla.</div>'); return; }
+  _officeApiCall("POST", "/api/instincts", "office_manage_instincts", { action: "add", id: iid, rule }).then(res => {
+    if (res && res.ok) {
+      _ctrlMsg("instHtml", "inst-status-out", '<div class="action-out ok">Guardado instinto <b>' + escHtml(res.id || iid) + '</b></div>');
+      if (idEl) idEl.value = "";
+      if (ruleEl) ruleEl.value = "";
+      if (typeof pollLiveStateNow === "function") setTimeout(pollLiveStateNow, 120);
+    } else _ctrlMsg("instHtml", "inst-status-out", '<div class="action-out err">' + escHtml((res && res.error) || "Error") + '</div>');
+  }).catch(() => {});
+}
+
+function renderControlExtrasHtml(ctrl) {
+  const curHp = ctrl.hook_profile || "standard", cps = Array.isArray(ctrl.checkpoints_list) ? ctrl.checkpoints_list : [];
+  const insts = Array.isArray(ctrl.instincts_list) ? ctrl.instincts_list : [];
+  const hpBtns = ["minimal", "standard", "strict"].map(p => `<button class="tb-btn ${curHp === p ? "active" : ""}" onclick="setOfficeHookProfile('${p}')">${escHtml(p)}</button>`).join("");
+  const instRows = insts.slice(0, 4).map(i => `<div style="display:flex;justify-content:space-between;align-items:center;gap:4px;font-size:10px;padding:3px 0;border-top:1px solid #EFE9DC;"><span title="${escHtml(i.action)}"><b>${escHtml(i.id)}</b> (${Number(i.confidence).toFixed(1)})</span><button class="tb-btn" style="padding:1px 6px;font-size:9.5px;" onclick="reinforceOfficeInstinct('${escHtml(i.id)}')">+0.1</button></div>`).join("");
+  const hpOut = (typeof _UI_CACHE !== "undefined" && _UI_CACHE.hpHtml) || "", cpOut = (typeof _UI_CACHE !== "undefined" && _UI_CACHE.cpHtml) || "", iOut = (typeof _UI_CACHE !== "undefined" && _UI_CACHE.instHtml) || "";
+  return `<div style="margin-top:6px;padding-top:6px;border-top:1px solid #EFE9DC;"><div style="font-size:10px;color:#6F5A45;margin-bottom:3px;">Perfil Hooks:</div><div class="action-row">${hpBtns}</div><div id="hp-status-out">${hpOut}</div></div>` +
+    `<div style="margin-top:6px;padding-top:6px;border-top:1px solid #EFE9DC;"><div style="font-size:10px;color:#6F5A45;margin-bottom:3px;">Checkpoints Git (${cps.length}):</div><div class="action-row"><button class="tb-btn" onclick="runOfficeCheckpoint('create')">Crear CP</button><button class="tb-btn" onclick="runOfficeCheckpoint('verify')">Verificar ultimo</button></div><div id="cp-status-out">${cpOut}</div></div>` +
+    `<div style="margin-top:6px;padding-top:6px;border-top:1px solid #EFE9DC;"><div style="font-size:10px;color:#6F5A45;margin-bottom:3px;">Instintos (${ctrl.instincts_count || 0}):</div>${instRows}<div style="display:flex;gap:4px;margin-top:4px;"><input id="inst-id-in" class="input-sm" style="max-width:95px;padding:3px 6px;font-size:10px;" placeholder="id-regla" /><input id="inst-rule-in" class="input-sm" style="padding:3px 6px;font-size:10px;" placeholder="regla corta..." /><button class="tb-btn" onclick="addQuickInstinct()">+</button></div><div id="inst-status-out">${iOut}</div></div>`;
+}

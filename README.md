@@ -1,12 +1,12 @@
 <div align="center">
 
 <a href="https://github.com/JoseOlannn/IT-engine">
-  <img src="assets/banner.svg" alt="IT Engine Lab v6.3.2 — Warm Editorial Craft Studio" width="100%" />
+  <img src="assets/banner.svg" alt="IT Engine Lab v6.4.0 — Warm Editorial Craft Studio" width="100%" />
 </a>
 
 <br /><br />
 
-[![Release](https://img.shields.io/badge/version-v6.3.2-5A9446?style=for-the-badge)](https://github.com/JoseOlannn/IT-engine)
+[![Release](https://img.shields.io/badge/version-v6.4.0-5A9446?style=for-the-badge)](https://github.com/JoseOlannn/IT-engine)
 [![CI](https://img.shields.io/github/actions/workflow/status/JoseOlannn/IT-engine/ci.yml?branch=main&style=for-the-badge&label=CI)](https://github.com/JoseOlannn/IT-engine/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-18181b?style=for-the-badge)](LICENSE)
 [![Python 3.11+ Stdlib](https://img.shields.io/badge/python-3.11%2B%20stdlib-334155?style=for-the-badge)](#requisitos-e-instalación)
@@ -347,7 +347,9 @@ python scripts/harness_cli.py install-git-hooks                    # Instalar pr
 2. **Añadir un rol o skill nuevo:** crea `.agents/skills/<nombre>/SKILL.md` (o registra en `scripts/extra_pack_v4.py`), añádelo al roster de `scripts/office_data.py` + `assets/office/js/roster.js` + `assets/office/js/config.js`, y ejecuta `python scripts/install_antigravity.py --test` para comprobar paridad 1-a-1 y distancia `>= 1.1`.
 3. **Añadir reglas a `scripts/routing_engine.py`:** todas las interfaces (`agy_hooks_src.py`, `harness_cli.py`, `office_data.py`) heredan automáticamente cualquier ajuste al estar centralizado.
 
-### Changelog Resumido (`v4.1` → `v6.3`, detalle completo en [`CHANGELOG.md`](CHANGELOG.md))
+### Changelog Resumido (`v4.1` → `v6.4`, detalle completo en [`CHANGELOG.md`](CHANGELOG.md))
+- **`v6.4.0` (Cross-Platform CLI Linux/Windows/macOS, Control v6.4 & Playwright QA)**: instalador global sin dependencias `install_antigravity.py --install-cli` (`it-engine.cmd` + POSIX `it-engine`), `.gitattributes` LF/CRLF uniforme, `.vscode/tasks.json` dual `python3`/`python` + `pre-commit` POSIX, descubrimiento multi-OS de workspaces recientes, **17 tools MCP** + Control completo en Oficina Virtual (perfiles `minimal|standard|strict`, Checkpoints Git e Instintos `add|reinforce`) y suite visual opcional [`scripts/qa_office_playwright.py`](scripts/qa_office_playwright.py) (`1280×720` + `720×640`).
+- **`v6.3.1`–`v6.3.2` (Telemetría Viva 45s, SHA-256 Multi-Workspace & Responsive)**: limpieza de foco/pasos por prompt, tracking de lectura de archivos (`Leyendo <archivo>`), cooldown visual de 45s tras `stop-gate`, decodificación `exec-test`, auto-descubrimiento SHA-256 de repos en `plugin_data/state/`, gráficas por ruta Gemini 4, overlay drawer responsive `<=780px` y A11y (`aria-selected`/`aria-pressed`).
 - **`v6.3.0` (CLI Colorizado, 3D Real & Oficina Viva)**: motor visual ANSI puro stdlib ([`scripts/harness_ui.py`](scripts/harness_ui.py)) con tablas/barras/badges en todos los comandos (`--color`/`--no-color`), pantallas y TV proyectadas en **3D real (`ctx.transform`)** sin despegarse al rotar 360°, pabellón simétrico con columnas esquineras y ventanas Oeste, animaciones visibles en 51 agentes (`desk` chispas, café, pizarra, racks tablet, charlas), selector de proyecto 1-clic y texto seleccionable en Inspector.
 - **`v6.2.0` (ECC Integration · Anti-Sabotage, Hookify, Instincts & `/80` Audit)**: integración selectiva de `affaan-m/ECC` en 100% Python stdlib: protección anti-sabotaje de configs de linters (`PROTECTED_LINTER_CONFIGS`), anti-bypass Git inteligente (`--no-verify` / `core.hooksPath` / `HUSKY=0`, **124 guardrails**), detector de `console.log`/`breakpoint()` en `stop-gate`, perfiles de hooks (`minimal|standard|strict`) + reglas declarativas `.agents/hookify/*.md`, instintos atómicos v2 (`harness_instincts.py` `0.3–0.9`, `promote`, `evolve`), Scorecard determinista `/80` (`harness_audit.py`), modos (`dev|review|research`), checkpoints Git, **4 skills curados** (`verification-loop`, `tdd-workflow`, `search-first`, `continuous-learning` -> **54 skills**) y Control v6.2 en Oficina Virtual (**13 tools MCP**).
 - **`v6.1.0` (FinOps USD, Replay, Office Actions & Release CI)**: estimador **FinOps USD** + comando `harness_cli.py replay`, Oficina Virtual con **11 tools MCP** (selector interactivo de proyectos `office_switch_project`, botón **`Abrir IDE`** vía `toggle-aux-pane` con `file_uri`, **`Exportar Reporte`** 1-clic `office_export_report` y ahorro USD en FinOps), perfiles custom por repo (`.harness-profile.json`), lint post-edición opcional (`IT_ENGINE_LAB_FAST_LINT=1`), ruteo calibrado **`45/45` (`100.0%`)**, workflow automático `.github/workflows/release.yml` y 17 tareas VS Code.
@@ -380,24 +382,25 @@ python scripts/harness_cli.py install-git-hooks                    # Instalar pr
 │   ├── harness/                        # Protocolo SDD, routing.yaml, company/BRAND-CONTEXT.md, guardrails y estado
 ├── plugin/it-engine-lab/           # Paquete autocontenido distribuible para Antigravity Plugin Manager
 ├── scripts/
-│   ├── harness_meta.py             # SSOT de versión (6.3.0), perfiles (+ .harness-profile.json) y sync/drift SHA-256
+│   ├── harness_meta.py             # SSOT de versión (6.4.0), perfiles (+ .harness-profile.json) y sync/drift SHA-256
 │   ├── harness_ui.py               # Motor ANSI colorizado, tablas Unicode/ASCII y barras FinOps (100% stdlib)
 │   ├── harness_secrets.py          # Motor unificado de secretos (hooks + G4 + pre-commit)
 │   ├── harness_hookify.py          # Perfiles de hooks (minimal|standard|strict) y reglas .agents/hookify/*.md
 │   ├── harness_instincts.py        # Instintos atómicos v2 (0.3-0.9, project/global, promote, evolve)
 │   ├── harness_audit.py            # Scorecard determinista /80 en 8 categorías + top_actions
-│   ├── routing_engine.py           # Motor único de esfuerzo Gemini 4 (45/45) y resolvedor plugin_data
-│   ├── agy_hooks_src.py            # Motor de hooks UTF-8/ASCII seguro + config-protection + anti-bypass + debug warn
-│   ├── office_mcp_server.py        # Servidor MCP App SEP-1865 (13 tools incl. audit, set_mode, switch_project, export_report, copy_text)
-│   ├── office_data.py              # Colector de telemetría viva, salud FinOps y rutas recientes
+│   ├── routing_engine.py           # Motor único de esfuerzo Gemini 4 (45/45) y descubrimiento SHA-256 plugin_data
+│   ├── agy_hooks_src.py            # Motor de hooks UTF-8/ASCII seguro + config-protection + anti-bypass + cooldown 45s
+│   ├── office_mcp_server.py        # Servidor MCP App SEP-1865 (17 tools incl. checkpoint, hook-profile, instincts, workspace, audit, mode)
+│   ├── office_data.py              # Colector de telemetría viva, FinOps USD y rutas recientes
 │   ├── render_office_snapshot.py   # Compilador en memoria de los 19 módulos de oficina
-│   ├── harness_cli.py              # CLI universal (también instalable como `it-engine` vía pyproject.toml)
+│   ├── harness_cli.py              # CLI universal (instalable globalmente como `it-engine` en Linux/Windows/macOS)
+│   ├── qa_office_playwright.py     # Suite opcional de QA visual headless (desktop 1280x720 + sidecar 720x640)
 │   ├── benchmark_tokens.py         # Benchmark reproducible de ahorro de tokens y exec-test
 │   ├── enterprise_pack_v5.py       # Pack empresarial (7 roles marketing/legal/finanzas + 2 subagentes)
-│   ├── build_antigravity_harness.py # Constructor workspace + plugin + multi-IDE
-│   ├── install_antigravity.py      # Doctor (--check), batería (--test) e instalador (--ide-into / --into)
+│   ├── build_antigravity_harness.py # Constructor workspace + plugin + multi-IDE (VS Code python3/python)
+│   ├── install_antigravity.py      # Doctor (--check), batería (--test), shims `--install-cli` e instalador (--ide-into / --into)
 │   ├── run_evals_offline.py        # 10 evaluaciones constitucionales offline (45 prompts calibrados)
-│   └── test_hooks.py / test_v5_features.py / test_v6_features.py  # Suite completa (260 pruebas + E2E Node.js)
+│   └── test_hooks.py / test_v5_features.py / test_v6_features.py  # Suite completa (271+ pruebas + E2E Node.js)
 ├── pyproject.toml                  # Empaquetado opcional CLI `it-engine` (0 dependencias externas)
 ├── CHANGELOG.md                    # Historial completo de versiones v4.0 -> v6.0
 ├── AGENTS.md                       # Router principal (< 24 KB)
