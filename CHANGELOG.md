@@ -2,6 +2,12 @@
 
 All notable changes to **IT Engine Lab** are documented in this file.
 
+## [6.3.1] - 2026-12-08
+### Fixed & Improved
+- **Live Antigravity Telemetry & Cooldown (`scripts/agy_hooks_src.py`, `assets/office/js/life.js`, `ui-panels.js`)**: Cleared stale `current_focus`/`steps` at the start of every new prompt, tracked regular file reads (`Leyendo <file>`) without spamming `audit.jsonl`, decoded `exec-test --cmd-b64` commands cleanly in timelines, and preserved `last_agent`/`last_summary`/`last_model`/`completed_at` across `stop-gate` for a 45-second visual cooldown instead of clearing activity instantaneously.
+- **Multi-Workspace Live Auto-Follow & Switcher (`scripts/routing_engine.py`, `render_office_snapshot.py`, `office_data.py`, `office_mcp_server.py`, `harness_cli.py`)**: Tracked up to 10 active Antigravity workspaces in `recent-workspaces.json`, added `Auto (vivo)` follow-active resolution + manual workspace pinning (`POST /api/workspace/select` + `office_select_workspace`), and exposed `server_version` vs `disk_version` stale-process detection.
+- **Control Mode Switch, Route Mix Charts & Inspector CSS (`assets/office/js/ui-finops.js`, `ui-actions.js`, `styles/panels.css`, `components/inspector.html`)**: Fixed `setOfficeWorkMode()` (`renderDrawer()` instead of missing `renderInspector()`, with real HTTP/MCP error feedback), added `Gemini 4` route-tier distribution bars + clearer Eco vs Subagent labels, made skill count (`54`) dynamic, and eliminated horizontal right-edge clipping / long regex overflow in Inspector cards.
+
 ## [6.3.0] - 2026-12-08
 ### Added & Improved
 - **Visual Colorized CLI Engine (`scripts/harness_ui.py`)**: Pure Python 3 stdlib box banners (`╭─╮`), Unicode/ASCII-safe tables, progress bars, and semantic ANSI color badges (`PASS`, `FAIL`, `DENY`, `ASK`, `SYNC OK`, `A+`) with native Windows VT100 support and automatic `--json` / `NO_COLOR` / `--no-color` / `--color` handling across all `harness_cli.py` commands.

@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import os
 import re
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -302,3 +303,128 @@ def read_newest_active_workspace() -> Path | None:
         except Exception:
             continue
     return best_path
+
+
+def read_disk_harness_version(harness_root: Path) -> str:
+    """Read current HARNESS_VERSION directly from disk so long-lived servers detect upgrades."""
+    candidates = (
+        harness_root / "scripts" / "harness_meta.py",
+        harness_root / ".agents" / "scripts" / "harness_meta.py",
+        Path(__file__).resolve().parent / "harness_meta.py",
+    )
+    for meta_file in candidates:
+        if meta_file.is_file():
+            try:
+                txt = meta_file.read_text(encoding="utf-8", errors="replace")
+                m = re.search(r'HARNESS_VERSION\s*=\s*["\']([^"\']+)["\']', txt)
+                if m:
+                    return m.group(1).strip()
+            except Exception:
+                continue
+    return "6.3.1"
+
+
+def _write_json_atomic(path: Path, payload: Any) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.parent / f".{path.name}.tmp.{os.getpid()}"
+    try:
+        tmp.write_text(json.dumps(payload, ensure_ascii=True), encoding="utf-8")
+        os.replace(tmp, path)
+    finally:
+        if tmp.exists():
+            try:
+                tmp.unlink()
+            except OSError:
+                pass
+
+
+def read_pinned_office_workspace() -> Path | None:
+    """Return explicitly pinned workspace for the Virtual Office, or None in Auto mode."""
+    best_key: tuple[str, float] | None = None
+    best_ws = ""
+    for base_dir in plugin_data_read_dirs():
+        pin_file = base_dir / "office-pinned-workspace.json"
+        if not pin_file.is_file():
+            continue
+        try:
+            data: Any = json.loads(pin_file.read_text(encoding="utf-8", errors="replace"))
+            updated_at = str((data or {}).get("updated_at") or "")
+            key = (updated_at, pin_file.stat().st_mtime)
+            if best_key is None or key > best_key:
+                best_key = key
+                best_ws = str((data or {}).get("workspace") or "").strip()
+        except Exception:
+            continue
+    if not best_ws:
+        return None
+    try:
+        cand = Path(best_ws).resolve()
+        return cand if cand.is_dir() else None
+    except Exception:
+        return None
+
+
+def set_pinned_office_workspace(workspace_path: str | None) -> dict[str, Any]:
+    """Pin Virtual Office to a specific workspace directory, or clear (empty/None) for Auto live follow."""
+    raw = str(workspace_path or "").strip()
+    now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    if not raw:
+        payload = {"workspace": "", "mode": "auto", "updated_at": now_iso}
+        for base_dir in plugin_data_write_dirs():
+            _write_json_atomic(base_dir / "office-pinned-workspace.json", payload)
+        return {"ok": True, "mode": "auto", "workspace": ""}
+    try:
+        cand = Path(raw).resolve()
+    except Exception as exc:
+        return {"ok": False, "error": f"Invalid workspace path: {exc}"}
+    if not cand.is_dir():
+        return {"ok": False, "error": f"Workspace directory not found: {raw}"}
+    payload = {"workspace": str(cand), "mode": "pinned", "updated_at": now_iso}
+    for base_dir in plugin_data_write_dirs():
+        _write_json_atomic(base_dir / "office-pinned-workspace.json", payload)
+    return {"ok": True, "mode": "pinned", "workspace": str(cand)}
+
+
+def read_recent_workspaces(limit: int = 10) -> list[dict[str, str]]:
+    """Return deduplicated recent Antigravity workspaces newest-first across plugin_data dirs."""
+    by_norm: dict[str, dict[str, str]] = {}
+
+    def _consider(ws_str: str, upd: str) -> None:
+        if not ws_str:
+            return
+        try:
+            cand = Path(ws_str).resolve()
+            if not cand.is_dir():
+                return
+        except Exception:
+            return
+        norm = os.path.normcase(str(cand))
+        prev = by_norm.get(norm)
+        if prev is None or upd > prev.get("updated_at", ""):
+            by_norm[norm] = {
+                "workspace": str(cand),
+                "name": cand.name or str(cand),
+                "updated_at": upd,
+            }
+
+    for base_dir in plugin_data_read_dirs():
+        rec_file = base_dir / "recent-workspaces.json"
+        if rec_file.is_file():
+            try:
+                rows = json.loads(rec_file.read_text(encoding="utf-8", errors="replace"))
+                if isinstance(rows, list):
+                    for item in rows:
+                        if isinstance(item, dict):
+                            _consider(str(item.get("workspace") or "").strip(), str(item.get("updated_at") or ""))
+            except Exception:
+                pass
+        ptr_file = base_dir / "active-workspace.json"
+        if ptr_file.is_file():
+            try:
+                ptr = json.loads(ptr_file.read_text(encoding="utf-8", errors="replace"))
+                if isinstance(ptr, dict):
+                    _consider(str(ptr.get("workspace") or "").strip(), str(ptr.get("updated_at") or ""))
+            except Exception:
+                pass
+    items = sorted(by_norm.values(), key=lambda x: x.get("updated_at", ""), reverse=True)
+    return items[: max(1, limit)]

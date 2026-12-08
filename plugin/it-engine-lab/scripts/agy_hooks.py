@@ -525,13 +525,37 @@ def write_active_workspace_pointer(ctx: Context) -> None:
     if not has_proj and not os.environ.get("PLUGIN_DATA", "").strip():
         return
     conv_id = str(ctx.payload.get("conversationId") or ctx.payload.get("session_id") or "")
+    now = utc_now()
     pointer_payload = {
         "workspace": str(ctx.project_root),
-        "updated_at": utc_now(),
+        "updated_at": now,
         "session": conv_id,
     }
+    ws_str = str(ctx.project_root)
+    ws_entry = {"workspace": ws_str, "name": ctx.project_root.name or ws_str, "updated_at": now}
     for base_data in plugin_data_write_dirs():
         write_atomic_json(base_data / "active-workspace.json", pointer_payload)
+        rec_file = base_data / "recent-workspaces.json"
+        existing_rows: list[dict[str, str]] = []
+        if rec_file.is_file():
+            try:
+                loaded = json.loads(rec_file.read_text(encoding="utf-8", errors="replace"))
+                if isinstance(loaded, list):
+                    norm_cur = os.path.normcase(ws_str)
+                    for row in loaded:
+                        if isinstance(row, dict) and row.get("workspace"):
+                            if os.path.normcase(str(row["workspace"])) != norm_cur:
+                                existing_rows.append(
+                                    {
+                                        "workspace": str(row["workspace"]),
+                                        "name": str(row.get("name") or Path(str(row["workspace"])).name),
+                                        "updated_at": str(row.get("updated_at") or ""),
+                                    }
+                                )
+            except Exception:
+                existing_rows = []
+        write_atomic_json(rec_file, [ws_entry, *existing_rows[:9]])
+    write_atomic_json(ctx.state_dir / "workspace.json", ws_entry)
 
 
 def resolve_model_info(slot: str | None, agent_id: str = "") -> tuple[str, str, str]:
@@ -595,6 +619,12 @@ def update_live_activity(ctx: Context, **patch: Any) -> None:
             "prompt_effort_es": existing.get("prompt_effort_es", ""),
             "current_focus": existing.get("current_focus", ""),
             "steps": existing.get("steps", []),
+            "last_agent": existing.get("last_agent", ""),
+            "last_summary": existing.get("last_summary", ""),
+            "last_tool": existing.get("last_tool", ""),
+            "last_model": existing.get("last_model", ""),
+            "last_effort_es": existing.get("last_effort_es", ""),
+            "completed_at": existing.get("completed_at", ""),
             "started_at": existing.get("started_at") or now,
             "updated_at": now,
         }
@@ -941,6 +971,8 @@ def handle_pre_invocation(ctx: Context) -> dict[str, Any]:
                     prompt_model=c_model,
                     prompt_effort=c_eff_en,
                     prompt_effort_es=c_eff_es,
+                    current_focus="",
+                    steps=[],
                 )
                 cache["lastSkillPromptHash"] = prompt_hash
                 cache_dirty = True
@@ -964,6 +996,8 @@ def handle_pre_invocation(ctx: Context) -> dict[str, Any]:
                     prompt_model=c_model,
                     prompt_effort=c_eff_en,
                     prompt_effort_es=c_eff_es,
+                    current_focus="",
+                    steps=[],
                 )
                 cache["lastPromptHash"] = prompt_hash
                 cache_dirty = True
@@ -1565,6 +1599,31 @@ def handle_protect_files(ctx: Context) -> dict[str, Any]:
                     effort=eff_en,
                     effort_es=eff_es,
                 )
+                return format_pretool_decision("allow", runtime=runtime)
+        if not any(s in lower for s in ("/.gemini/", "/harness/state/", "live-activity.json", "audit.jsonl")):
+            try:
+                rel_posix = target.resolve().relative_to(ctx.project_root.resolve()).as_posix()
+            except ValueError:
+                rel_posix = target.name or raw_path
+            rid = infer_role_for_path(rel_posix.lower())
+            slot, tier, model_name = resolve_model_info("inherit", rid)
+            eff_en, eff_es = effort_for_tier(tier)
+            write_active_workspace_pointer(ctx)
+            update_live_activity(
+                ctx,
+                status="running",
+                active_agent=rid,
+                caller="orquestador" if rid != "orquestador" else "",
+                callee=rid if rid != "orquestador" else "",
+                active_tool="read_file",
+                active_target=rel_posix,
+                active_summary=f"Leyendo {rel_posix}"[:90],
+                model_slot=slot,
+                model_name=model_name,
+                tier=tier,
+                effort=eff_en,
+                effort_es=eff_es,
+            )
         return format_pretool_decision("allow", runtime=runtime)
 
     # WRITE / EDIT checks
@@ -2264,6 +2323,16 @@ def handle_audit_and_verify(ctx: Context) -> dict[str, Any]:
     if not cmd.strip():
         return {}
     one_line = re.sub(r"[\r\n]+", " ", cmd)
+    m_b64 = re.search(r"exec-test\b.*?--cmd-b64\s+([A-Za-z0-9+/=_-]+)", one_line)
+    is_exec_test = bool(m_b64)
+    if m_b64:
+        try:
+            padded = m_b64.group(1) + ("=" * (-len(m_b64.group(1)) % 4))
+            decoded_cmd = base64.b64decode(padded).decode("utf-8", errors="replace").strip()
+            if decoded_cmd:
+                one_line = re.sub(r"[\r\n]+", " ", decoded_cmd)
+        except Exception:
+            pass
     tool_resp = ctx.payload.get("tool_response")
     resp_err = isinstance(tool_resp, dict) and bool(tool_resp.get("error"))
     had_error = bool(ctx.payload.get("error")) or resp_err
@@ -2301,7 +2370,7 @@ def handle_audit_and_verify(ctx: Context) -> dict[str, Any]:
         effort_es=eff_es,
     )
 
-    if not had_error and VERIFY_CMD_RE.search(one_line):
+    if not had_error and (is_exec_test or VERIFY_CMD_RE.search(one_line)):
         if not re.search(r"(^|\s)(--version|--help|-h|-V)(\s|$)", one_line):
             ctx.clear_unverified()
 
@@ -2350,6 +2419,19 @@ def _scan_modified_debug_statements(project_root: Path) -> list[str]:
 
 def handle_stop_gate(ctx: Context) -> dict[str, Any]:
     ctx.write_snapshot(force_git=True)
+    prev_live: dict[str, Any] = {}
+    if ctx.live_activity_file.is_file():
+        try:
+            loaded = json.loads(ctx.live_activity_file.read_text(encoding="utf-8", errors="replace"))
+            if isinstance(loaded, dict):
+                prev_live = loaded
+        except Exception:
+            prev_live = {}
+    prev_agent = str(prev_live.get("active_agent") or "orquestador")
+    prev_summary = str(prev_live.get("active_summary") or prev_live.get("current_focus") or "")
+    prev_tool = str(prev_live.get("active_tool") or "")
+    prev_model = str(prev_live.get("model_name") or "")
+    prev_eff = str(prev_live.get("effort_es") or "")
     update_live_activity(
         ctx,
         status="idle",
@@ -2369,6 +2451,12 @@ def handle_stop_gate(ctx: Context) -> dict[str, Any]:
         prompt_model="",
         prompt_effort="",
         prompt_effort_es="",
+        last_agent=prev_agent,
+        last_summary=prev_summary,
+        last_tool=prev_tool,
+        last_model=prev_model,
+        last_effort_es=prev_eff,
+        completed_at=utc_now(),
     )
 
     debug_hits: list[str] = []

@@ -480,12 +480,44 @@ def tools_definition() -> list[dict[str, Any]]:
             },
             "_meta": {"ui": {"visibility": ["model", "app"]}},
         },
+        {
+            "name": "office_select_workspace",
+            "title": "Select or Auto-Follow Antigravity Workspace",
+            "description": "Pin the Virtual Office to a tracked Antigravity workspace path, or pass empty string to follow the active workspace automatically.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "workspace_path": {"type": "string", "description": "Workspace directory path, or '' for live auto-follow."}
+                },
+            },
+            "_meta": {"ui": {"visibility": ["model", "app"]}},
+        },
     ]
 
 
 def handle_tool_call(name: str, args: dict[str, Any]) -> dict[str, Any]:
+    if name == "office_select_workspace":
+        from routing_engine import set_pinned_office_workspace  # noqa: E402
+
+        ws_sel = str(args.get("workspace_path") or args.get("workspace") or "").strip() or None
+        rep = set_pinned_office_workspace(ws_sel)
+        return {
+            "isError": not rep.get("ok"),
+            "content": [
+                {
+                    "type": "text",
+                    "text": (
+                        f"Office workspace mode -> {rep.get('mode')} ({rep.get('workspace') or 'auto'})"
+                        if rep.get("ok")
+                        else str(rep.get("error") or "Workspace switch failed")
+                    ),
+                }
+            ],
+            "structuredContent": rep,
+        }
+
     ws_arg = str(args.get("workspace_path") or "").strip() or None
-    project_root, harness_root = find_roots(ws_arg)
+    project_root, harness_root = find_roots(ws_arg, follow_active=(ws_arg is None))
 
     if name in ("open_virtual_office", "office_get_state"):
         state = collect_office_state(project_root, harness_root)
@@ -664,7 +696,7 @@ def dispatch(req: dict[str, Any]) -> dict[str, Any] | None:
             }
         env_ws = os.environ.get("ANTIGRAVITY_WORKSPACE", "").strip()
         ws_arg = None if env_ws in ("", ".") else env_ws
-        html, _ = render_office_html(ws_arg)
+        html, _ = render_office_html(ws_arg, follow_active=(ws_arg is None))
         return {
             "jsonrpc": "2.0",
             "id": req_id,

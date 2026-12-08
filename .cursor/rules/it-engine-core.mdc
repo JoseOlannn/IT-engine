@@ -1,9 +1,9 @@
 ---
-description: IT Engine Lab Core Governance & Gemini 4 Routing (v6.3.0)
+description: IT Engine Lab Core Governance & Gemini 4 Routing (v6.3.1)
 alwaysApply: true
 ---
 
-# IT Engine Lab — Reglas Constitucionales (v6.3.0)
+# IT Engine Lab — Reglas Constitucionales (v6.3.1)
 
 - Sigue `CONSTITUTION.md` (11 artículos) y `AGENTS.md`: `spec.md -> plan.md -> tasks.md` antes de implementar.
 - Evidencia obligatoria (`path:line` o comando + salida) o marca `UNVERIFIED`.

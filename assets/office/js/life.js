@@ -4,6 +4,10 @@ function _isLiveFresh() {
   const live = STATE.live || {};
   return (live.status === "running" || live.status === "thinking") && Number(live.stale_seconds || 0) < 90;
 }
+function _isLiveRecent() {
+  const live = STATE.live || {};
+  return live.status === "idle" && Boolean(live.last_agent) && Number(live.stale_seconds || 999) < 45;
+}
 
 function exitToCorridor(x, z) {
   if (z < 4.2 && x >= 8.9) {
@@ -89,8 +93,10 @@ function syncRuntimeAgents() {
   const curPhase = Number(STATE.project?.phase || 1);
   const live = STATE.live || {};
   const liveFresh = _isLiveFresh();
+  const liveRecent = !liveFresh && _isLiveRecent();
   const recentAudit = (STATE.audit || []).slice(0, 6).map(a => a.type || a.tool || "");
   const activeId = liveFresh ? (live.active_agent || "orquestador") : "";
+  const recentId = liveRecent ? (live.last_agent || "") : "";
   const callerId = liveFresh ? (live.caller || "") : "";
   const calleeId = liveFresh ? (live.callee || "") : "";
 
@@ -117,10 +123,11 @@ function syncRuntimeAgents() {
     }
     const rt = AGENTS_RUNTIME[s.id];
     rt.inPhase = Boolean(STATE.project?.is_protocol_active) && (s.phases || []).includes(curPhase);
-    rt.hot = recentAudit.includes(s.id);
+    const isLastRecent = liveRecent && s.id === recentId;
+    rt.hot = recentAudit.includes(s.id) || isLastRecent;
     const isCurrent = s.id === activeId || s.id === calleeId || s.id === callerId;
-    rt.liveModel = (isCurrent && live.model_name) ? live.model_name : (s.last_model || s.model || "Gemini 4 Neon");
-    rt.liveEffort = (isCurrent && live.effort_es) ? live.effort_es : (s.effort || "Medio");
+    rt.liveModel = (isCurrent && live.model_name) ? live.model_name : (isLastRecent && live.last_model ? live.last_model : (s.last_model || s.model || "Gemini 4 Neon"));
+    rt.liveEffort = (isCurrent && live.effort_es) ? live.effort_es : (isLastRecent && live.last_effort_es ? live.last_effort_es : (s.effort || "Medio"));
 
     if (liveFresh && callerId && calleeId && callerId !== calleeId && s.id === callerId) {
       const targetSeat = SEAT_SPOTS[calleeId] || seat;
@@ -131,10 +138,11 @@ function syncRuntimeAgents() {
     } else if (liveFresh && (s.id === calleeId || s.id === activeId)) {
       rt.working = true; rt.partnerId = callerId && callerId !== s.id ? callerId : "";
       if (Math.hypot(seat.x - rt.targetX, seat.z - rt.targetZ) > 0.15) setAgentTarget(rt, seat.x, seat.z, "desk");
-      rt.bubbleText = live.active_summary || live.current_focus || s.last_action || s.duty;
+      rt.bubbleText = (live.active_tool && live.active_tool !== "prompt" ? live.active_summary : "") || live.current_focus || live.active_summary || s.last_action || s.duty;
     } else {
       const wasWorking = rt.working;
       rt.working = false; rt.partnerId = "";
+      if (isLastRecent && live.last_summary) rt.bubbleText = live.last_summary;
       if (wasWorking) rt.nextSwitchAt = performance.now() + 900;
     }
   });

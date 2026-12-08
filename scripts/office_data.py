@@ -18,7 +18,13 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
-from routing_engine import plugin_data_read_dirs  # noqa: E402
+from harness_meta import HARNESS_VERSION  # noqa: E402
+from routing_engine import (  # noqa: E402
+    plugin_data_read_dirs,
+    read_disk_harness_version,
+    read_pinned_office_workspace,
+    read_recent_workspaces,
+)
 from office_roster import DEPARTMENTS, PHASES_META, STAFF_DEFS  # noqa: E402,F401
 
 
@@ -300,6 +306,12 @@ def read_live_activity(state_dir: Path) -> dict[str, Any]:
         "effort_es": "Alto",
         "current_focus": "",
         "steps": [],
+        "last_agent": "",
+        "last_summary": "",
+        "last_tool": "",
+        "last_model": "",
+        "last_effort_es": "",
+        "completed_at": "",
         "updated_at": "",
         "stale_seconds": 999,
     }
@@ -617,10 +629,17 @@ def collect_office_state(project_root: Path, harness_root: Path) -> dict[str, An
         usd_summary = estimate_finops_usd(project_root)
     except Exception:
         usd_summary = {"est_actual_usd": 0.0, "est_all_carbon_usd": 0.0, "est_saved_usd": 0.0, "routing_saved_pct": 0.0}
+    route_model_mix = {
+        "Gemini 4 Carbon [T2/T3]": route_counts["T2"] + route_counts["T3"],
+        "Gemini 4 Neon [T1]": route_counts["T1"],
+        "Gemini 4 Argon [T1_fast]": route_counts["T1_fast"],
+        "Gemini 4 Hydrogen [T0]": route_counts["T0"],
+    }
     finops = {
         "roster_mix": roster_mix,
         "model_mix": model_mix,
         "real_model_runs": real_model_runs,
+        "route_model_mix": route_model_mix,
         "test_log_bytes": test_log_bytes,
         "saved_test_bytes": saved_test_bytes,
         "est_saved_tokens": saved_test_bytes // 4,
@@ -691,10 +710,45 @@ def collect_office_state(project_root: Path, harness_root: Path) -> dict[str, An
     except Exception:
         pass
 
+    pinned_ws = read_pinned_office_workspace()
+    pinned_norm = os.path.normcase(str(pinned_ws)) if pinned_ws else ""
+    cur_norm = os.path.normcase(str(project_root))
+    raw_ws_rows = read_recent_workspaces(limit=10)
+    ws_seen: set[str] = set()
+    workspaces_list: list[dict[str, Any]] = []
+    for item in [
+        *raw_ws_rows,
+        {"workspace": str(project_root), "name": project_root.name or str(project_root), "updated_at": ""},
+    ]:
+        ws_val = str(item.get("workspace") or "").strip()
+        if not ws_val:
+            continue
+        try:
+            ws_res = str(Path(ws_val).resolve())
+        except Exception:
+            ws_res = ws_val
+        norm = os.path.normcase(ws_res)
+        if norm in ws_seen:
+            continue
+        ws_seen.add(norm)
+        workspaces_list.append(
+            {
+                "workspace": ws_res,
+                "name": str(item.get("name") or Path(ws_res).name or ws_res),
+                "updated_at": str(item.get("updated_at") or ""),
+                "active": norm == cur_norm,
+                "pinned": bool(pinned_norm and norm == pinned_norm),
+            }
+        )
+
     return {
         "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "server_version": HARNESS_VERSION,
+        "disk_version": read_disk_harness_version(harness_root),
         "workspace": str(project_root),
         "workspace_name": project_root.name or str(project_root),
+        "workspace_pinned": str(pinned_ws) if pinned_ws else "",
+        "workspaces_list": workspaces_list,
         "mode": "workspace" if (project_root / ".agents").is_dir() else "plugin",
         "control": {
             "work_mode": work_mode,

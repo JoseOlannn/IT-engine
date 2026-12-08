@@ -74,7 +74,7 @@ function _officeApiCall(httpMethod, httpPath, mcpTool, bodyObj) {
   if (typeof isStandaloneHttp === "function" && isStandaloneHttp()) {
     const opts = { method: httpMethod, cache: "no-store", headers: {} };
     if (httpMethod === "POST") { opts.headers["Content-Type"] = "application/json"; opts.body = JSON.stringify(bodyObj || {}); }
-    return fetch(httpPath, opts).then(r => r.json());
+    return fetch(httpPath, opts).then(r => r.json().then(d => (r.ok || (d && d.ok === false)) ? d : Object.assign({ ok: false, status: r.status }, d || {})).catch(() => ({ ok: r.ok, status: r.status, error: "HTTP " + r.status })));
   }
   if (typeof _MCP_READY !== "undefined" && _MCP_READY && typeof mcpCallTool === "function") {
     return mcpCallTool(mcpTool, bodyObj || {}).then(res => {

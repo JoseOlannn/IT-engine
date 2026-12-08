@@ -4,7 +4,7 @@ slug: enterprise-v5-pack
 phase: 7
 phase_status: completed
 gates: {G1: passed, G2: passed, G3: passed, G4: passed, G5: passed, G6: passed, G7: passed}
-next: "Proyecto cerrado (v6.3.0 CLI Colorizado, 3D Real, Pabellon Simetrico y Oficina Viva); listo para /protocol start <nuevo-slug>"
+next: "Proyecto cerrado (v6.3.1 Telemetria Viva Antigravity, Multi-Workspace y Control UI); listo para /protocol start <nuevo-slug>"
 updated: 2026-12-08
 ---
 
@@ -36,3 +36,15 @@ start each line with the date and time (`YYYY-MM-DD HH:MM`) so phase durations c
 - 2026-12-08 00:40 · release-v61-finops-actions · Mejora v6.1.0 completada: ruteo 45/45 (100.0%), perfiles custom `.harness-profile.json`, estimador FinOps USD + `harness_cli.py replay`, Oficina Virtual con 11 tools MCP (`office_switch_project`, `office_export_report`, `Abrir IDE` vía `toggle-aux-pane` con `file_uri` y ahorro USD), fast-lint opcional (`IT_ENGINE_LAB_FAST_LINT=1`), `.github/workflows/release.yml` y tests paralelos.
 - 2026-12-08 17:55 · release-v62-ecc-integration · Mejora v6.2.0 completada (7 pilares ECC en Python 3 stdlib): `PROTECTED_LINTER_CONFIGS` + `_detect_git_hook_bypass` + debug scan en `stop-gate`, `harness_hookify.py` (`minimal|standard|strict` + `.agents/hookify/*.md`), `harness_instincts.py` (`0.3-0.9`, promote, evolve), `harness_audit.py` (`/80`), modos `dev|review|research`, `checkpoint` Git, 4 skills (`verification-loop`, `tdd-workflow`, `search-first`, `continuous-learning` -> 54 total), 124 guardrails y Oficina Virtual Control v6.2 (13 tools MCP).
 - 2026-12-08 18:15 · release-v63-visual-3d-cli · Mejora v6.3.0 completada: `scripts/harness_ui.py` (tablas/barras/badges ANSI puros stdlib con VT100 Windows + `--color`/`--no-color` en todos los comandos), pantallas 3D reales `ctx.transform` en monitores y TV de juntas (`drawProjectedScreen3D`/`drawWallTv3D`), pabellón simétrico con columnas esquineras y ventanas Oeste (`drawWestWindow`), animaciones de actividades en 51 agentes (`renderer-agents.js`/`life.js`), selector de proyectos 1-clic y selección libre de texto en Inspector.
+- 2026-12-08: Proyecto activo cambiado a `harness-v4-evolution` desde Oficina Virtual.
+- 2026-12-08: Proyecto activo cambiado a `protocol-ux-effort-v43` desde Oficina Virtual.
+- 2026-12-08: Proyecto activo cambiado a `studio-design-effort-v42` desde Oficina Virtual.
+- 2026-12-08: Proyecto activo cambiado a `studio-polish-clean-v44` desde Oficina Virtual.
+- 2026-12-08: Proyecto activo cambiado a `enterprise-v5-pack` desde Oficina Virtual.
+- 2026-12-08: Proyecto activo cambiado a `enterprise-v5-pack` desde Oficina Virtual.
+- 2026-12-08: Proyecto activo cambiado a `enterprise-v5-pack` desde Oficina Virtual.
+- 2026-12-08: Proyecto activo cambiado a `harness-v4-evolution` desde Oficina Virtual.
+- 2026-12-08: Proyecto activo cambiado a `office-live-v41` desde Oficina Virtual.
+- 2026-12-08: Proyecto activo cambiado a `harness-v4-evolution` desde Oficina Virtual.
+- 2026-12-08: Proyecto activo cambiado a `studio-polish-clean-v44` desde Oficina Virtual.
+- 2026-12-08: Proyecto activo cambiado a `enterprise-v5-pack` desde Oficina Virtual.

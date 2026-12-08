@@ -85,10 +85,10 @@ def run_v6_checks(check: Callable[[str, bool, str], None]) -> None:
         g_meta_after = harness_meta.read_plugin_meta(fake_global)
         check(
             "v6.0.0 harness_meta SSOT & CLI drift --fix repairs stale plugin preserving disabled flag",
-            harness_meta.HARNESS_VERSION == "6.3.0"
+            harness_meta.HARNESS_VERSION == "6.3.1"
             and p_dr1.returncode == 1 and dr1.get("drift_count", 0) >= 1
             and p_dr2.returncode == 0 and dr2.get("ok") is True
-            and g_meta_after["version"] == "6.3.0" and g_meta_after["disabled"] is True,
+            and g_meta_after["version"] == "6.3.1" and g_meta_after["disabled"] is True,
             f"rc1={p_dr1.returncode} rc2={p_dr2.returncode} after={g_meta_after}",
         )
 
@@ -156,9 +156,9 @@ def run_v6_checks(check: Callable[[str, bool, str], None]) -> None:
         ho_sc = mres.get(6, {}).get("result", {}).get("structuredContent", {})
         cp_sc = mres.get(7, {}).get("result", {}).get("structuredContent", {})
         check(
-            "v6.0.0 MCP Control Center exposes 13 tools (incl. office_copy_text/switch/report/audit/mode), runs actions & blocks traversal",
-            len(tnames) == 13
-            and {"office_token_audit", "office_generate_handoff", "office_test_guard", "office_read_artifact", "office_copy_text", "office_switch_project", "office_export_report", "office_run_audit", "office_set_mode"} <= tnames
+            "v6.0.0 MCP Control Center exposes 14 tools (incl. office_copy_text/switch/report/audit/mode/select_workspace), runs actions & blocks traversal",
+            len(tnames) == 14
+            and {"office_token_audit", "office_generate_handoff", "office_test_guard", "office_read_artifact", "office_copy_text", "office_switch_project", "office_export_report", "office_run_audit", "office_set_mode", "office_select_workspace"} <= tnames
             and int(ta_sc.get("total_tokens_per_turn", 0)) > 0
             and gd_sc.get("decision") == "deny"
             and ar_ok.get("ok") is True and "project:" in ar_ok.get("content", "") and str(ar_ok.get("file_uri", "")).startswith("file://")
@@ -439,6 +439,14 @@ async function runChecks() {
   results.drawSceneOk = true;
   results.projectSwitcherBtns = renderProjectSwitcherHtml({ slug: "demo" }) === "" || STATE.projects_list.length >= 2;
 
+  // 10. v6.3.1 Mode switch uses renderDrawer, _isLiveRecent 45s cooldown & workspace switcher
+  setOfficeWorkMode("dev");
+  results.modeCallsMcp = postedMsgs.some(m => m && m.method === "tools/call" && m.params && m.params.name === "office_set_mode");
+  STATE.live = { status: "idle", last_agent: "tester", last_summary: "Leyendo app.py", stale_seconds: 12 };
+  results.liveRecentOk = _isLiveRecent() === true;
+  STATE.workspaces_list = [{ workspace: "C:\\demo", name: "demo", active: true, pinned: false }];
+  results.wsSwitcherOk = renderWorkspaceSwitcherHtml().includes("Auto (vivo)");
+
   console.log(JSON.stringify(results));
 }
 runChecks().catch(err => { console.error(err); process.exit(1); });
@@ -625,6 +633,98 @@ runChecks().catch(err => { console.error(err); process.exit(1); });
         and "#ins-body" in css_txt and "user-select: text" in css_txt
         and "0.58" in ra_txt and 'rt.mode === "whiteboard"' in ra_txt and "21.58" in rw_txt,
         f"nocol={p_nocol.returncode} col={'\x1b[' in p_col.stdout} 3d={'ctx.transform(' in rd_txt} sel={'SELECT' in mb_txt}",
+    )
+
+    # 12. v6.3.1 Live telemetry cooldown, stale-focus reset, read_file tracking, exec-test decode & multi-workspace follow
+    import base64 as _b64  # noqa: E402
+    import office_data as _od631  # noqa: E402
+    import office_mcp_server as _oms631  # noqa: E402
+    import render_office_snapshot as _ros631  # noqa: E402
+    import routing_engine as _re_mod  # noqa: E402
+
+    with tempfile.TemporaryDirectory() as tmp631:
+        t631 = Path(tmp631)
+        pd631 = t631 / "pd"
+        ws_a = t631 / "ws_alpha"
+        ws_b = t631 / "ws_beta"
+        for ws in (ws_a, ws_b):
+            (ws / "harness" / "state").mkdir(parents=True)
+            (ws / "harness" / "restrictions").mkdir(parents=True)
+            (ws / "harness" / "restrictions" / "critical-actions.txt").write_text("", encoding="utf-8")
+        (ws_a / "harness" / "state" / "live-activity.json").write_text(
+            json.dumps({"current_focus": "Stale focus", "steps": [{"title": "Old", "status": "done"}]}),
+            encoding="utf-8",
+        )
+        old_pd = os.environ.get("PLUGIN_DATA")
+        old_aud = os.environ.get("IT_ENGINE_LAB_AUDIT")
+        old_ptr = os.environ.get("IT_ENGINE_LAB_ACTIVE_POINTER")
+        os.environ["PLUGIN_DATA"] = str(pd631)
+        os.environ["IT_ENGINE_LAB_AUDIT"] = "1"
+        os.environ["IT_ENGINE_LAB_ACTIVE_POINTER"] = "1"
+        try:
+            agy_hooks_src.handle_pre_invocation(
+                agy_hooks_src.Context("pre-invocation", {"cwd": str(ws_a), "conversationId": "c631", "lastUserInput": "arregla ui"})
+            )
+            la_pre = json.loads((ws_a / "harness" / "state" / "live-activity.json").read_text(encoding="utf-8"))
+            (ws_a / "src").mkdir()
+            (ws_a / "src" / "page.html").write_text("<h1>ok</h1>\n", encoding="utf-8")
+            aud_before = (ws_a / "harness" / "state" / "audit.jsonl").read_text(encoding="utf-8") if (ws_a / "harness" / "state" / "audit.jsonl").is_file() else ""
+            agy_hooks_src.handle_protect_files(
+                agy_hooks_src.Context("protect-files", {"cwd": str(ws_a), "toolCall": {"name": "read_file", "args": {"Path": str(ws_a / "src" / "page.html")}}})
+            )
+            la_read = json.loads((ws_a / "harness" / "state" / "live-activity.json").read_text(encoding="utf-8"))
+            aud_after_read = (ws_a / "harness" / "state" / "audit.jsonl").read_text(encoding="utf-8") if (ws_a / "harness" / "state" / "audit.jsonl").is_file() else ""
+
+            enc_cmd = _b64.b64encode(b"pytest tests/unit").decode("ascii")
+            agy_hooks_src.handle_audit_and_verify(
+                agy_hooks_src.Context("audit-and-verify", {"cwd": str(ws_a), "conversationId": "c631", "toolCall": {"name": "run_command", "args": {"CommandLine": f"python agy_hooks.py exec-test --log out.log --cwd . --cmd-b64 {enc_cmd}"}}})
+            )
+            aud_lines_631 = [json.loads(ln) for ln in (ws_a / "harness" / "state" / "audit.jsonl").read_text(encoding="utf-8").splitlines() if ln.strip()]
+            decoded_cmd_ok = any(ev.get("event") == "command" and ev.get("cmd") == "pytest tests/unit" for ev in aud_lines_631)
+
+            agy_hooks_src.handle_stop_gate(
+                agy_hooks_src.Context("stop-gate", {"cwd": str(ws_a), "conversationId": "c631", "continuationActive": True})
+            )
+            la_stop = json.loads((ws_a / "harness" / "state" / "live-activity.json").read_text(encoding="utf-8"))
+
+            agy_hooks_src.handle_pre_invocation(
+                agy_hooks_src.Context("pre-invocation", {"cwd": str(ws_b), "conversationId": "c631b", "lastUserInput": "hola"})
+            )
+            rec_ws = _re_mod.read_recent_workspaces()
+            auto_root, _ = _ros631.find_roots(None, follow_active=True)
+            _oms631.handle_tool_call("office_select_workspace", {"workspace_path": str(ws_a)})
+            pin_root, _ = _ros631.find_roots(None, follow_active=True)
+            _oms631.handle_tool_call("office_select_workspace", {"workspace_path": ""})
+            unpin_root, _ = _ros631.find_roots(None, follow_active=True)
+            col_ws = _od631.collect_office_state(ws_a, ROOT)
+        finally:
+            if old_pd is None:
+                os.environ.pop("PLUGIN_DATA", None)
+            else:
+                os.environ["PLUGIN_DATA"] = old_pd
+            if old_aud is None:
+                os.environ.pop("IT_ENGINE_LAB_AUDIT", None)
+            else:
+                os.environ["IT_ENGINE_LAB_AUDIT"] = old_aud
+            if old_ptr is None:
+                os.environ.pop("IT_ENGINE_LAB_ACTIVE_POINTER", None)
+            else:
+                os.environ["IT_ENGINE_LAB_ACTIVE_POINTER"] = old_ptr
+
+    office_files = [p for p in (ROOT / "assets" / "office").rglob("*") if p.is_file()]
+    max_lines = max(len(p.read_text(encoding="utf-8").splitlines()) for p in office_files)
+    ui_fin_txt = (ROOT / "assets" / "office" / "js" / "ui-finops.js").read_text(encoding="utf-8")
+    check(
+        "v6.3.1 live reset/cooldown/read_file/exec-test decode, multi-workspace follow & Inspector CSS/overflow fixes",
+        la_pre.get("current_focus") == "" and la_pre.get("steps") == []
+        and "Leyendo src/page.html" in la_read.get("active_summary", "") and aud_before == aud_after_read
+        and decoded_cmd_ok
+        and la_stop.get("status") == "idle" and bool(la_stop.get("last_agent")) and bool(la_stop.get("completed_at"))
+        and len(rec_ws) >= 2 and auto_root == ws_b.resolve() and pin_root == ws_a.resolve() and unpin_root == ws_b.resolve()
+        and col_ws.get("server_version") == harness_meta.HARNESS_VERSION
+        and "renderInspector(" not in ui_fin_txt and "renderDrawer(" in ui_fin_txt
+        and len(office_files) == 19 and max_lines < 220,
+        f"pre={la_pre.get('current_focus')!r}/{la_pre.get('steps')} read={la_read.get('active_summary')!r} stop={la_stop.get('last_agent')!r} roots={auto_root.name}/{pin_root.name}/{unpin_root.name} files={len(office_files)} maxL={max_lines}",
     )
 
 

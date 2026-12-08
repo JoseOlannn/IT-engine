@@ -93,7 +93,14 @@ from office_mcp_server import (  # noqa: E402
     switch_office_project,
 )
 from render_office_snapshot import find_roots, render_office_html  # noqa: E402
-from routing_engine import CRITICAL_TOUCHES, TIER_BY_KEY, TIER_TABLE, classify_work, plugin_data_read_dirs  # noqa: E402
+from routing_engine import (  # noqa: E402
+    CRITICAL_TOUCHES,
+    TIER_BY_KEY,
+    TIER_TABLE,
+    classify_work,
+    plugin_data_read_dirs,
+    set_pinned_office_workspace,
+)
 
 
 def resolve_routing_path(project_root: Path, harness_root: Path) -> Path:
@@ -838,7 +845,7 @@ def cmd_office(args: argparse.Namespace) -> int:
                     return {}
 
             def do_GET(self) -> None:  # noqa: N802
-                req_ws, req_hr = find_roots(args.workspace)
+                req_ws, req_hr = find_roots(args.workspace, follow_active=(args.workspace is None))
                 parsed = urlparse(self.path)
                 req_path = parsed.path
                 if req_path == "/api/state":
@@ -863,7 +870,7 @@ def cmd_office(args: argparse.Namespace) -> int:
                     self._send_json(200, run_harness_audit(req_ws, req_hr))
                     return
 
-                html, _ = render_office_html(str(req_ws), compact=compact)
+                html, _ = render_office_html(args.workspace, compact=compact, follow_active=(args.workspace is None))
                 body = html.encode("utf-8")
                 self.send_response(200)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
@@ -873,7 +880,7 @@ def cmd_office(args: argparse.Namespace) -> int:
                 self.wfile.write(body)
 
             def do_POST(self) -> None:  # noqa: N802
-                req_ws, req_hr = find_roots(args.workspace)
+                req_ws, req_hr = find_roots(args.workspace, follow_active=(args.workspace is None))
                 req_path = urlparse(self.path).path
                 body = self._read_json_body()
                 if req_path == "/api/handoff":
@@ -893,6 +900,11 @@ def cmd_office(args: argparse.Namespace) -> int:
                     return
                 if req_path == "/api/project/switch":
                     rep = switch_office_project(req_ws, str(body.get("slug") or ""))
+                    self._send_json(200 if rep.get("ok") else 400, rep)
+                    return
+                if req_path == "/api/workspace/select":
+                    ws_sel = str(body.get("workspace") or body.get("workspace_path") or "").strip() or None
+                    rep = set_pinned_office_workspace(ws_sel)
                     self._send_json(200 if rep.get("ok") else 400, rep)
                     return
                 if req_path == "/api/report":

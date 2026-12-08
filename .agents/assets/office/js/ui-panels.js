@@ -28,19 +28,8 @@ function focusRoom(roomKey) {
   CAM.targetX = v.x; CAM.targetZ = v.z; CAM.targetZoom = v.zoom;
   document.querySelectorAll(".room-pill").forEach(btn => btn.classList.toggle("active", btn.getAttribute("data-room") === ACTIVE_ROOM));
 }
-function toggleInspector() {
-  INSPECTOR_OPEN = !INSPECTOR_OPEN;
-  document.getElementById("inspector").classList.toggle("hidden", !INSPECTOR_OPEN);
-  document.getElementById("btn-inspector").classList.toggle("active", INSPECTOR_OPEN);
-  resizeCanvas();
-}
-function openInspector(tabName) {
-  INSPECTOR_OPEN = true;
-  document.getElementById("inspector").classList.remove("hidden");
-  document.getElementById("btn-inspector").classList.add("active");
-  if (tabName) setTab(tabName);
-  resizeCanvas();
-}
+function toggleInspector() { INSPECTOR_OPEN = !INSPECTOR_OPEN; document.getElementById("inspector").classList.toggle("hidden", !INSPECTOR_OPEN); document.getElementById("btn-inspector").classList.toggle("active", INSPECTOR_OPEN); resizeCanvas(); }
+function openInspector(tabName) { INSPECTOR_OPEN = true; document.getElementById("inspector").classList.remove("hidden"); document.getElementById("btn-inspector").classList.add("active"); if (tabName) setTab(tabName); resizeCanvas(); }
 function setTab(tabName) {
   ACTIVE_TAB = tabName;
   document.querySelectorAll(".ins-tab").forEach(btn => btn.classList.toggle("active", btn.getAttribute("data-tab") === tabName));
@@ -73,18 +62,21 @@ function renderLiveBanner() {
   const modEl = document.getElementById("live-model-pill");
   const live = STATE.live || {};
   const fresh = _isLiveFresh();
+  const recent = !fresh && typeof _isLiveRecent === "function" && _isLiveRecent();
   const latest = (STATE.activity_feed || [])[0];
 
-  if (dotEl) dotEl.classList.toggle("idle", !fresh);
+  if (dotEl) dotEl.classList.toggle("idle", !fresh && !recent);
   if (stepEl) {
     const activeStep = (live.steps || []).find(st => st.status === "in_progress");
-    const stepTxt = live.current_focus || (activeStep ? activeStep.title : "") || live.active_summary;
-    stepEl.textContent = fresh && stepTxt ? stepTxt : (latest ? latest.summary : "Equipo en espera autonoma");
+    const toolAct = (live.active_tool && live.active_tool !== "prompt" && live.active_tool !== "update_steps") ? live.active_summary : "";
+    const stepTxt = toolAct || live.current_focus || (activeStep ? activeStep.title : "") || live.active_summary;
+    stepEl.textContent = fresh && stepTxt ? stepTxt : (recent ? ("Ultimo (" + (live.stale_seconds || 0) + "s): " + (live.last_summary || "Turno completado")) : (latest ? latest.summary : "Equipo en espera autonoma"));
   }
   if (subEl) {
     const caller = live.caller, callee = live.callee || live.active_agent;
     if (fresh && caller && callee && caller !== callee) subEl.textContent = caller + " consultando a " + callee + " · " + (live.active_tool || "en curso");
     else if (fresh && callee) subEl.textContent = callee + " ejecutando " + (live.active_tool || "tarea real");
+    else if (recent) subEl.textContent = (live.last_agent || "orquestador") + " · " + (live.last_model || "Gemini 4");
     else subEl.textContent = (STATE.project?.display_name || "Workspace activo") + " · Vida autonoma";
   }
   if (modEl) {
@@ -102,6 +94,8 @@ function updateTopHud() {
   if (projEl) projEl.textContent = proj.display_name || "Workspace activo";
   if (phaseEl) phaseEl.textContent = proj.is_protocol_active ? ("Fase " + pNum + " / " + meta.gate) : "Tarea Rapida";
   if (modEl) modEl.textContent = ((MODEL_COLORS[live.model_name] || {}).short || live.model_name || "Carbon") + " · " + (live.effort_es || "Alto");
+  const skEl = document.getElementById("ins-skills");
+  if (skEl && STATE.metrics && STATE.metrics.skills_count) skEl.textContent = String(STATE.metrics.skills_count);
   if (liveEl) {
     const hhmmss = LAST_LIVE_SYNC_MS ? new Date(LAST_LIVE_SYNC_MS).toTimeString().slice(0, 8) : "";
     const wsBase = STATE.workspace_name || (STATE.workspace ? String(STATE.workspace).split(/[\\/]/).pop() : "workspace");
@@ -137,14 +131,15 @@ function renderDrawer() {
         <div class="card-title">Proyecto y Workspace</div>
         <div style="font-weight:700;font-size:13px;margin-bottom:3px;">${escHtml(proj.display_name || "Workspace activo")}</div>
         <div style="font-size:11px;color:#6F5A45;">${proj.is_protocol_active ? ("Fase " + (proj.phase || 1) + "/7 · " + escHtml(proj.phase_status || "in_progress")) : "Modo Tarea Rapida"} ${proj.branch ? ("· Rama <code>" + escHtml(proj.branch) + "</code>") : ""}</div>
+        ${typeof renderWorkspaceSwitcherHtml === "function" ? renderWorkspaceSwitcherHtml() : ""}
         ${typeof renderProjectSwitcherHtml === "function" ? renderProjectSwitcherHtml(proj) : ""}
         ${proj.next ? '<div style="margin-top:6px;font-size:11px;padding-top:6px;border-top:1px solid #EFE9DC;"><b>Siguiente:</b> ' + escHtml(proj.next) + '</div>' : ''}
       </div>
       <div class="card card-live">
         <div class="card-title" style="color:#4A7C3A;">Ejecucion y Esfuerzo en Vivo</div>
-        <div style="font-size:11px;margin-bottom:4px;"><b>Agente:</b> ${escHtml(live.active_agent || "orquestador")} ${live.caller && live.callee && live.caller !== live.callee ? ('(' + escHtml(live.caller) + ' -> ' + escHtml(live.callee) + ')') : ''}</div>
+        <div style="font-size:11px;margin-bottom:4px;"><b>Agente:</b> ${escHtml(_isLiveFresh() ? (live.active_agent || "orquestador") : ((typeof _isLiveRecent === "function" && _isLiveRecent() && live.last_agent) ? (live.last_agent + " (hace " + (live.stale_seconds || 0) + "s)") : (live.active_agent || "orquestador")))} ${live.caller && live.callee && live.caller !== live.callee ? ('(' + escHtml(live.caller) + ' -> ' + escHtml(live.callee) + ')') : ''}</div>
         <div style="margin-bottom:5px;"><span class="chip chip-model">${escHtml(live.model_name || "Gemini 4 Carbon")} · Esfuerzo ${escHtml(live.effort_es || "Alto")}</span></div>
-        <div style="font-size:11px;margin-bottom:4px;">${escHtml(live.current_focus || live.active_summary || "Equipo en espera autonoma")}</div>
+        <div style="font-size:11px;margin-bottom:4px;">${escHtml((_isLiveFresh() ? (live.active_summary || live.current_focus) : ((typeof _isLiveRecent === "function" && _isLiveRecent() && live.last_summary) ? live.last_summary : (live.active_summary || live.current_focus))) || "Equipo en espera autonoma")}</div>
         ${stepsHtml || '<div style="font-size:10px;color:#6F5A45;">Los pasos en vivo se muestran aqui al ejecutarse.</div>'}
       </div>
       <div class="card">
@@ -179,7 +174,7 @@ function renderDrawer() {
   if (ACTIVE_TAB === "guardrail") {
     const rules = (STATE.policy_rules || []).slice(0, 18), tester = typeof renderGuardTesterHtml === "function" ? renderGuardTesterHtml() : "";
     body.innerHTML = tester + `<div class="card"><div class="card-title">Seguridad y Guardrails (${m.policy_total || 120})</div><div style="font-size:11px;">Bloqueos: <b>${m.guard_blocks || 0}</b> · Confirmaciones: <b>${m.guard_asks || 0}</b> · Sin verificar: <b>${m.unverified ? "Si" : "No"}</b></div></div><div class="card"><div class="card-title">Reglas Activas</div>` +
-      rules.map(r => '<div style="font-size:11px;padding:4px 0;border-top:1px solid #EFE9DC;"><span class="chip">' + escHtml(r.action || r.d) + '</span> <code>' + escHtml(r.pattern || r.p) + '</code></div>').join("") + `</div>`;
+      rules.map(r => '<div style="font-size:11px;padding:4px 0;border-top:1px solid #EFE9DC;"><span class="chip">' + escHtml(r.action || r.d) + '</span> <span style="font-size:10px;color:#6F5A45;">' + escHtml(r.r || "") + '</span><div><code>' + escHtml(r.pattern || r.p) + '</code></div></div>').join("") + `</div>`;
     return;
   }
 
@@ -201,8 +196,7 @@ function renderStaffList() {
 function copySelectedPrompt(btnEl) {
   const sel = STATE.staff.find(s => s.id === SELECTED_ID);
   if (!sel || !sel.prompt) return;
-  const btn = btnEl || document.getElementById("btn-copy-prompt");
-  const box = document.getElementById("selected-prompt-box");
+  const btn = btnEl || document.getElementById("btn-copy-prompt"), box = document.getElementById("selected-prompt-box");
   if (typeof copyTextSafe === "function") { copyTextSafe(sel.prompt, btn, "Copiar prompt", box); return; }
   let ok = false;
   try { const ta = document.createElement("textarea"); ta.value = sel.prompt; document.body.appendChild(ta); ta.select(); ok = document.execCommand("copy"); document.body.removeChild(ta); } catch (_) {}

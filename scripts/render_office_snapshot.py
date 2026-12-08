@@ -15,14 +15,14 @@ if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
 from office_data import collect_office_state  # noqa: E402
-from routing_engine import read_newest_active_workspace  # noqa: E402
+from routing_engine import read_newest_active_workspace, read_pinned_office_workspace  # noqa: E402
 
 
 def read_active_workspace_pointer() -> Path | None:
     return read_newest_active_workspace()
 
 
-def find_roots(workspace_arg: str | None = None) -> tuple[Path, Path]:
+def find_roots(workspace_arg: str | None = None, follow_active: bool = False) -> tuple[Path, Path]:
     # Locate harness_root (either repo root or plugin root)
     harness_root = SCRIPT_DIR.parent.resolve()
     if harness_root.name == ".agents":
@@ -30,6 +30,14 @@ def find_roots(workspace_arg: str | None = None) -> tuple[Path, Path]:
 
     if workspace_arg and Path(workspace_arg).is_dir():
         return Path(workspace_arg).resolve(), harness_root
+
+    if follow_active:
+        pinned_ws = read_pinned_office_workspace()
+        if pinned_ws is not None:
+            return pinned_ws, harness_root
+        ptr_live = read_active_workspace_pointer()
+        if ptr_live is not None:
+            return ptr_live, harness_root
 
     env_ws = os.environ.get("ANTIGRAVITY_WORKSPACE", "").strip()
     if env_ws and env_ws != "." and Path(env_ws).is_dir():
@@ -108,8 +116,12 @@ def bundle_office_template(harness_root: Path) -> str:
     return html.replace("/*__OFFICE_CSS__*/", css_txt).replace("/*__OFFICE_JS__*/", "\n".join(js_parts))
 
 
-def render_office_html(workspace_arg: str | None = None, compact: bool = False) -> tuple[str, dict]:
-    project_root, harness_root = find_roots(workspace_arg)
+def render_office_html(
+    workspace_arg: str | None = None,
+    compact: bool = False,
+    follow_active: bool = False,
+) -> tuple[str, dict]:
+    project_root, harness_root = find_roots(workspace_arg, follow_active=follow_active)
     state = collect_office_state(project_root, harness_root)
     tpl = bundle_office_template(harness_root)
     embed_state = state
