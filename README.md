@@ -1,12 +1,12 @@
 <div align="center">
 
 <a href="https://github.com/JoseOlannn/IT-engine">
-  <img src="assets/banner.svg" alt="IT Engine Lab v6.2.0 — Warm Editorial Craft Studio" width="100%" />
+  <img src="assets/banner.svg" alt="IT Engine Lab v6.3.0 — Warm Editorial Craft Studio" width="100%" />
 </a>
 
 <br /><br />
 
-[![Release](https://img.shields.io/badge/version-v6.2.0-5A9446?style=for-the-badge)](https://github.com/JoseOlannn/IT-engine)
+[![Release](https://img.shields.io/badge/version-v6.3.0-5A9446?style=for-the-badge)](https://github.com/JoseOlannn/IT-engine)
 [![CI](https://img.shields.io/github/actions/workflow/status/JoseOlannn/IT-engine/ci.yml?branch=main&style=for-the-badge&label=CI)](https://github.com/JoseOlannn/IT-engine/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-18181b?style=for-the-badge)](LICENSE)
 [![Python 3.11+ Stdlib](https://img.shields.io/badge/python-3.11%2B%20stdlib-334155?style=for-the-badge)](#requisitos-e-instalación)
@@ -347,7 +347,8 @@ python scripts/harness_cli.py install-git-hooks                    # Instalar pr
 2. **Añadir un rol o skill nuevo:** crea `.agents/skills/<nombre>/SKILL.md` (o registra en `scripts/extra_pack_v4.py`), añádelo al roster de `scripts/office_data.py` + `assets/office/js/roster.js` + `assets/office/js/config.js`, y ejecuta `python scripts/install_antigravity.py --test` para comprobar paridad 1-a-1 y distancia `>= 1.1`.
 3. **Añadir reglas a `scripts/routing_engine.py`:** todas las interfaces (`agy_hooks_src.py`, `harness_cli.py`, `office_data.py`) heredan automáticamente cualquier ajuste al estar centralizado.
 
-### Changelog Resumido (`v4.1` → `v6.2`, detalle completo en [`CHANGELOG.md`](CHANGELOG.md))
+### Changelog Resumido (`v4.1` → `v6.3`, detalle completo en [`CHANGELOG.md`](CHANGELOG.md))
+- **`v6.3.0` (CLI Colorizado, 3D Real & Oficina Viva)**: motor visual ANSI puro stdlib ([`scripts/harness_ui.py`](scripts/harness_ui.py)) con tablas/barras/badges en todos los comandos (`--color`/`--no-color`), pantallas y TV proyectadas en **3D real (`ctx.transform`)** sin despegarse al rotar 360°, pabellón simétrico con columnas esquineras y ventanas Oeste, animaciones visibles en 51 agentes (`desk` chispas, café, pizarra, racks tablet, charlas), selector de proyecto 1-clic y texto seleccionable en Inspector.
 - **`v6.2.0` (ECC Integration · Anti-Sabotage, Hookify, Instincts & `/80` Audit)**: integración selectiva de `affaan-m/ECC` en 100% Python stdlib: protección anti-sabotaje de configs de linters (`PROTECTED_LINTER_CONFIGS`), anti-bypass Git inteligente (`--no-verify` / `core.hooksPath` / `HUSKY=0`, **124 guardrails**), detector de `console.log`/`breakpoint()` en `stop-gate`, perfiles de hooks (`minimal|standard|strict`) + reglas declarativas `.agents/hookify/*.md`, instintos atómicos v2 (`harness_instincts.py` `0.3–0.9`, `promote`, `evolve`), Scorecard determinista `/80` (`harness_audit.py`), modos (`dev|review|research`), checkpoints Git, **4 skills curados** (`verification-loop`, `tdd-workflow`, `search-first`, `continuous-learning` -> **54 skills**) y Control v6.2 en Oficina Virtual (**13 tools MCP**).
 - **`v6.1.0` (FinOps USD, Replay, Office Actions & Release CI)**: estimador **FinOps USD** + comando `harness_cli.py replay`, Oficina Virtual con **11 tools MCP** (selector interactivo de proyectos `office_switch_project`, botón **`Abrir IDE`** vía `toggle-aux-pane` con `file_uri`, **`Exportar Reporte`** 1-clic `office_export_report` y ahorro USD en FinOps), perfiles custom por repo (`.harness-profile.json`), lint post-edición opcional (`IT_ENGINE_LAB_FAST_LINT=1`), ruteo calibrado **`45/45` (`100.0%`)**, workflow automático `.github/workflows/release.yml` y 17 tareas VS Code.
 - **`v6.0.0` (Control Center, SSOT & 120 Guardrails)**: Single Source of Truth ([`scripts/harness_meta.py`](scripts/harness_meta.py) + `drift --fix`), motor unificado de secretos ([`scripts/harness_secrets.py`](scripts/harness_secrets.py)), **120 guardrails**, Oficina Virtual **Control Center** (**19 módulos** `< 220` L / 0 emojis, **9 tools MCP** incl. `office_copy_text` con portapapeles nativo OS + `Enviar al chat`, caché `_UI_CACHE` anti-polling, simulador de guardrails, visor de artefactos y Tablero Kanban SDD), fix de `exec-test` en Windows PowerShell + auto-handoff, `projects`, [`pyproject.toml`](pyproject.toml) (`it-engine`), 16 tareas VS Code, `260` pruebas y `45` prompts de eval.
@@ -379,7 +380,8 @@ python scripts/harness_cli.py install-git-hooks                    # Instalar pr
 │   ├── harness/                        # Protocolo SDD, routing.yaml, company/BRAND-CONTEXT.md, guardrails y estado
 ├── plugin/it-engine-lab/           # Paquete autocontenido distribuible para Antigravity Plugin Manager
 ├── scripts/
-│   ├── harness_meta.py             # SSOT de versión (6.2.0), perfiles (+ .harness-profile.json) y sync/drift SHA-256
+│   ├── harness_meta.py             # SSOT de versión (6.3.0), perfiles (+ .harness-profile.json) y sync/drift SHA-256
+│   ├── harness_ui.py               # Motor ANSI colorizado, tablas Unicode/ASCII y barras FinOps (100% stdlib)
 │   ├── harness_secrets.py          # Motor unificado de secretos (hooks + G4 + pre-commit)
 │   ├── harness_hookify.py          # Perfiles de hooks (minimal|standard|strict) y reglas .agents/hookify/*.md
 │   ├── harness_instincts.py        # Instintos atómicos v2 (0.3-0.9, project/global, promote, evolve)

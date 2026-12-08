@@ -1,4 +1,4 @@
-# IT Engine Lab — Router (v6.2.0 Enterprise · Gemini 4 & Multi-Runtime)
+# IT Engine Lab — Router (v6.3.0 Enterprise · Gemini 4 & Multi-Runtime)
 
 Orchestrator for **IT Engine Lab**. Pick the right role skill, subagent and cheapest Gemini 4 tier for `/protocol` or quick work. `CONSTITUTION.md` is binding.
 

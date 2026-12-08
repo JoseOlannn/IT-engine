@@ -242,16 +242,34 @@ def run_harness_audit(project_root: Path, harness_root: Path | None = None) -> d
 
 
 def format_audit_markdown(rep: dict[str, Any]) -> str:
-    lines = [
-        f"# IT Engine Lab Harness Audit @ {rep.get('workspace')}",
-        f"- Score: **{rep.get('overall_score')}/{rep.get('max_score')}** ({rep.get('pct')}% · Grade **{rep.get('grade')}**)",
+    import harness_ui as ui
+
+    sc = int(rep.get("overall_score") or 0)
+    mx = int(rep.get("max_score") or 80)
+    pct = float(rep.get("pct") or 0.0)
+    grade = str(rep.get("grade") or "-")
+    b_kind = "ok" if pct >= 85 else ("warn" if pct >= 60 else "err")
+    parts = [
+        ui.header(
+            "IT Engine Lab — Harness Audit Scorecard",
+            f"Workspace: {rep.get('workspace')} · Score: {sc}/{mx} ({pct}%) · Grade {grade}",
+            badge_txt=f"{sc}/{mx} · Grade {grade}",
+            badge_kind=b_kind,
+        )
     ]
+    rows: list[list[str]] = []
     for cat in rep.get("categories") or []:
-        lines.append(f"  - {cat['title']}: {cat['score']}/{cat['max_score']}")
-    if rep.get("top_actions"):
-        lines.append("- Top actions:")
-        for act in rep["top_actions"]:
-            lines.append(f"  - {act}")
-    else:
-        lines.append("- Top actions: none (all deterministic checks passed)")
-    return "\n".join(lines)
+        cs = int(cat["score"])
+        cm = int(cat["max_score"])
+        st_b = ui.badge("OK", "ok") if cs == cm else ui.badge(f"-{cm - cs}", "warn" if cs >= 6 else "err")
+        rows.append([str(cat["title"]), ui.bar(cs, cm, 12), f"{cs}/{cm}", st_b])
+    parts.append(ui.table(["Categoria", "Progreso", "Score", "Estado"], rows, right_cols={2}))
+    acts = rep.get("top_actions") or []
+    parts.append(
+        ui.kv_box(
+            "Top actions",
+            [(f"#{i + 1}", a) for i, a in enumerate(acts)] if acts else [("Estado", ui.green("none (all deterministic checks passed)"))],
+            accent="warn" if acts else "ok",
+        )
+    )
+    return "\n".join(parts)

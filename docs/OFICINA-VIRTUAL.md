@@ -1,4 +1,4 @@
-# Oficina Virtual — Architectural Studio Control Center (`v6.2.0 Enterprise`)
+# Oficina Virtual — Architectural Studio Control Center (`v6.3.0 Enterprise`)
 
 Visualiza en tiempo real a los **51 especialistas del equipo** en **7 departamentos** (incluyendo el ala **Growth, Marketing y Negocio**), su colaboración física autónoma y los niveles de esfuerzo de Gemini 4.
 
@@ -22,10 +22,11 @@ Puedes utilizar la Oficina Virtual de 3 formas distintas según tus necesidades:
 
 ---
 
-## Características de Architectural Studio Control Center (`v6.2`)
+## Características de Architectural Studio Control Center (`v6.3`)
 
-1. **Estética Warm Editorial Craft (`Lumire`) 100% Unificada (19 módulos `< 220` líneas bajo `assets/office/` + `assets/logo.svg` + `assets/banner.svg`):** Paleta crema editorial (`#F6F4EE` / `#FFFDF8`), tinta espresso (`#3B2818`), verde botánico (`#5A9446`), azul cerúleo (`#5B9CE6`) y acento dorado (`#F6CE55`), mobiliario/suelo de laboratorio armonizado y **cero emojis** en toda la interfaz.
-2. **Control Center Interactivo (`ui-actions.js` + `ui-finops.js` · 13 tools MCP + HTTP API):** Accesos rápidos **`Doctor`** y **`Handoff`** en la barra superior, **Selector de Proyectos SDD** en vivo (`office_switch_project`), panel **Control v6.2** (selector de modo **`auto | dev | review | research`** vía `office_set_mode`, botón **`Audit /80`** vía `office_run_audit`, perfil de hooks, contadores de **Instintos** y **Hookify**), botón **`Abrir IDE`** en previews de artefactos (`toggle-aux-pane` + `file_uri`), **`Exportar Reporte`** 1-clic (`office_export_report`), **ahorro FinOps USD**, **Auditar Tokens**, **Simulador dry-run de Guardrails (124 reglas)**, **`Copiar prompt`** + **`Enviar al chat`** y **Tablero Kanban SDD**.
+1. **Estética Warm Editorial Craft (`Lumire`) 100% Unificada (19 módulos `< 220` líneas bajo `assets/office/` + `assets/logo.svg` + `assets/banner.svg`):** Pabellón simétrico con columnas esquineras, ventanas Norte + Oeste, paleta crema editorial (`#F6F4EE` / `#FFFDF8`), tinta espresso (`#3B2818`), verde botánico (`#5A9446`), azul cerúleo (`#5B9CE6`) y acento dorado (`#F6CE55`), y **cero emojis** en toda la interfaz.
+2. **Pantallas, Monitores y TV en 3D Real (`renderer-details.js` · `drawProjectedScreen3D` / `drawWallTv3D`):** Proyección afín (`ctx.transform`) acoplada físicamente a cada monitor y al televisor de sala de juntas con *back-face culling* 360°, peanas 3D y contenido animado sin desplazamientos al rotar la cámara.
+3. **Control Center Interactivo (`ui-actions.js` + `ui-finops.js` · 13 tools MCP + HTTP API):** Accesos rápidos **`Doctor`** y **`Handoff`**, **Selector de Proyectos SDD por botones 1-clic** (`office_switch_project`), texto libremente seleccionable en Inspector (`#ins-body`), panel **Control v6.2** (`auto|dev|review|research`, botón **`Audit /80`**), botón **`Abrir IDE`**, **`Exportar Reporte`** 1-clic, **ahorro FinOps USD**, **Auditar Tokens**, **Simulador dry-run de Guardrails (124 reglas)**, **`Copiar prompt`** + **`Enviar al chat`** y **Tablero Kanban SDD**.
 2. **Minimapa / Radar 2D Interactivo (`drawMiniMap`) + Atajos de Teclado:** Esquina superior derecha del canvas con las 7 salas, agentes activos y viewport clicable (**click-to-pan**). Atajos rápidos: `1`–`7` (enfocar sala), `Espacio` (alternar Enfoque), `F` (Estudio 3D / Flujo 2D), `/` (abrir buscador de Staff) y clic en eventos de **Actividad** (`previewFeedItem`) para resaltar al agente en el mapa.
 2. **Plano Arquitectónico Real, Sillas 1-a-1 y Pasillos sin Colisiones:** `deskSlotX()` alinea a los 51 especialistas detrás de su escritorio con silla, respaldo, monitor y teclado; `planPath()` + `exitToCorridor()` enrutan por puertas y pasillos rodeando el Patio Jardín sin atravesar muros. El dock `#cam-dock` inferior izquierdo reúne **Rot -45 / 0 deg / Rot +45** y zoom **`-` / `+`** junto con paneo `WASD` rotado.
 3. **Salud Viva, FinOps (`ui-finops.js`) y Botón `Verificar G1-G7`:** Muestra el último pulso de hooks (`ACTIVO` / `EN ESPERA`), despachos reales por slot, cambios recientes de esfuerzo (`T0..T3`) y el botón **`Verificar G1-G7`** conectado a `office_run_gate_check` (`/api/gates`).

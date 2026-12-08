@@ -7,6 +7,7 @@ CONSTITUTION.md
 .agents/scripts/harness_hookify.py
 .agents/scripts/harness_instincts.py
 .agents/scripts/harness_audit.py
+.agents/scripts/harness_ui.py
 .agents/scripts/routing_engine.py
 .agents/scripts/office_roster.py
 .agents/scripts/office_data.py

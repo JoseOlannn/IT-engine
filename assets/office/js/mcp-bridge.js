@@ -24,6 +24,8 @@ function mcpCallTool(name, args) { return _mcpRequest("tools/call", { name: name
 function mcpSendMessage(text) { return _mcpRequest("ui/message", { role: "user", content: [{ type: "text", text: String(text || "") }] }); }
 function mcpOpenWorkspaceFile(fileUri) { return _mcpRequest("com.google.antigravity/toggle-aux-pane", { tabType: "fileView", uri: String(fileUri || "") }); }
 
+let _SELECT_HOLD_UNTIL = 0;
+
 function applyIncomingState(nextState, modeTag) {
   if (!nextState || typeof nextState !== "object") return;
   STATE = mergeStateDefaults(nextState);
@@ -34,7 +36,10 @@ function applyIncomingState(nextState, modeTag) {
   if (typeof renderLiveBanner === "function") renderLiveBanner();
   const actEl = document.activeElement;
   const insEl = document.getElementById("inspector");
-  const typingInInspector = Boolean(actEl && insEl && insEl.contains(actEl) && (actEl.tagName === "INPUT" || actEl.tagName === "TEXTAREA"));
+  const typingInInspector = Boolean(
+    Date.now() < _SELECT_HOLD_UNTIL ||
+    (actEl && insEl && insEl.contains(actEl) && (actEl.tagName === "INPUT" || actEl.tagName === "TEXTAREA" || actEl.tagName === "SELECT"))
+  );
   if (typeof renderDrawer === "function" && !typingInInspector) renderDrawer();
   if (typeof renderFlowView === "function" && VIEW_MODE === "flow") renderFlowView();
 }
@@ -69,7 +74,7 @@ function initMcpBridge() {
     method: "ui/initialize",
     params: {
       protocolVersion: "2026-01-26",
-      appInfo: { name: "IT Engine Office", version: "6.2.0" },
+      appInfo: { name: "IT Engine Office", version: "6.3.0" },
       appCapabilities: {}
     }
   });

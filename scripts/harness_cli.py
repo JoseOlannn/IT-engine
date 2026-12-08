@@ -38,6 +38,7 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
+import harness_ui as ui  # noqa: E402
 from harness_audit import format_audit_markdown, run_harness_audit  # noqa: E402
 from harness_gates import (  # noqa: E402
     compute_session_budget,
@@ -107,20 +108,15 @@ def resolve_routing_path(project_root: Path, harness_root: Path) -> Path:
 
 
 def cmd_models(args: argparse.Namespace) -> int:
-    print("# IT Engine Lab — Niveles y Esfuerzos Gemini 4 (Bajo -> Muy Alto)\n")
-    print("| Tier | Modelo Google / Antigravity UI | Esfuerzo | Slot API | Gemini CLI | VS Code | Claude CLI | Codex CLI | Uso principal |")
-    print("|---|---|---|---|---|---|---|---|---|")
-    for r in TIER_TABLE:
-        print(
-            f"| `{r['tier']}` | **{r['gemini4']}** | `{r['effort']}` ({r['effort_es']}) | `{r['agy_slot']}` | "
-            f"`{r['gemini_cli']}` | {r['vscode']} | `{r['claude_cli']}` | `{r['codex_cli']}` | {r['workload']} |"
-        )
-    print("\n## Asignación de los 51 Especialistas en Oficina Virtual\n")
-    print("| ID | Nombre | Tipo | Tier | Esfuerzo | Modelo por defecto | Sala |")
-    print("|---|---|---|---|---|---|---|")
-    for s in STAFF_DEFS:
-        print(f"| `{s['id']}` | {s['name']} | {s['kind']} | `{s['tier']}` | {s.get('effort', 'Medio')} | **{s['model']}** | {s['room']} |")
-    print("\nNota: `antigravity_slot` (`flash_lite` / `flash` / `pro`) es únicamente el parámetro enum interno exigido por las APIs `invoke_subagent` y `run_workflow`; en `T3` (`very_high / Muy Alto`) combina Gemini 4 Carbon con `/boost`.")
+    print(ui.header(f"IT Engine Lab v{HARNESS_VERSION} — Niveles y Esfuerzos Gemini 4", "Escala adaptativa Bajo -> Muy Alto · 51 Especialistas", "GEMINI 4", "info"))
+    t_rows = [
+        [ui.bold(r["tier"]), r["gemini4"], f"{r['effort']} ({r['effort_es']})", r["agy_slot"], r["gemini_cli"], r["claude_cli"], r["codex_cli"], r["workload"]]
+        for r in TIER_TABLE
+    ]
+    print(ui.table(["Tier", "Modelo UI", "Esfuerzo", "Slot API", "Gemini CLI", "Claude", "Codex", "Uso principal"], t_rows))
+    s_rows = [[s["id"], s["name"], s["kind"], s["tier"], s.get("effort", "Medio"), s["model"], s["room"]] for s in STAFF_DEFS]
+    print("\n" + ui.table(["ID", "Nombre", "Tipo", "Tier", "Esfuerzo", "Modelo", "Sala"], s_rows, title=f"Especialistas en Oficina Virtual ({len(STAFF_DEFS)})"))
+    print(ui.dim("Nota: `antigravity_slot` (`flash_lite`/`flash`/`pro`) es el enum interno API; T3 combina Gemini 4 Carbon + `/boost`."))
     return 0
 
 
@@ -137,11 +133,20 @@ def cmd_route(args: argparse.Namespace) -> int:
         "codex": row["codex_cli"],
     }
     target = rt_map.get(args.runtime, row["gemini4"])
-    print(f"TASK/WORK: {desc or '(generic)'} | {reason}")
-    print(f"RULE: {rule_id} -> {tier} ({row['gemini4']}) | effort={row['effort']} ({row['effort_es']})")
-    print(f"EFFORT: {row['effort']} ({row['effort_es']})" + (" — recomienda /boost en tareas críticas" if row["effort"] == "very_high" else ""))
-    print(f"RUNTIME ({args.runtime}): {target}")
-    print(f"ANTIGRAVITY SUBAGENT SLOT: {row['agy_slot']}")
+    tier_kind = "err" if tier == "T3" else ("gold" if tier == "T2" else ("ok" if tier == "T1" else ("info" if tier == "T1_fast" else "warn")))
+    print(
+        ui.kv_box(
+            f"Adaptive Route · {tier}",
+            [
+                ("TASK/WORK", f"{desc or '(generic)'} | {reason}"),
+                ("RULE", f"{rule_id} -> {tier} ({row['gemini4']})"),
+                ("EFFORT", f"effort={row['effort']} ({row['effort_es']})" + (" — recomienda /boost en tareas críticas" if row["effort"] == "very_high" else "")),
+                (f"RUNTIME ({args.runtime})", target),
+                ("SLOT", f"ANTIGRAVITY SUBAGENT SLOT: {row['agy_slot']}"),
+            ],
+            accent=tier_kind,
+        )
+    )
     return 0
 
 
@@ -177,9 +182,18 @@ def cmd_guard(args: argparse.Namespace) -> int:
     reason = str(res.get("reason") or ("Safe command allowed" if dec == "ALLOW" else ""))
     if "overwrite" in res:
         dec = "ALLOW+FILTER"
-    print(f"DECISION: {dec}")
-    if reason:
-        print(f"REASON: {reason}")
+    kind = "err" if dec == "DENY" else ("warn" if dec in ("FORCE_ASK", "ASK") else "ok")
+    print(
+        ui.kv_box(
+            f"Guardrail Policy Check",
+            [
+                ("COMMAND", cmd_str),
+                ("DECISION", ui.badge(dec, kind)),
+                ("REASON", reason or "-"),
+            ],
+            accent=kind,
+        )
+    )
     if dec == "DENY":
         return 2
     if dec in ("FORCE_ASK", "ASK"):
@@ -192,13 +206,24 @@ def cmd_status(args: argparse.Namespace) -> int:
     st = collect_office_state(project_root, harness_root)
     p = st["project"]
     m = st["metrics"]
+    ctrl = st.get("control") or {}
     routing_path = resolve_routing_path(project_root, harness_root)
-    print(f"IT Engine Lab Status ({st['mode']} mode) @ {st['workspace']}")
-    print(f"Project: {p['name']} (slug={p['slug']}) | Phase: {p['phase']}/7 ({p['phase_status']})")
-    print(f"Next: {p.get('next') or '-'}")
-    print(f"Unverified edits: {'YES' if m.get('unverified') else 'no'}")
-    print(f"Guardrails: {m.get('policy_total', 0)} rules ({m.get('policy_deny', 0)} deny, {m.get('policy_ask', 0)} ask)")
-    print(f"Routing table: {routing_path}")
+    print(ui.header(f"IT Engine Lab Status ({st['mode']} mode)", st["workspace"], f"v{HARNESS_VERSION}", "ok"))
+    print(
+        ui.kv_box(
+            "Workspace Telemetry",
+            [
+                ("Project", f"{p['name']} (slug={p['slug']})"),
+                ("Phase", f"{p['phase']}/7 ({p['phase_status']})  {ui.bar(int(p['phase'] or 0), 7, 14)}"),
+                ("Next", p.get("next") or "-"),
+                ("Mode / Hooks", f"mode={ctrl.get('work_mode', 'auto')} · profile={ctrl.get('hook_profile', 'standard')} · instincts={ctrl.get('instincts_count', 0)}"),
+                ("Unverified edits", ui.badge("YES", "warn") if m.get("unverified") else ui.badge("no", "ok")),
+                ("Guardrails", f"{m.get('policy_total', 0)} rules ({m.get('policy_deny', 0)} deny, {m.get('policy_ask', 0)} ask)"),
+                ("Routing table", str(routing_path)),
+            ],
+            accent="info",
+        )
+    )
     return 0
 
 
@@ -556,10 +581,9 @@ def cmd_cost_report(args: argparse.Namespace) -> int:
 
     roster_mix = fin.get("roster_mix", {})
     real_runs = fin.get("real_model_runs", {})
-    print(f"# IT Engine Lab FinOps Report @ {st['workspace']}")
-    print(f"Project: {st['project'].get('display_name', st['project'].get('name', 'none'))} (Phase {st['project'].get('phase', 1)}/7)\n")
-    print("| Modelo Gemini 4 | Roles en equipo | Despachos reales (`audit.jsonl`) |")
-    print("|---|---|---|")
+    usd = fin.get("usd_summary") or {}
+    pname = st["project"].get("display_name", st["project"].get("name", "none"))
+    print(ui.header(f"IT Engine Lab FinOps Report", f"{st['workspace']} · Project: {pname} (Phase {st['project'].get('phase', 1)}/7)", f"-{usd.get('routing_saved_pct', 0)}% vs Carbon", "ok"))
     buckets = [
         ("Gemini 4 Hydrogen [flash_lite]", roster_mix.get("Gemini 4 Hydrogen", 0)),
         ("Gemini 4 Argon [flash]", roster_mix.get("Gemini 4 Argon", 0)),
@@ -567,11 +591,21 @@ def cmd_cost_report(args: argparse.Namespace) -> int:
         ("Gemini 4 Carbon [pro]", roster_mix.get("Gemini 4 Carbon", 0)),
         ("Orquestador [inherit]", "-"),
     ]
+    tot_runs = max(1, sum(int(real_runs.get(lbl, 0)) for lbl, _ in buckets))
+    c_rows = []
     for label, roster_cnt in buckets:
-        print(f"| **{label}** | {roster_cnt} | {real_runs.get(label, 0)} |")
+        cnt = int(real_runs.get(label, 0))
+        c_rows.append([label, str(roster_cnt), ui.bar(cnt, tot_runs, 14, "info"), str(cnt)])
+    print(ui.table(["Modelo Gemini 4", "Roles", "Distribucion", "Despachos"], c_rows, right_cols={1, 3}))
     print(
-        f"\nTest-log context filter: raw={fin.get('test_log_bytes', 0)} bytes, "
-        f"saved={fin.get('saved_test_bytes', 0)} bytes (~{fin.get('est_saved_tokens', 0)} tokens)"
+        ui.kv_box(
+            "Token & USD Savings",
+            [
+                ("Test-log filter", f"raw={fin.get('test_log_bytes', 0)} B · saved={fin.get('saved_test_bytes', 0)} B (~{fin.get('est_saved_tokens', 0)} tok)"),
+                ("FinOps USD Est.", f"${usd.get('est_actual_usd', 0.0):.4f} vs all-Carbon ${usd.get('est_all_carbon_usd', 0.0):.4f} (ahorro ~${usd.get('est_saved_usd', 0.0):.4f})"),
+            ],
+            accent="ok",
+        )
     )
     return 0
 
@@ -646,27 +680,36 @@ def cmd_health(args: argparse.Namespace) -> int:
         return 0
 
     status_lbl = "ACTIVO" if payload["hooks_alive"] else "EN ESPERA"
-    print(f"# IT Engine Lab v{HARNESS_VERSION} — Salud Viva y Cambio de Modelos @ {payload['workspace']}")
-    print(f"- Proyecto: {payload['project']} (Fase {payload['phase']}/7)")
-    print(f"- Pulso Hooks: **{status_lbl}** (último evento: {payload['last_event_ts'] or 'N/A'}, hace {payload['stale_seconds']}s)")
-    print(f"- Turno/Esfuerzo activo: `{payload['live']['active_agent']}` · **{payload['live']['model_name']}** · {payload['live']['effort_es']} ({payload['live']['tier']})")
-    print("- Punteros Live MCP (`active-workspace.json`):")
-    for ptr in pointers:
-        mark = "OK" if ptr["matches_current"] else "DESFASADO/AUSENTE"
-        print(f"  - [{mark}] {ptr['path']} -> {ptr['workspace'] or '(vacío)'}")
+    print(ui.header(f"IT Engine Lab v{HARNESS_VERSION} — Salud Viva y Modelos", payload["workspace"], status_lbl, "ok" if payload["hooks_alive"] else "warn"))
     rc = payload["route_counts"]
-    print(f"- Clasificaciones de esfuerzo por prompt: T0(Bajo)={rc.get('T0',0)} · T1f(Bajo-Medio)={rc.get('T1_fast',0)} · T1(Medio)={rc.get('T1',0)} · T2(Alto)={rc.get('T2',0)} · T3(Muy Alto)={rc.get('T3',0)}")
-    if payload["recent_routes"]:
-        print("- Últimos cambios de razonamiento detectados:")
-        for rt in payload["recent_routes"][:5]:
-            print(f"  - [{rt['tier']} · {rt['effort']} · {rt['model']}] {rt['summary']}")
     runs = payload["real_model_runs"]
-    print(f"- Despachos reales por slot: Hydrogen[flash_lite]={runs.get('Gemini 4 Hydrogen [flash_lite]',0)} · Argon[flash]={runs.get('Gemini 4 Argon [flash]',0)} · Neon[flash]={runs.get('Gemini 4 Neon [flash]',0)} · Carbon[pro]={runs.get('Gemini 4 Carbon [pro]',0)} · Orquestador[inherit]={runs.get('Orquestador [inherit]',0)}")
-    print(f"- Guardrails: {payload['guardrails']['blocks']} deny / {payload['guardrails']['asks']} force_ask")
+    print(
+        ui.kv_box(
+            "Estado del Turno",
+            [
+                ("Proyecto", f"{payload['project']} (Fase {payload['phase']}/7)"),
+                ("Pulso Hooks", f"{ui.badge(status_lbl, 'ok' if payload['hooks_alive'] else 'warn')} último={payload['last_event_ts'] or 'N/A'} ({payload['stale_seconds']}s)"),
+                ("Modelo activo", f"{payload['live']['active_agent']} · {payload['live']['model_name']} · {payload['live']['effort_es']} ({payload['live']['tier']})"),
+                ("Clasificaciones", f"T0={rc.get('T0',0)} · T1f={rc.get('T1_fast',0)} · T1={rc.get('T1',0)} · T2={rc.get('T2',0)} · T3={rc.get('T3',0)}"),
+                ("Guardrails", f"{payload['guardrails']['blocks']} deny / {payload['guardrails']['asks']} force_ask"),
+                ("Drift / Sync", ui.badge("0 drift", "ok") if drift_info["drift_count"] == 0 else ui.badge(f"{drift_info['drift_count']} drift", "err")),
+            ],
+            accent="ok" if drift_info["drift_count"] == 0 else "warn",
+        )
+    )
+    p_rows = [[ui.badge("OK", "ok") if ptr["matches_current"] else ui.badge("DESFASADO", "warn"), ptr["path"], ptr["workspace"] or "(vacío)"] for ptr in pointers]
+    if p_rows:
+        print(ui.table(["Estado", "Puntero Live MCP", "Workspace"], p_rows))
+    if payload["recent_routes"]:
+        r_rows = [[ui.badge(rt["tier"], "info"), rt["effort"], rt["model"], rt["summary"]] for rt in payload["recent_routes"][:5]]
+        print(ui.table(["Tier", "Esfuerzo", "Modelo", "Último Prompt"], r_rows, title="Cambios Recientes de Esfuerzo"))
+    s_keys = ("Gemini 4 Hydrogen [flash_lite]", "Gemini 4 Argon [flash]", "Gemini 4 Neon [flash]", "Gemini 4 Carbon [pro]", "Orquestador [inherit]")
+    tot_s = max(1, sum(int(runs.get(k, 0)) for k in s_keys))
+    print(ui.table(["Slot Gemini 4", "Uso", "Eventos"], [[k, ui.bar(int(runs.get(k, 0)), tot_s, 14, "info"), str(runs.get(k, 0))] for k in s_keys], right_cols={2}))
     if drift_info["drift_count"] > 0:
-        print(f"- [AVISO Drift] {drift_info['drift_count']} archivo(s) o versión desincronizados (global={drift_info['global_plugin_version'] or 'n/a'} vs v{HARNESS_VERSION}): ejecuta `python scripts/harness_cli.py drift --fix`.")
+        print(ui.amber(f"[AVISO Drift] {drift_info['drift_count']} archivo(s) desincronizados (global={drift_info['global_plugin_version'] or 'n/a'} vs v{HARNESS_VERSION}): ejecuta `python scripts/harness_cli.py drift --fix`."))
     if duplicate_plugin_active:
-        print("- [AVISO Tokens] Plugin global + .agents/ activos a la vez (skills duplicadas); al editar este repo puedes pausar el plugin o usar /compact.")
+        print(ui.dim("[AVISO Tokens] Plugin global + .agents/ activos a la vez; puedes usar `--pause-plugin` o `/compact`."))
     return 0
 
 
@@ -890,19 +933,22 @@ def cmd_office(args: argparse.Namespace) -> int:
 
 def cmd_wizard(args: argparse.Namespace) -> int:
     project_root, harness_root = find_roots(args.workspace)
-    menu = (
-        "\n=====================================================\n"
-        f"  IT Engine Lab v{HARNESS_VERSION} — Asistente Rápido en Español\n"
-        "=====================================================\n"
-        "  [1] Iniciar proyecto nuevo (0 tokens -> harness/specs/projects/)\n"
-        "  [2] Abrir Oficina Virtual 3D en vivo (--serve --open)\n"
-        "  [3] Instalar puentes (Antigravity/VS Code/Cursor) en otro repo\n"
-        "  [4] Ver salud del harness y reporte FinOps Gemini 4\n"
-        "  [5] Ver frases listas para copiar y pegar en el chat\n"
-        "  [6] Diagnóstico completo (gate check + budget FinOps + mapa de código)\n"
-        "  [0] Salir\n"
+    print(ui.header(f"IT Engine Lab v{HARNESS_VERSION} — Asistente Rápido en Español", str(project_root), "WIZARD", "gold"))
+    print(
+        ui.kv_box(
+            "Menú Principal",
+            [
+                (ui.gold("[1]"), "Iniciar proyecto nuevo (0 tokens -> harness/specs/projects/)"),
+                (ui.gold("[2]"), "Abrir Oficina Virtual 3D en vivo (--serve --open)"),
+                (ui.gold("[3]"), "Instalar puentes (Antigravity/VS Code/Cursor) en otro repo"),
+                (ui.gold("[4]"), "Ver salud del harness y reporte FinOps Gemini 4"),
+                (ui.gold("[5]"), "Ver frases listas para copiar y pegar en el chat"),
+                (ui.gold("[6]"), "Diagnóstico completo (gate check + budget FinOps + mapa de código)"),
+                (ui.dim("[0]"), "Salir"),
+            ],
+            accent="gold",
+        )
     )
-    print(menu)
     if getattr(args, "show_menu", False):
         return 0
 
@@ -957,10 +1003,10 @@ def cmd_gate(args: argparse.Namespace) -> int:
     if args.json:
         print(json.dumps(res, ensure_ascii=False, indent=2))
     else:
-        print(f"== Gate Check ({res['project']} · phase={res['phase']}/7) ==")
-        for g in res["gates"]:
-            print(f"  {g['status']:4s} {g['gate']} · {g['evidence']}")
-        print(f"== summary: {res['passed']} passed, {res['failed']} failed ==")
+        print(ui.header(f"Gate Check — {res['project']}", f"Phase {res['phase']}/7 · Strict G1-G7 Evidence", f"{res['passed']}/{res['passed'] + res['failed']} PASS", "ok" if res["ok"] else "err"))
+        g_rows = [[ui.bold(g["gate"]), ui.badge(g["status"], "ok" if g["status"] == "PASS" else "err"), g["evidence"]] for g in res["gates"]]
+        print(ui.table(["Gate", "Estado", "Evidencia"], g_rows))
+        print(f"Summary: {ui.bar(res['passed'], max(1, len(res['gates'])), 14)} {res['passed']} passed, {res['failed']} failed")
     return 1 if (args.strict and not res["ok"]) else 0
 
 
@@ -978,12 +1024,12 @@ def cmd_budget(args: argparse.Namespace) -> int:
     if args.json:
         print(json.dumps(res, ensure_ascii=False, indent=2))
     else:
-        print(
-            f"== Session FinOps Budget == routes={res['total_routes']} high_tier={res['high_tier_pct']}% "
-            f"session_events={res['latest_session_events']} dup_plugin={res['duplicate_plugin_active']}"
-        )
-        for rec in res["recommendations"]:
-            print(f"  - {rec}")
+        print(ui.header("Session FinOps Budget", f"routes={res['total_routes']} · high_tier={res['high_tier_pct']}% · events={res['latest_session_events']}", "FINOPS", "warn" if res["duplicate_plugin_active"] else "ok"))
+        rc = res.get("route_counts") or {}
+        tot_r = max(1, sum(rc.values()))
+        b_rows = [[t, ui.bar(int(rc.get(t, 0)), tot_r, 14, "info"), str(rc.get(t, 0))] for t in ("T0", "T1_fast", "T1", "T2", "T3")]
+        print(ui.table(["Tier", "Mezcla", "Rutas"], b_rows, right_cols={2}))
+        print(ui.kv_box("Recomendaciones", [(f"#{i + 1}", rec) for i, rec in enumerate(res["recommendations"])], accent="info"))
     return 0
 
 
@@ -1082,20 +1128,15 @@ def cmd_token_audit(args: argparse.Namespace) -> int:
     if args.json:
         print(json.dumps(res, ensure_ascii=False, indent=2))
     else:
-        print(f"# IT Engine Lab v{HARNESS_VERSION} — Token Audit @ {res['workspace']}")
-        print(
-            f"- Estático / turno: ~{res['total_tokens_per_turn']} tok "
-            f"(workspace: ~{res['workspace_tokens_per_turn']} tok | plugins activos: ~{res['plugins_tokens_per_turn']} tok)"
-        )
-        print(f"- Ahorro potencial inmediato: ~{res['potential_savings_tokens_per_turn']} tok/turno")
+        print(ui.header(f"IT Engine Lab v{HARNESS_VERSION} — Token Audit", res["workspace"], f"~{res['total_tokens_per_turn']} tok/turno", "warn" if res["potential_savings_tokens_per_turn"] > 0 else "ok"))
+        t_rows = []
         for s in res["sources"]:
             if s["bytes"] == 0 and s["skills"] == 0:
                 continue
-            st = "ON " if s["enabled"] else "OFF"
-            print(f"  [{st}] {s['name']:36s} {s['bytes']:6d} B  (~{s['tokens']:4d} tok/turno)")
-        print("## Recomendaciones")
-        for rec in res["recommendations"]:
-            print(f"  - {rec}")
+            st_b = ui.badge("ON", "ok") if s["enabled"] else ui.badge("OFF", "dim")
+            t_rows.append([st_b, s["name"], f"{s['bytes']} B", f"~{s['tokens']} tok", ui.bar(s["tokens"], max(1, res["total_tokens_per_turn"]), 10, "info")])
+        print(ui.table(["Estado", "Fuente", "Tamano", "Tokens/Turno", "Peso"], t_rows, right_cols={2, 3}))
+        print(ui.kv_box("Resumen & Recomendaciones", [("Workspace / Plugins", f"~{res['workspace_tokens_per_turn']} / ~{res['plugins_tokens_per_turn']} tok"), ("Ahorro inmediato", f"~{res['potential_savings_tokens_per_turn']} tok/turno"), *[(f"Rec #{i+1}", rec) for i, rec in enumerate(res["recommendations"])]], accent="gold"))
     return 0
 
 
@@ -1118,12 +1159,14 @@ def cmd_drift(args: argparse.Namespace) -> int:
         print(json.dumps(res, ensure_ascii=False, indent=2))
     else:
         status = "SYNC OK (0 drift)" if res["ok"] else f"DRIFT DETECTED ({res['drift_count']})"
-        print(f"# IT Engine Lab v{HARNESS_VERSION} — Drift Check @ {res['workspace']} -> {status}")
-        print(f"- Checked files: {res['checked_files']} | local_plugin={res['local_plugin_version'] or 'n/a'} | global_plugin={res['global_plugin_version'] or 'n/a'}")
-        for d in res["drifted"][:25]:
-            print(f"  - [{d['scope']}] {d['path']} -> {d['reason']}")
+        print(ui.header(f"IT Engine Lab v{HARNESS_VERSION} — Drift Check", f"{res['workspace']} -> {status}", status, "ok" if res["ok"] else "err"))
+        rows = [("Checked files", str(res["checked_files"])), ("local_plugin", str(res["local_plugin_version"] or "n/a")), ("global_plugin", str(res["global_plugin_version"] or "n/a"))]
         if res.get("synced"):
-            print(f"- Synced targets: {', '.join(res['synced'])}")
+            rows.append(("Synced targets", ", ".join(res["synced"])))
+        print(ui.kv_box("Integridad SHA-256", rows, accent="ok" if res["ok"] else "err"))
+        if res["drifted"]:
+            d_rows = [[d["scope"], d["path"], d["reason"]] for d in res["drifted"][:25]]
+            print(ui.table(["Scope", "Path", "Motivo"], d_rows))
     return 0 if res["ok"] else 1
 
 
@@ -1162,11 +1205,10 @@ def cmd_projects(args: argparse.Namespace) -> int:
     if args.json:
         print(json.dumps(payload, ensure_ascii=False, indent=2))
     else:
-        print(f"# IT Engine Lab v{HARNESS_VERSION} — SDD Projects ({len(items)}) | active={active_slug}")
-        for it in items:
-            mark = "*" if it["active"] else " "
-            flags = " ".join(k for k in ("spec", "plan", "tasks", "credentials") if it[k])
-            print(f"  [{mark}] {it['slug']:28s} ({flags or 'empty'})")
+        print(ui.header(f"IT Engine Lab v{HARNESS_VERSION} — SDD Projects ({len(items)})", f"{project_root} · active={active_slug}", active_slug, "info"))
+        p_rows = [[ui.badge("ACTIVE", "ok") if it["active"] else "", it["slug"], " ".join(k for k in ("spec", "plan", "tasks", "credentials") if it[k]) or "empty"] for it in items]
+        if p_rows:
+            print(ui.table(["Estado", "Slug", "Artefactos"], p_rows))
     return 0
 
 
@@ -1177,14 +1219,14 @@ def cmd_replay(args: argparse.Namespace) -> int:
         print(json.dumps(rep, ensure_ascii=False, indent=2))
     else:
         usd = rep["finops_usd"]
-        print(f"# IT Engine Lab v{HARNESS_VERSION} — Session Replay ({rep['count']} eventos) @ {rep['workspace']}")
-        print(
-            f"- FinOps Est.: ${usd['est_actual_usd']:.4f} vs all-Carbon ${usd['est_all_carbon_usd']:.4f} "
-            f"(ahorro ~${usd['est_saved_usd']:.4f} / {usd['routing_saved_pct']}% · exec-test: ~{usd['exec_test_saved_tokens']} tok)"
-        )
+        print(ui.header(f"IT Engine Lab v{HARNESS_VERSION} — Session Replay ({rep['count']} eventos)", rep["workspace"], f"-{usd['routing_saved_pct']}% USD", "ok"))
+        print(ui.kv_box("FinOps USD", [("Estimado actual", f"${usd['est_actual_usd']:.4f} vs all-Carbon ${usd['est_all_carbon_usd']:.4f}"), ("Ahorro estimado", f"~${usd['est_saved_usd']:.4f} ({usd['routing_saved_pct']}%) · exec-test ~{usd['exec_test_saved_tokens']} tok")], accent="ok"))
+        r_rows = []
         for ev in rep["events"]:
-            extra = f" [{ev['decision']}]" if ev["decision"] else (f" [saved ~{ev['saved_tokens']} tok]" if ev["saved_tokens"] else "")
-            print(f"  {ev['ts'][11:19] or '--:--:--'} {ev['event']:11s} {ev['tier']:7s} {ev['agent']:18s} {ev['summary']}{extra}")
+            extra = f"[{ev['decision']}]" if ev["decision"] else (f"[saved ~{ev['saved_tokens']} tok]" if ev["saved_tokens"] else "")
+            r_rows.append([ev["ts"][11:19] or "--:--:--", ev["event"], ev["tier"], ev["agent"], f"{ev['summary']} {extra}".strip()])
+        if r_rows:
+            print(ui.table(["Hora", "Evento", "Tier", "Agente", "Resumen"], r_rows))
     return 0
 
 
@@ -1283,11 +1325,12 @@ def cmd_instinct(args: argparse.Namespace) -> int:
     elif not res.get("ok"):
         print(f"ERROR: {res.get('error')}", file=sys.stderr)
     elif act == "status":
-        print(f"# IT Engine Lab Instincts ({res['count']}) @ {project_root}")
-        for it in res["instincts"]:
-            print(f"  - [{it['scope']:7s} conf={it['confidence']:.2f} {it['domain']}] {it['id']}: {it['trigger']} -> {it['action']}")
+        print(ui.header(f"IT Engine Lab Instincts ({res['count']})", str(project_root), f"{res['count']} reglas", "info"))
+        i_rows = [[ui.badge(it["scope"], "ok" if it["scope"] == "global" else "info"), f"{it['confidence']:.2f}", ui.bar(it["confidence"], 0.9, 8), it["domain"], it["id"], it["action"][:55]] for it in res["instincts"]]
+        if i_rows:
+            print(ui.table(["Scope", "Conf", "Nivel", "Dominio", "ID", "Accion"], i_rows))
     elif act == "evolve":
-        print(f"# Instinct Evolve: {res['eligible_instincts']} high-conf instincts -> {len(res['proposals'])} cluster(s)")
+        print(ui.header("Instinct Evolve", f"{res['eligible_instincts']} high-conf instincts -> {len(res['proposals'])} cluster(s)", f"{len(res['proposals'])} clusters", "ok"))
         for pr in res["proposals"]:
             print(f"  - domain={pr['domain']} ({pr['count']}): {', '.join(pr['instinct_ids'])}")
     else:
@@ -1310,9 +1353,10 @@ def cmd_checkpoint(args: argparse.Namespace) -> int:
     elif not res.get("ok"):
         print(f"ERROR: {res.get('error')}", file=sys.stderr)
     elif act == "list":
-        print(f"# Checkpoints ({res['count']}) @ {project_root}")
-        for cp in res["checkpoints"]:
-            print(f"  - {cp['name']} | {cp['sha']} | gates={cp['gates_passed']}/{cp['gates_total']} | {cp['ts']}")
+        print(ui.header(f"Checkpoints ({res['count']})", str(project_root), f"{res['count']}", "info"))
+        c_rows = [[cp["name"], cp["sha"], f"{cp['gates_passed']}/{cp['gates_total']}", cp["ts"]] for cp in res["checkpoints"]]
+        if c_rows:
+            print(ui.table(["Nombre", "SHA", "Gates", "Fecha"], c_rows))
     elif act == "verify":
         cp = res["checkpoint"]
         print(f"Checkpoint '{cp['name']}' ({cp['sha']} -> {res['current_sha']}): files_changed={len(res['files_changed'])} dirty={res['dirty_count']} gates_delta={res['gates_delta']:+d}")
@@ -1323,7 +1367,16 @@ def cmd_checkpoint(args: argparse.Namespace) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=f"IT Engine Lab Universal Multi-IDE & CLI Tool (v{HARNESS_VERSION})")
+    raw_argv = list(sys.argv[1:] if argv is None else argv)
+    filtered_argv: list[str] = []
+    for tok in raw_argv:
+        if tok == "--no-color":
+            ui.set_color_override(False)
+        elif tok == "--color":
+            ui.set_color_override(True)
+        else:
+            filtered_argv.append(tok)
+    parser = argparse.ArgumentParser(description=f"IT Engine Lab Universal Multi-IDE & CLI Tool (v{HARNESS_VERSION}) [--color|--no-color]")
     sub = parser.add_subparsers(dest="subcmd", required=True)
 
     p_wizard = sub.add_parser("wizard", help="Interactive beginner-friendly Spanish menu")
@@ -1542,7 +1595,7 @@ def main(argv: list[str] | None = None) -> int:
     p_cp.add_argument("--json", action="store_true", help="Emit JSON output")
     p_cp.set_defaults(func=cmd_checkpoint)
 
-    ns = parser.parse_args(argv)
+    ns = parser.parse_args(filtered_argv)
     return int(ns.func(ns))
 
 

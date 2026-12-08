@@ -85,10 +85,10 @@ def run_v6_checks(check: Callable[[str, bool, str], None]) -> None:
         g_meta_after = harness_meta.read_plugin_meta(fake_global)
         check(
             "v6.0.0 harness_meta SSOT & CLI drift --fix repairs stale plugin preserving disabled flag",
-            harness_meta.HARNESS_VERSION == "6.2.0"
+            harness_meta.HARNESS_VERSION == "6.3.0"
             and p_dr1.returncode == 1 and dr1.get("drift_count", 0) >= 1
             and p_dr2.returncode == 0 and dr2.get("ok") is True
-            and g_meta_after["version"] == "6.2.0" and g_meta_after["disabled"] is True,
+            and g_meta_after["version"] == "6.3.0" and g_meta_after["disabled"] is True,
             f"rc1={p_dr1.returncode} rc2={p_dr2.returncode} after={g_meta_after}",
         )
 
@@ -313,9 +313,9 @@ function makeEl(id, tag) {
     addEventListener: () => {},
     getBoundingClientRect: () => ({ left: 0, top: 0, width: 1200, height: 700 }),
     getContext: () => ({
-      setTransform: () => {}, save: () => {}, restore: () => {}, clearRect: () => {}, fillRect: () => {},
+      setTransform: () => {}, transform: () => {}, save: () => {}, restore: () => {}, clearRect: () => {}, fillRect: () => {},
       strokeRect: () => {}, beginPath: () => {}, moveTo: () => {}, lineTo: () => {}, closePath: () => {},
-      arc: () => {}, ellipse: () => {}, fill: () => {}, stroke: () => {}, fillText: () => {},
+      arc: () => {}, arcTo: () => {}, ellipse: () => {}, fill: () => {}, stroke: () => {}, fillText: () => {}, setLineDash: () => {},
       createLinearGradient: () => ({ addColorStop: () => {} }), createRadialGradient: () => ({ addColorStop: () => {} }),
       measureText: t => ({ width: String(t).length * 6 }), quadraticCurveTo: () => {},
     }),
@@ -432,6 +432,12 @@ async function runChecks() {
   _MCP_READY = true;
   copySelectedPrompt(els["btn-copy-prompt"]);
   results.iframeCallsMcpCopy = postedMsgs.some(m => m && m.method === "tools/call" && m.params && m.params.name === "office_copy_text");
+
+  // 9. v6.3.0 True 3D drawScene + 1-click project switcher never throw
+  rotateCam(1);
+  drawScene(1.5);
+  results.drawSceneOk = true;
+  results.projectSwitcherBtns = renderProjectSwitcherHtml({ slug: "demo" }) === "" || STATE.projects_list.length >= 2;
 
   console.log(JSON.stringify(results));
 }
@@ -597,6 +603,29 @@ runChecks().catch(err => { console.error(err); process.exit(1); });
             and "runOfficeAudit" in fin_js_txt and "setOfficeWorkMode" in fin_js_txt,
             f"prom={prom.get('ok')} snip_b={len(snip.encode('utf-8'))} evo={len(evo.get('proposals') or [])} imp={imp_res} aud={aud_rep.get('overall_score')}/{aud_rep.get('max_score')}",
         )
+
+    # 11. v6.3.0 Colorized UI engine + True 3D monitors/TV + symmetrical walls + text/project selector fixes
+    import harness_ui  # noqa: E402
+
+    p_nocol = subprocess.run([sys.executable, str(cli), "audit", "--no-color", "--workspace", str(ROOT)], capture_output=True, text=True, timeout=15)
+    p_col = subprocess.run([sys.executable, str(cli), "status", "--color", "--workspace", str(ROOT)], capture_output=True, text=True, timeout=15)
+    rd_txt = (ROOT / "assets" / "office" / "js" / "renderer-details.js").read_text(encoding="utf-8")
+    mb_txt = (ROOT / "assets" / "office" / "js" / "mcp-bridge.js").read_text(encoding="utf-8")
+    ua_txt = (ROOT / "assets" / "office" / "js" / "ui-actions.js").read_text(encoding="utf-8")
+    css_txt = (ROOT / "assets" / "office" / "styles" / "base.css").read_text(encoding="utf-8")
+    ra_txt = (ROOT / "assets" / "office" / "js" / "renderer-agents.js").read_text(encoding="utf-8")
+    rw_txt = (ROOT / "assets" / "office" / "js" / "renderer-world.js").read_text(encoding="utf-8")
+    check(
+        "v6.3.0 colorized CLI (harness_ui --color/--no-color), 3D screens/TV (ctx.transform), symmetrical pavilion, animated props & selector/select fix",
+        p_nocol.returncode == 0 and "\x1b[" not in p_nocol.stdout and "80/80" in p_nocol.stdout
+        and p_col.returncode == 0 and "\x1b[" in p_col.stdout and "IT Engine Lab Status" in harness_ui.strip_ansi(p_col.stdout)
+        and "drawProjectedScreen3D" in rd_txt and "ctx.transform(" in rd_txt and "drawWallTv3D" in rd_txt and "drawWestWindow" in rd_txt
+        and '"SELECT"' in mb_txt and "_SELECT_HOLD_UNTIL" in mb_txt
+        and "switchOfficeProject(" in ua_txt and "Cambiar proyecto:" in ua_txt
+        and "#ins-body" in css_txt and "user-select: text" in css_txt
+        and "0.58" in ra_txt and 'rt.mode === "whiteboard"' in ra_txt and "21.58" in rw_txt,
+        f"nocol={p_nocol.returncode} col={'\x1b[' in p_col.stdout} 3d={'ctx.transform(' in rd_txt} sel={'SELECT' in mb_txt}",
+    )
 
 
 if __name__ == "__main__":

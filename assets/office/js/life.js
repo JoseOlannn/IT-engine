@@ -74,6 +74,17 @@ function _pickAmbientSpot(s, idx) {
   return { x: g.x, z: g.z, mode: "garden" };
 }
 
+function _modeActivityLabel(mode, s) {
+  if (mode === "coffee") return "Cafe & pausa activa";
+  if (mode === "meeting") return "Revisando KPIs en TV";
+  if (mode === "whiteboard") return "Bocetando en pizarra";
+  if (mode === "racks") return "Checando servidores";
+  if (mode === "chat") return "Sincronizando con equipo";
+  if (mode === "lounge") return "Leyendo specs";
+  if (mode === "garden") return "Despejando ideas en patio";
+  return s.last_action || (s.quips && s.quips[0]) || s.duty;
+}
+
 function syncRuntimeAgents() {
   const curPhase = Number(STATE.project?.phase || 1);
   const live = STATE.live || {};
@@ -94,11 +105,12 @@ function syncRuntimeAgents() {
         quipIdx: 0, working: false, partnerId: "",
         liveModel: s.model || "Gemini 4 Neon", liveEffort: s.effort || "Medio"
       };
-      if (idx % 6 === 1) {
-        const pools = [ACTIVITY_SPOTS.coffee, ACTIVITY_SPOTS.meeting, ACTIVITY_SPOTS.whiteboard, ACTIVITY_SPOTS.lounge, ACTIVITY_SPOTS.garden];
-        const mNames = ["coffee", "meeting", "whiteboard", "lounge", "garden"];
-        const k = Math.floor(idx / 6) % pools.length;
+      if (idx % 4 === 1) {
+        const pools = [ACTIVITY_SPOTS.coffee, ACTIVITY_SPOTS.meeting, ACTIVITY_SPOTS.whiteboard, ACTIVITY_SPOTS.racks, ACTIVITY_SPOTS.lounge, ACTIVITY_SPOTS.garden];
+        const mNames = ["coffee", "meeting", "whiteboard", "racks", "lounge", "garden"];
+        const k = Math.floor(idx / 4) % pools.length;
         const pt = pools[k][idx % pools[k].length];
+        rtNew.bubbleText = _modeActivityLabel(mNames[k], s);
         setAgentTarget(rtNew, pt.x, pt.z, mNames[k]);
       }
       AGENTS_RUNTIME[s.id] = rtNew;
@@ -153,6 +165,7 @@ function stepLife(nowMs, dt) {
       rt.quipIdx = (rt.quipIdx + 1) % quips.length;
       rt.bubbleText = s.last_action || quips[rt.quipIdx];
       const sp = _pickAmbientSpot(s, idx);
+      rt.bubbleText = sp.mode === "desk" ? (s.last_action || quips[rt.quipIdx]) : _modeActivityLabel(sp.mode, s);
       setAgentTarget(rt, sp.x, sp.z, sp.mode);
     }
 

@@ -2,6 +2,14 @@
 
 All notable changes to **IT Engine Lab** are documented in this file.
 
+## [6.3.0] - 2026-12-08
+### Added & Improved
+- **Visual Colorized CLI Engine (`scripts/harness_ui.py`)**: Pure Python 3 stdlib box banners (`╭─╮`), Unicode/ASCII-safe tables, progress bars, and semantic ANSI color badges (`PASS`, `FAIL`, `DENY`, `ASK`, `SYNC OK`, `A+`) with native Windows VT100 support and automatic `--json` / `NO_COLOR` / `--no-color` / `--color` handling across all `harness_cli.py` commands.
+- **True-3D Projected Monitors & Wall TV (`assets/office/js/renderer-details.js`, `renderer-world.js`)**: Replaced flat 2D monitor/TV overlays with true 3D affine-projected screens (`drawProjectedScreen3D` via `ctx.transform`, back-face culling, 3D stands & bezels, `drawWallTv3D`) so screens stay physically locked at every 360° camera angle.
+- **Symmetrical Studio Pavilion**: Uniform slab margins (`0.4` symmetric skirt), perimeter curbs & corner pillars (`x=21.58`, `z=15.52`), West wall windows (`drawWestWindow`), and flush Suite 4 closure without altering the 26-desk / 51-seat collision-free floor plan.
+- **Living Agent Activities & Props (`renderer-agents.js`, `life.js`)**: Raised Focus-mode ambient visibility (`0.25 -> 0.58`), started ambient agents at activity hubs immediately on boot, and added animated typing code sparks, coffee cup + steam, whiteboard marker sketching, server rack diagnostic tablet, and chat/meeting bubbles.
+- **Inspector Project Switcher & Text Selection Fix (`ui-actions.js`, `mcp-bridge.js`, `base.css`)**: Replaced clipped native `<select>` with direct 1-click project pill buttons, shielded active interactions from 1.5s polling redraws, and enabled `user-select: text` inside Inspector cards (`#ins-body`, `.card`).
+
 ## [6.2.0] - 2026-12-08
 ### Added
 - **Anti-Sabotage Guardrails (`scripts/agy_hooks_src.py`, `critical-actions.txt`)**:

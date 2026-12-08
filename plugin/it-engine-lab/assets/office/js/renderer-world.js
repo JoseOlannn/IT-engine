@@ -56,40 +56,6 @@ function pushPrism(drawList, x, y, z, w, h, d, topCol, leftCol, rightCol, border
   });
 }
 
-function drawScreenPixels(px, py, pw, ph, kind, t, theme) {
-  ctx.fillStyle = "#2B1D12"; ctx.fillRect(px - pw * 0.5, py - ph, pw, ph);
-  const step = Math.floor(t * 2.5) % 4;
-  if (kind === "radar" || kind === "sec") {
-    ctx.strokeStyle = theme.accent; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(px, py - ph * 0.5, Math.min(pw, ph) * 0.32, 0, Math.PI * 2); ctx.stroke();
-    ctx.fillStyle = "#EE921D"; ctx.fillRect(px + (step - 2), py - ph * 0.6, 2, 2);
-  } else if (kind === "kpi" || kind === "finops" || kind === "metrics") {
-    [theme.accent, "#F6CE55", "#5B9CE6"].forEach((col, i) => {
-      const bh = 2 + ((i + step) % 3) * (ph * 0.22);
-      ctx.fillStyle = col; ctx.fillRect(px - pw * 0.32 + i * (pw * 0.22), py - 2 - bh, pw * 0.16, bh);
-    });
-  } else {
-    const colA = (kind === "test" || kind === "server") ? "#7EC068" : "#F6CE55";
-    const colB = (kind === "diff" || kind === "vault") ? "#EE921D" : "#5B9CE6";
-    for (let l = 0; l < 3; l++) { ctx.fillStyle = l === step % 3 ? colA : colB; ctx.fillRect(px - pw * 0.36, py - ph + 2 + l * 3, pw * (0.45 + ((l + step) % 2) * 0.25), 1.5); }
-  }
-}
-
-function pushMonitor(drawList, x, y, z, screenKind, t, theme) {
-  drawList.push({
-    depth: isoProject(x, y, z).depth + 0.08,
-    draw: () => {
-      const p = isoProject(x, y + 0.52, z), pw = Math.max(10, CAM.zoom * 0.42), ph = Math.max(7, CAM.zoom * 0.28);
-      if (theme.screenGlow > 0.15) {
-        ctx.fillStyle = "rgba(246,206,85," + (0.12 * theme.screenGlow) + ")";
-        ctx.beginPath(); ctx.ellipse(p.sx, p.sy + 4, pw * 0.72, ph * 0.42, 0, 0, Math.PI * 2); ctx.fill();
-      }
-      ctx.fillStyle = "#5C432C"; ctx.fillRect(p.sx - 1.5, p.sy, 3, 4);
-      ctx.fillStyle = "#3B2818"; ctx.fillRect(p.sx - pw * 0.5 - 1, p.sy - ph - 1, pw + 2, ph + 2);
-      drawScreenPixels(p.sx, p.sy, pw, ph, screenKind, t, theme);
-    }
-  });
-}
-
 function drawRoomBanner(wx, wz, label, theme) {
   const p = isoProject(wx, 1.55, wz), ink = CURRENT_THEME === "night" ? "#8C7055" : "#3B2818";
   ctx.font = "800 10px ui-sans-serif, system-ui, sans-serif";
@@ -104,8 +70,8 @@ function drawRoomBanner(wx, wz, label, theme) {
 
 function buildWorldDrawList(drawList, t, theme) {
   const ink = CURRENT_THEME === "night" ? "rgba(140,112,85,0.45)" : "rgba(59,40,24,0.42)";
-  pushFloorPoly(-0.35, -0.35, 22.9, 16.5, -0.09, "rgba(59,40,24,0.12)", null);
-  pushFloorPoly(-0.6, -0.6, 22.6, 16.2, -0.05, theme.slab, ink);
+  pushFloorPoly(-0.2, -0.2, 22.6, 16.5, -0.09, "rgba(59,40,24,0.13)", null);
+  pushFloorPoly(-0.4, -0.4, 22.4, 16.3, -0.05, theme.slab, ink);
   pushFloorPoly(0.4, 0.4, 8.8, 9.4, 0, theme.woodFloor, ink);
   drawFloorGrid(0.4, 0.4, 8.8, 9.4, 8.4, 0.9, "rgba(59,40,24,0.10)");
   pushFloorPoly(0.4, 9.5, 8.8, 12.5, 0, theme.aiFloor, ink);
@@ -125,8 +91,14 @@ function buildWorldDrawList(drawList, t, theme) {
   pushPrism(drawList, 0.4, 0, 0.3, 8.5, 1.35, 0.14, theme.wallTop, theme.wallLeft, theme.wallRight, ink);
   pushPrism(drawList, 8.9, 0, 0.3, 6.3, 1.35, 0.14, theme.wallTop, theme.wallLeft, theme.wallRight, ink);
   pushPrism(drawList, 15.2, 0, 0.3, 6.4, 1.35, 0.14, theme.wallTop, theme.wallLeft, theme.wallRight, ink);
-  pushPrism(drawList, 0.3, 0, 0.3, 0.14, 1.35, 15.2, theme.wallTop, theme.wallLeft, theme.wallRight, ink);
-  [2.2, 6.2, 10.2, 14.0, 17.8].forEach(wx => drawWindowAndLight(drawList, wx, 0.44, 2.1, theme));
+  pushPrism(drawList, 0.3, 0, 0.3, 0.14, 1.35, 15.26, theme.wallTop, theme.wallLeft, theme.wallRight, ink);
+  pushPrism(drawList, 21.6, 0, 0.3, 0.14, 0.24, 15.26, theme.wallTop, theme.wallLeft, theme.wallRight, ink);
+  pushPrism(drawList, 0.3, 0, 15.52, 21.44, 0.24, 0.14, theme.wallTop, theme.wallLeft, theme.wallRight, ink);
+  pushPrism(drawList, 21.58, 0, 0.28, 0.18, 1.35, 0.18, theme.wallTop, theme.wallLeft, theme.wallRight, ink);
+  pushPrism(drawList, 0.28, 0, 15.5, 0.18, 1.35, 0.18, theme.wallTop, theme.wallLeft, theme.wallRight, ink);
+  pushPrism(drawList, 21.58, 0, 15.5, 0.18, 1.35, 0.18, theme.wallTop, theme.wallLeft, theme.wallRight, ink);
+  [1.8, 5.6, 9.8, 13.8, 17.8].forEach(wx => drawWindowAndLight(drawList, wx, 0.44, 2.0, theme));
+  [2.1, 6.6, 11.4].forEach(wz => drawWestWindow(drawList, 0.44, wz, 2.0, theme));
 
   for (let i = 0; i < 4; i++) {
     const sx = 9.0 + i * 3.1;
@@ -135,9 +107,9 @@ function buildWorldDrawList(drawList, t, theme) {
     pushFloorPoly(sx + 2.35, 4.08, sx + 3.05, 4.24, 0.006, "rgba(90,148,70,0.16)", null);
     if (i > 0) pushPrism(drawList, sx, 0, 0.44, 0.12, 1.25, 3.7, theme.wallTop, theme.wallLeft, theme.wallRight);
     const suiteStaff = STATE.staff.filter(st => st.room === ("suite-" + (i + 1)));
-    const screens = suiteStaff.length ? suiteStaff.map(st => st.screen || "arch") : ["arch"];
-    drawDeskStation(drawList, sx + 0.30, 1.65, 2.30, 0.72, "#FFFDF8", "#C7B89E", screens, t, theme, true);
+    drawDeskStation(drawList, sx + 0.30, 1.65, 2.30, 0.72, "#FFFDF8", "#C7B89E", suiteStaff.length ? suiteStaff.map(st => st.screen || "arch") : ["arch"], t, theme, true);
   }
+  pushPrism(drawList, 21.58, 0, 0.44, 0.14, 1.35, 3.76, theme.wallTop, theme.wallLeft, theme.wallRight, ink);
 
   pushPrism(drawList, 0.85, 0, 7.05, 0.72, 0.42, 1.45, "#6F5A45", "#5C432C", "#3B2818");
   pushPrism(drawList, 0.85, 0.42, 7.05, 0.22, 0.36, 1.45, "#8C7055", "#6F5A45", "#4D3723");
@@ -145,6 +117,10 @@ function buildWorldDrawList(drawList, t, theme) {
   [0.7, 8.3, 20.9].forEach(px => drawLayeredPlant(drawList, px, 0.6, t));
   drawLayeredPlant(drawList, 0.7, 14.8, t);
   pushPrism(drawList, 1.8, 0.25, 0.48, 3.4, 1.1, 0.1, "#FFFDF8", "#EFE9DC", "#D6CCB8", "#3B2818");
+  drawList.push({
+    depth: isoProject(3.5, 0.8, 0.60).depth + 0.05,
+    draw: () => drawProjectedScreen3D(1.94, 0.35, 0.585, 5.06, 1.25, "arch", t, theme)
+  });
 
   [[1.1,1.65],[4.7,1.65],[1.1,4.05],[4.7,4.05]].forEach((pos, idx) => {
     drawDeskStation(drawList, pos[0], pos[1], 2.8, 0.72, "#FFFDF8", "#D6CCB8", [idx % 2 === 0 ? "arch" : "etl", idx % 2 === 0 ? "ui" : "kpi"], t, theme, idx === 2);
@@ -161,8 +137,7 @@ function buildWorldDrawList(drawList, t, theme) {
 
   pushFloorPoly(13.2, 5.05, 16.4, 6.25, 0.005, "rgba(59,40,24,0.12)", null);
   pushPrism(drawList, 13.4, 0, 5.15, 2.8, 0.45, 1.0, "#9a6b3f", "#78512d", "#5c3c20", "rgba(59,40,24,0.22)");
-  pushPrism(drawList, 13.3, 0.45, 4.55, 2.8, 1.0, 0.1, "#3B2818", "#4D3723", "#2B1D12");
-  drawList.push({ depth: isoProject(14.7, 0.9, 4.62).depth + 0.05, draw: () => { const p = isoProject(14.7, 0.95, 4.66); drawScreenPixels(p.sx, p.sy, Math.max(20, CAM.zoom * 1.1), Math.max(11, CAM.zoom * 0.5), "finops", t, theme); } });
+  drawWallTv3D(drawList, 13.3, 0.46, 4.54, 2.8, 1.0, t, theme);
   [13.9, 14.9, 15.9].forEach(mx => drawChairSimple(drawList, mx, 6.35));
 
   pushPrism(drawList, 17.8, 0, 5.15, 2.6, 0.52, 0.78, "#FFFDF8", "#E5DBC8", "#C7B89E");

@@ -10,11 +10,9 @@ function _legacyCopy(text) {
     const ta = document.createElement("textarea");
     ta.value = text; ta.setAttribute("readonly", ""); ta.style.cssText = "position:fixed;top:-9999px;left:-9999px;opacity:0;";
     document.body.appendChild(ta); ta.focus(); ta.select(); ta.setSelectionRange(0, text.length);
-    const ok = document.execCommand("copy"); document.body.removeChild(ta);
-    return Boolean(ok);
+    const ok = document.execCommand("copy"); document.body.removeChild(ta); return Boolean(ok);
   } catch (_) { return false; }
 }
-
 function _selectElementText(el) {
   if (!el) return;
   try {
@@ -22,7 +20,6 @@ function _selectElementText(el) {
     if (window.getSelection && document.createRange) { const r = document.createRange(); r.selectNodeContents(el); const s = window.getSelection(); s.removeAllRanges(); s.addRange(r); }
   } catch (_) {}
 }
-
 function _setCopyFeedback(msg) {
   _UI_CACHE.copyFeedback = msg || "";
   const fb = document.getElementById("prompt-copy-feedback");
@@ -76,18 +73,12 @@ function sendSelectedPromptToChat(btnEl) {
 function _officeApiCall(httpMethod, httpPath, mcpTool, bodyObj) {
   if (typeof isStandaloneHttp === "function" && isStandaloneHttp()) {
     const opts = { method: httpMethod, cache: "no-store", headers: {} };
-    if (httpMethod === "POST") {
-      opts.headers["Content-Type"] = "application/json";
-      opts.body = JSON.stringify(bodyObj || {});
-    }
+    if (httpMethod === "POST") { opts.headers["Content-Type"] = "application/json"; opts.body = JSON.stringify(bodyObj || {}); }
     return fetch(httpPath, opts).then(r => r.json());
   }
   if (typeof _MCP_READY !== "undefined" && _MCP_READY && typeof mcpCallTool === "function") {
     return mcpCallTool(mcpTool, bodyObj || {}).then(res => {
-      if (res && res.isError && !res.structuredContent) {
-        const msg = ((res.content || [])[0] || {}).text || "MCP error";
-        return { mcp_error: msg, ok: false };
-      }
+      if (res && res.isError && !res.structuredContent) { return { mcp_error: ((res.content || [])[0] || {}).text || "MCP error", ok: false }; }
       return (res && res.structuredContent) || res || {};
     });
   }
@@ -195,15 +186,22 @@ function openArtifactInIde(uri, btnEl) {
 function renderProjectSwitcherHtml(proj) {
   const list = Array.isArray(STATE.projects_list) ? STATE.projects_list : [];
   if (list.length < 2) return "";
-  const opts = list.map(p => `<option value="${escHtml(p.slug)}" ${p.slug === proj.slug ? "selected" : ""}>${escHtml(p.slug)}</option>`).join("");
-  return `<div style="display:flex;align-items:center;gap:6px;margin-top:6px;"><span style="font-size:10px;color:#6F5A45;">Proyecto:</span><select id="proj-switch-select" class="input-sm" style="padding:3px 6px;font-size:10px;" onchange="switchOfficeProject(this.value)">${opts}</select></div>`;
+  const btns = list.map(p => `<button class="tb-btn ${p.slug === proj.slug ? "active" : ""}" onclick="switchOfficeProject('${escHtml(p.slug)}')">${escHtml(p.slug)}</button>`).join("");
+  return `<div style="margin-top:6px;"><div style="font-size:10px;color:#6F5A45;margin-bottom:4px;">Cambiar proyecto:</div><div class="action-row">${btns}</div><div id="proj-switch-out" style="font-size:10px;color:#6F5A45;margin-top:3px;"></div></div>`;
 }
 
 function switchOfficeProject(slug) {
   if (!slug) return;
+  const outEl = document.getElementById("proj-switch-out");
+  if (outEl) outEl.textContent = "Cambiando a " + slug + "...";
   _officeApiCall("POST", "/api/project/switch", "office_switch_project", { slug }).then(rep => {
-    if (rep && rep.ok && typeof pollLiveStateNow === "function") pollLiveStateNow();
-  }).catch(() => {});
+    if (rep && rep.ok) {
+      if (STATE && STATE.project) { STATE.project.slug = slug; STATE.project.name = slug; STATE.project.display_name = slug; }
+      if (outEl) outEl.textContent = "Proyecto activo: " + slug;
+      if (typeof renderDrawer === "function") renderDrawer();
+      if (typeof pollLiveStateNow === "function") setTimeout(pollLiveStateNow, 150);
+    } else if (outEl) { outEl.textContent = "Snapshot estatico: usa --serve o MCP para cambiar proyecto."; }
+  }).catch(() => { if (outEl) outEl.textContent = "No se pudo cambiar proyecto."; });
 }
 
 function exportOfficeReport() {

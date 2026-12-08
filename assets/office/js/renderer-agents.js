@@ -63,11 +63,11 @@ function pushPerson(drawList, staff, rt, t, theme) {
       const dimIdle = typeof FOCUS_MODE !== "undefined" && FOCUS_MODE && !isRelevant;
       const isSeated = !moving && (rt.mode === "desk" || rt.mode === "lounge");
       const isTyping = isSeated && rt.mode === "desk" && (isWorking || Math.sin(t * 0.65 + seed) > -0.45);
-      const bob = moving ? Math.abs(Math.sin(t * 10.5 + seed)) * 0.10 : (isTyping ? Math.sin(t * 5.2 + seed) * 0.018 : Math.sin(t * 1.8 + seed) * 0.01);
+      const bob = moving ? Math.abs(Math.sin(t * 10.5 + seed)) * 0.11 : (isTyping ? Math.sin(t * 6.2 + seed) * 0.022 : Math.sin(t * 2.0 + seed) * 0.012);
       const base = isoProject(rt.curX, isSeated ? 0.15 : 0.04, rt.curZ), head = isoProject(rt.curX, (isSeated ? 0.72 : 0.78) + bob, rt.curZ), sc = Math.max(0.58, CAM.zoom / 27);
 
       ctx.save();
-      if (dimIdle) ctx.globalAlpha = 0.25;
+      if (dimIdle) ctx.globalAlpha = 0.58;
       ctx.fillStyle = "rgba(59,40,24,0.20)";
       ctx.beginPath(); ctx.ellipse(base.sx, base.sy + 2 * sc, 9 * sc, 4.5 * sc, 0, 0, Math.PI * 2); ctx.fill();
       if (isWorking) {
@@ -111,8 +111,23 @@ function pushPerson(drawList, staff, rt, t, theme) {
         ctx.beginPath(); ctx.moveTo(base.sx + 6 * sc, torsoTop + 3 * sc); ctx.lineTo(base.sx + 8.5 * sc, torsoTop + 9 * sc - armSwing); ctx.stroke();
       }
 
-      if (rt.mode === "coffee" && !moving) { ctx.fillStyle = "#FFFDF8"; ctx.fillRect(base.sx + 7.5 * sc, torsoTop + 5 * sc + Math.sin(t * 3 + seed) * sc, 3.4 * sc, 4 * sc); }
-      else if (staff.accessory === "tablet" || staff.accessory === "clipboard") { ctx.fillStyle = staff.accessory === "tablet" ? "#4A7C3A" : "#B4690E"; ctx.fillRect(base.sx + 7 * sc, torsoTop + 5.5 * sc, 4.5 * sc, 5.5 * sc); }
+      if (rt.mode === "coffee" && !moving) {
+        const cupY = torsoTop + 4 * sc + Math.sin(t * 3.5 + seed) * 1.5 * sc;
+        ctx.fillStyle = "#FFFDF8"; ctx.fillRect(base.sx + 7.5 * sc, cupY, 3.6 * sc, 4.2 * sc);
+        ctx.fillStyle = "rgba(255,253,248,0.65)"; ctx.beginPath(); ctx.arc(base.sx + 9 * sc, cupY - 2.5 * sc - ((t * 4 + seed) % 3), 1.3 * sc, 0, Math.PI * 2); ctx.fill();
+      } else if (rt.mode === "whiteboard" && !moving) {
+        const wy = torsoTop - 1 * sc + Math.sin(t * 7 + seed) * 2.5 * sc;
+        ctx.strokeStyle = "#3B2818"; ctx.lineWidth = 1.4 * sc; ctx.beginPath(); ctx.moveTo(base.sx + 6 * sc, torsoTop + 3 * sc); ctx.lineTo(base.sx + 10.5 * sc, wy); ctx.stroke();
+        ctx.fillStyle = "#EE921D"; ctx.fillRect(base.sx + 10 * sc, wy - 1.5 * sc, 2.2 * sc, 3.2 * sc);
+      } else if (rt.mode === "racks" && !moving) {
+        ctx.fillStyle = "#1E344D"; ctx.fillRect(base.sx + 6.5 * sc, torsoTop + 4 * sc, 5 * sc, 6.2 * sc);
+        ctx.fillStyle = Math.sin(t * 5 + seed) > 0 ? "#5B9CE6" : "#7EC068"; ctx.fillRect(base.sx + 7.3 * sc, torsoTop + 5 * sc, 3.4 * sc, 4 * sc);
+      } else if ((rt.mode === "chat" || rt.mode === "meeting") && !moving) {
+        const dotShift = Math.floor(t * 3 + seed) % 3;
+        for (let di = 0; di < 3; di++) { ctx.fillStyle = di === dotShift ? "#4A7C3A" : "#C7B89E"; ctx.beginPath(); ctx.arc(head.sx + (di - 1) * 3.2 * sc, head.sy - 10 * sc, 1.3 * sc, 0, Math.PI * 2); ctx.fill(); }
+      } else if (isTyping && Math.sin(t * 4.5 + seed) > 0.1) {
+        ctx.fillStyle = isWorking ? "#7EC068" : "#F6CE55"; ctx.beginPath(); ctx.arc(base.sx + (Math.sin(t * 9 + seed) * 3) * sc, torsoTop + 2 * sc, 1.4 * sc, 0, Math.PI * 2); ctx.fill();
+      } else if (staff.accessory === "tablet" || staff.accessory === "clipboard") { ctx.fillStyle = staff.accessory === "tablet" ? "#4A7C3A" : "#B4690E"; ctx.fillRect(base.sx + 7 * sc, torsoTop + 5.5 * sc, 4.5 * sc, 5.5 * sc); }
       else if (staff.accessory === "shield") { ctx.fillStyle = "#9f1239"; ctx.beginPath(); ctx.arc(base.sx - 9 * sc, torsoTop + 8 * sc, 3.6 * sc, 0, Math.PI * 2); ctx.fill(); }
 
       const hx = head.sx, hy = head.sy, lookX = moving ? (rt.facingX || 0) * 1.1 * sc : (isTyping ? Math.sin(t * 2.1 + seed) * 0.7 * sc : 0);
@@ -154,7 +169,7 @@ function pushPerson(drawList, staff, rt, t, theme) {
 
       HIT_BOXES.push({ id: staff.id, x: hx - 14 * sc, y: py, w: Math.max(28 * sc, tw), h: 44 * sc });
 
-      if (isWorking || isSelected || isHovered || (!FOCUS_MODE && ROTATING_SPEAKERS.includes(staff.id))) {
+      if (isWorking || isSelected || isHovered || ROTATING_SPEAKERS.includes(staff.id)) {
         const msg = rt.bubbleText || staff.last_action || ((staff.quips && staff.quips[0]) || staff.duty);
         const shortMsg = msg.length > 44 ? msg.slice(0, 42) + "..." : msg;
         ctx.font = "700 10px ui-sans-serif, system-ui, sans-serif";

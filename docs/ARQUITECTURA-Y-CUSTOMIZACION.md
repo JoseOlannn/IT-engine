@@ -1,10 +1,10 @@
-# Arquitectura, Multi-IDE y Cómo Extender el Harness (`v6.2.0 Enterprise`)
+# Arquitectura, Multi-IDE y Cómo Extender el Harness (`v6.3.0 Enterprise`)
 
 ## Estructura del Repositorio y Componentes Clave
 
 - **`AGENTS.md` / `GEMINI.md` / `CONSTITUTION.md`** — reglas siempre activas (11 Artículos), router y tabla de roles.
 - **`harness/models/routing.yaml` y `scripts/routing_engine.py`** — motor único y unificado de enrutamiento adaptativo multi-runtime y niveles de esfuerzo Gemini 4 (`Bajo` → `Muy Alto`), gestionando sincronización y persistencia por turno.
-- **`scripts/harness_meta.py` y `scripts/harness_secrets.py`** — Single Source of Truth de versión (`6.2.0`), perfiles (`enterprise`/`tech`/`business`/`lean` + `.harness-profile.json` por repo), detector/reparador de drift (`drift --fix`) y motor unificado de detección de secretos (hooks + Gate G4 + `pre-commit` + export de instintos).
+- **`scripts/harness_meta.py`, `scripts/harness_ui.py` y `scripts/harness_secrets.py`** — Single Source of Truth de versión (`6.3.0`), perfiles (`enterprise`/`tech`/`business`/`lean` + `.harness-profile.json` por repo), motor CLI visual ANSI (`--color`/`--no-color`), detector/reparador de drift (`drift --fix`) y motor unificado de detección de secretos (hooks + Gate G4 + `pre-commit` + export de instintos).
 - **`scripts/agy_hooks_src.py`, `scripts/harness_hookify.py` y `scripts/harness_instincts.py`** — guardrails (`124` reglas deny/ask + protección anti-sabotaje de linters + anti-bypass Git inteligente + aviso de debug residual en `stop-gate`), perfiles de rigor (`minimal|standard|strict`), reglas declarativas `.agents/hookify/*.md`, instintos atómicos `project`/`global` (`0.3–0.9`) y rotación `audit.jsonl`.
 - **`scripts/harness_audit.py`** — motor determinista de auditoría Scorecard `/80` (8 categorías reproducible + `top_actions`).
 - **`scripts/office_data.py`, `scripts/office_roster.py`, `scripts/render_office_snapshot.py`, `scripts/office_mcp_server.py`** — telemetría en vivo, FinOps USD, Control v6.2, catálogo de 51 especialistas y servidor MCP con **13 tools** (`open_virtual_office`, `office_get_state`, `office_run_doctor`, `office_run_gate_check`, `office_token_audit`, `office_generate_handoff`, `office_test_guard`, `office_read_artifact`, `office_copy_text`, `office_switch_project`, `office_export_report`, `office_run_audit`, `office_set_mode`).

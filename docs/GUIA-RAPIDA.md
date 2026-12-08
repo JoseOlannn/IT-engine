@@ -1,4 +1,4 @@
-# Guía Rápida — IT Engine Lab v6.2.0 Enterprise (en 2 minutos)
+# Guía Rápida — IT Engine Lab v6.3.0 Enterprise (en 2 minutos)
 
 No necesitas aprender decenas de comandos para usar todo el sistema. Aquí tienes el camino más rápido para aprovechar los **51 especialistas** (Ingeniería + Marketing/GTM + Ventas + Legal + Finanzas), los **niveles de esfuerzo adaptativo Gemini 4** y la **Oficina Virtual**.
 
