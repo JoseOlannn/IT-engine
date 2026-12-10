@@ -147,8 +147,9 @@ function syncRuntimeAgents() {
     }
   });
 
-  if (typeof AUTO_FOLLOW !== "undefined" && AUTO_FOLLOW && liveFresh && VIEW_MODE === "studio" && typeof focusRoom === "function") {
-    const targetObj = STATE.staff.find(x => x.id === (calleeId || activeId));
+  const followTarget = calleeId || (activeId && activeId !== "orquestador" ? activeId : "");
+  if (typeof AUTO_FOLLOW !== "undefined" && AUTO_FOLLOW && liveFresh && live.status === "running" && followTarget && VIEW_MODE === "studio" && typeof focusRoom === "function") {
+    const targetObj = STATE.staff.find(x => x.id === followTarget);
     const rm = targetObj ? targetObj.room : "";
     const roomKey = rm.startsWith("suite") ? "suites" : (rm === "wood-cowork" ? "cowork" : (rm === "ai-hub" ? "ai-hub" : (rm === "business-hub" ? "business" : (rm === "purple-lab" ? "purple-lab" : (rm ? "garden" : "")))));
     if (roomKey && roomKey !== LAST_AUTO_ROOM) { LAST_AUTO_ROOM = roomKey; focusRoom(roomKey); }
@@ -159,9 +160,9 @@ function stepLife(nowMs, dt) {
   if (nowMs - LAST_SPEAKER_SWAP > 4500) {
     LAST_SPEAKER_SWAP = nowMs;
     const activePool = STATE.staff.filter(s => { const r = AGENTS_RUNTIME[s.id]; return r && (r.working || r.hot || r.inPhase); }).map(s => s.id);
-    const pool = activePool.length >= 2 ? activePool : STATE.staff.map(s => s.id);
-    const i1 = Math.floor(Math.random() * pool.length), i2 = (i1 + 1 + Math.floor(Math.random() * Math.max(1, pool.length - 1))) % pool.length;
-    ROTATING_SPEAKERS = [pool[i1], pool[i2]];
+    const pool = activePool.length >= 1 ? activePool : STATE.staff.map(s => s.id);
+    const i1 = Math.floor(Math.random() * pool.length);
+    ROTATING_SPEAKERS = [pool[i1]];
   }
 
   STATE.staff.forEach((s, idx) => {

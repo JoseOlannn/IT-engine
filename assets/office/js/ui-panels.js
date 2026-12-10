@@ -25,7 +25,7 @@ function focusRoom(roomKey) {
   ACTIVE_ROOM = roomKey || "all";
   if (typeof CAM === "undefined") return;
   const v = ROOM_VIEWS[ACTIVE_ROOM] || ROOM_VIEWS.all;
-  CAM.targetX = v.x; CAM.targetZ = v.z; CAM.targetZoom = v.zoom;
+  CAM.targetX = v.x; CAM.targetZ = v.z; CAM.targetZoom = (ACTIVE_ROOM === "all" && typeof fitAllZoom === "function") ? fitAllZoom() : v.zoom;
   document.querySelectorAll(".room-pill").forEach(btn => { const isAct = btn.getAttribute("data-room") === ACTIVE_ROOM; btn.classList.toggle("active", isAct); btn.setAttribute("aria-selected", String(isAct)); });
 }
 function toggleInspector() { INSPECTOR_OPEN = !INSPECTOR_OPEN; document.getElementById("inspector").classList.toggle("hidden", !INSPECTOR_OPEN); const b = document.getElementById("btn-inspector"); if (b) { b.classList.toggle("active", INSPECTOR_OPEN); b.setAttribute("aria-pressed", String(INSPECTOR_OPEN)); } resizeCanvas(); }

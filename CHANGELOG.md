@@ -2,6 +2,12 @@
 
 All notable changes to **IT Engine Lab** are documented in this file.
 
+## [6.4.1] - 2026-12-09
+### Fixed & Improved
+- **Centered & Responsive 3D Studio Fit (`assets/office/js/config.js`, `main.js`, `life.js`, `ui-panels.js`, `renderer-agents.js`)**: Added `fitAllZoom()` auto-centering on load and `Todo` room view, kept `AUTO_FOLLOW` centered unless a non-orchestrator agent is actively running a tool (preventing top-corner Suites jump on boot/idle), limited rotating ambient speakers to 1 crisp 30-char bubble, and fixed `Cerrar`/`Panel` right-edge header clipping (`panels.css`, `base.css`).
+- **Clean Multi-Repo Onboarding & `--serve` Auto-Switch (`install_antigravity.py`, `routing_engine.py`, `harness_cli.py`)**: `--into` now initializes a clean idle `PROGRESS.md` (`phase: 0`, `project: none`) instead of copying source repo state, and launching `it-engine office --serve` inside any repo registers & activates that workspace immediately (`register_active_workspace()`).
+- **Stop-Gate Cooldown Preservation (`agy_hooks_src.py`)**: Avoided overwriting `last_agent`/`last_summary` with `"Turno completado"` across consecutive idle turns so the real last specialist remains visible during cooldown.
+
 ## [6.4.0] - 2026-12-08
 ### Added & Improved
 - **Cross-Platform Global CLI & Multi-OS / Multi-IDE Portability (`scripts/install_antigravity.py`, `.gitattributes`, `build_antigravity_harness.py`, `harness_cli.py`)**:

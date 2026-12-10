@@ -385,8 +385,24 @@ def cmd_into(target_str: str, profile: str = "enterprise", no_duplicate: bool = 
     (target / "harness" / "state").mkdir(parents=True, exist_ok=True)
     (target / "harness" / ".install-mode").write_text("embedded\n", encoding="utf-8")
     shutil.copy2(ROOT / "harness" / "README.md", target / "harness" / "README.md")
-    if not (target / "harness" / "state" / "PROGRESS.md").is_file():
-        shutil.copy2(ROOT / "harness" / "state" / "PROGRESS.md", target / "harness" / "state" / "PROGRESS.md")
+    prog_dst = target / "harness" / "state" / "PROGRESS.md"
+    if not prog_dst.is_file():
+        today_s = datetime.now(timezone.utc).date().isoformat()
+        prog_dst.write_text(
+            "---\n"
+            "project: none\n"
+            "slug: none\n"
+            "phase: 0\n"
+            "phase_status: idle\n"
+            "gates: {G1: pending, G2: pending, G3: pending, G4: pending, G5: pending, G6: pending, G7: pending}\n"
+            'next: "Listo para trabajar en modo rapido o iniciar con /protocol start <slug>"\n'
+            f"updated: {today_s}\n"
+            "---\n\n"
+            "# Progress\n\n"
+            "## Log\n\n"
+            f"- {today_s}: IT Engine Lab instalado en `{target.name}`.\n",
+            encoding="utf-8",
+        )
     if not (target / "harness" / "state" / "DECISIONS.md").is_file():
         (target / "harness" / "state" / "DECISIONS.md").write_text("# Decisions (ADR-lite log)\n", encoding="utf-8")
 

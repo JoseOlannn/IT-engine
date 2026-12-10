@@ -85,10 +85,10 @@ def run_v6_checks(check: Callable[[str, bool, str], None]) -> None:
         g_meta_after = harness_meta.read_plugin_meta(fake_global)
         check(
             "v6.0.0 harness_meta SSOT & CLI drift --fix repairs stale plugin preserving disabled flag",
-            harness_meta.HARNESS_VERSION == "6.4.0"
+            harness_meta.HARNESS_VERSION == "6.4.1"
             and p_dr1.returncode == 1 and dr1.get("drift_count", 0) >= 1
             and p_dr2.returncode == 0 and dr2.get("ok") is True
-            and g_meta_after["version"] == "6.4.0" and g_meta_after["disabled"] is True,
+            and g_meta_after["version"] == "6.4.1" and g_meta_after["disabled"] is True,
             f"rc1={p_dr1.returncode} rc2={p_dr2.returncode} after={g_meta_after}",
         )
 
@@ -832,6 +832,56 @@ runChecks().catch(err => { console.error(err); process.exit(1); });
         and "*.py text eol=lf" in gitattr_txt
         and len(office_files) == 19 and max_lines < 220 and em_cnt632 == 0,
         f"ic={p_ic.returncode}/{sh_shim_ok} qa={p_qa.returncode} vs={len(vs_tasks)} ctrl={st64.get('control')}",
+    )
+
+    # 15. v6.4.1 Clean --into PROGRESS.md, register_active_workspace(), stop-gate cooldown preservation & fitAllZoom()
+    with tempfile.TemporaryDirectory() as tmp641:
+        t641 = Path(tmp641)
+        ws_into = t641 / "clean_repo"
+        pd641 = t641 / "pd641"
+        ws_into.mkdir()
+        p_into641 = subprocess.run(
+            [sys.executable, str(ROOT / "scripts" / "install_antigravity.py"), "--into", str(ws_into), "--profile", "lean"],
+            capture_output=True, text=True, timeout=30,
+        )
+        prog_into = (ws_into / "harness" / "state" / "PROGRESS.md").read_text(encoding="utf-8") if (ws_into / "harness" / "state" / "PROGRESS.md").is_file() else ""
+
+        old_pd641 = os.environ.get("PLUGIN_DATA")
+        old_aud641 = os.environ.get("IT_ENGINE_LAB_AUDIT")
+        os.environ["PLUGIN_DATA"] = str(pd641)
+        os.environ["IT_ENGINE_LAB_AUDIT"] = "1"
+        try:
+            _re_mod.register_active_workspace(ws_into, set_active=True)
+            resolved641, _ = _ros631.find_roots(None, follow_active=True)
+            (ws_into / "harness" / "state" / "live-activity.json").write_text(
+                json.dumps({"status": "running", "active_agent": "role-ux-ui", "active_summary": "Editando styles.css", "model_name": "Gemini 4 Neon", "effort_es": "Medio"}),
+                encoding="utf-8",
+            )
+            agy_hooks_src.handle_stop_gate(agy_hooks_src.Context("stop-gate", {"cwd": str(ws_into), "continuationActive": True}))
+            agy_hooks_src.handle_stop_gate(agy_hooks_src.Context("stop-gate", {"cwd": str(ws_into), "continuationActive": True}))
+            la641 = json.loads((ws_into / "harness" / "state" / "live-activity.json").read_text(encoding="utf-8"))
+        finally:
+            if old_pd641 is None:
+                os.environ.pop("PLUGIN_DATA", None)
+            else:
+                os.environ["PLUGIN_DATA"] = old_pd641
+            if old_aud641 is None:
+                os.environ.pop("IT_ENGINE_LAB_AUDIT", None)
+            else:
+                os.environ["IT_ENGINE_LAB_AUDIT"] = old_aud641
+
+    main_js_txt = (ROOT / "assets" / "office" / "js" / "main.js").read_text(encoding="utf-8")
+    life_js_txt = (ROOT / "assets" / "office" / "js" / "life.js").read_text(encoding="utf-8")
+    ra_js_txt = (ROOT / "assets" / "office" / "js" / "renderer-agents.js").read_text(encoding="utf-8")
+    check(
+        "v6.4.1 clean --into PROGRESS, register_active_workspace(), stop-gate cooldown preservation & fitAllZoom()",
+        p_into641.returncode == 0
+        and "project: none" in prog_into and "phase: 0" in prog_into
+        and resolved641 == ws_into.resolve()
+        and la641.get("last_agent") == "role-ux-ui" and la641.get("last_summary") == "Editando styles.css"
+        and "fitAllZoom()" in main_js_txt and "ROTATING_SPEAKERS = [pool[i1]];" in life_js_txt and "msg.length > 30" in ra_js_txt
+        and len(office_files) == 19 and max_lines < 220 and em_cnt632 == 0,
+        f"into={p_into641.returncode} res={resolved641.name} la={la641.get('last_agent')!r}/{la641.get('last_summary')!r}",
     )
 
 

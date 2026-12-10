@@ -99,6 +99,7 @@ from routing_engine import (  # noqa: E402
     TIER_TABLE,
     classify_work,
     plugin_data_read_dirs,
+    register_active_workspace,
     set_pinned_office_workspace,
 )
 
@@ -813,7 +814,16 @@ def cmd_install_git_hooks(args: argparse.Namespace) -> int:
 
 
 def cmd_office(args: argparse.Namespace) -> int:
-    project_root, harness_root = find_roots(args.workspace)
+    if getattr(args, "serve", False):
+        launch_cwd = Path.cwd().resolve()
+        is_plugin_dir = (launch_cwd / "plugin.json").is_file()
+        if (
+            args.workspace is None
+            and not is_plugin_dir
+            and ((launch_cwd / ".agents").is_dir() or (launch_cwd / "harness").is_dir() or (launch_cwd / ".git").exists())
+        ):
+            register_active_workspace(launch_cwd, set_active=True)
+    project_root, harness_root = find_roots(args.workspace, follow_active=(args.workspace is None))
     if getattr(args, "serve", False):
         port = int(getattr(args, "port", 8765) or 8765)
         compact = bool(args.compact)

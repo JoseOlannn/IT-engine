@@ -171,7 +171,7 @@ function pushPerson(drawList, staff, rt, t, theme) {
 
       if (isWorking || isSelected || isHovered || ROTATING_SPEAKERS.includes(staff.id)) {
         const msg = rt.bubbleText || staff.last_action || ((staff.quips && staff.quips[0]) || staff.duty);
-        const shortMsg = msg.length > 44 ? msg.slice(0, 42) + "..." : msg;
+        const shortMsg = msg.length > 30 ? msg.slice(0, 28) + "..." : msg;
         ctx.font = "700 10px ui-sans-serif, system-ui, sans-serif";
         const bw = ctx.measureText(shortMsg).width + 14, bx = hx - bw * 0.5, by = py - 21;
         roundRectPath(ctx, bx, by, bw, 17, 6);

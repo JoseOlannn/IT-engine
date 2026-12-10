@@ -53,7 +53,7 @@ const SEAT_SPOTS = {
 };
 
 const ROOM_VIEWS = {
-  "all":        {x:11.0, z:7.9, zoom:25}, "suites": {x:15.0, z:2.6, zoom:33}, "cowork": {x:4.4, z:4.4, zoom:32},
+  "all":        {x:11.0, z:7.9, zoom:24}, "suites": {x:12.8, z:5.5, zoom:26}, "cowork": {x:4.4, z:4.4, zoom:32},
   "ai-hub":     {x:4.5,  z:11.0, zoom:34}, "business": {x:4.4, z:14.0, zoom:34}, "purple-lab": {x:14.5, z:12.2, zoom:29}, "garden": {x:11.2, z:7.0, zoom:34}
 };
 

@@ -322,7 +322,7 @@ def read_disk_harness_version(harness_root: Path) -> str:
                     return m.group(1).strip()
             except Exception:
                 continue
-    return "6.4.0"
+    return "6.4.1"
 
 
 def _write_json_atomic(path: Path, payload: Any) -> None:
@@ -481,3 +481,47 @@ def read_recent_workspaces(limit: int = 10) -> list[dict[str, str]]:
                             break
     items = sorted(by_norm.values(), key=lambda x: x.get("updated_at", ""), reverse=True)
     return items[: max(1, limit)]
+
+
+def register_active_workspace(workspace_path: Path, set_active: bool = True) -> None:
+    """Register workspace in recent-workspaces.json and optionally set active-workspace.json (clearing stale pin)."""
+    try:
+        ws = Path(workspace_path).resolve()
+        if not ws.is_dir():
+            return
+    except Exception:
+        return
+    now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    ws_str = str(ws)
+    entry = {"workspace": ws_str, "name": ws.name or ws_str, "updated_at": now_iso}
+    ptr_payload = {"workspace": ws_str, "updated_at": now_iso, "session": "cli-serve"}
+    norm_cur = os.path.normcase(ws_str)
+
+    for base_dir in plugin_data_write_dirs():
+        if set_active:
+            _write_json_atomic(base_dir / "active-workspace.json", ptr_payload)
+        rec_file = base_dir / "recent-workspaces.json"
+        existing_rows: list[dict[str, str]] = []
+        if rec_file.is_file():
+            try:
+                loaded = json.loads(rec_file.read_text(encoding="utf-8", errors="replace"))
+                if isinstance(loaded, list):
+                    for row in loaded:
+                        if isinstance(row, dict) and row.get("workspace"):
+                            if os.path.normcase(str(row["workspace"])) != norm_cur:
+                                existing_rows.append(
+                                    {
+                                        "workspace": str(row["workspace"]),
+                                        "name": str(row.get("name") or Path(str(row["workspace"])).name),
+                                        "updated_at": str(row.get("updated_at") or ""),
+                                    }
+                                )
+            except Exception:
+                existing_rows = []
+        _write_json_atomic(rec_file, [entry, *existing_rows[:9]])
+
+    st_dir = ws / "harness" / "state"
+    if st_dir.is_dir():
+        _write_json_atomic(st_dir / "workspace.json", entry)
+    if set_active:
+        set_pinned_office_workspace(None)

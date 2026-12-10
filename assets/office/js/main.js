@@ -44,6 +44,13 @@ const canvas = document.getElementById("canvas");
 const ctx = canvas.getContext("2d");
 const stage = document.getElementById("stage");
 
+function fitAllZoom() {
+  const rect = stage && stage.getBoundingClientRect ? stage.getBoundingClientRect() : null;
+  const w = (stage && stage.clientWidth) || (rect && rect.width) || 1200;
+  const h = (stage && stage.clientHeight) || (rect && rect.height) || 700;
+  return Math.max(15, Math.min(25, Math.floor(Math.min((w - 28) / 38, (h - 70) / 21))));
+}
+
 function resizeCanvas() {
   const r = stage.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
   canvas.width = Math.max(320, Math.floor(r.width * dpr));
@@ -54,6 +61,7 @@ function resizeCanvas() {
 window.addEventListener("resize", resizeCanvas);
 if (typeof ResizeObserver !== "undefined") new ResizeObserver(() => { resizeCanvas(); notifyHostSize(); }).observe(stage);
 resizeCanvas();
+CAM.zoom = CAM.targetZoom = fitAllZoom();
 
 let LAST_TICK = performance.now();
 function loop(now) {

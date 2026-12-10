@@ -2427,11 +2427,19 @@ def handle_stop_gate(ctx: Context) -> dict[str, Any]:
                 prev_live = loaded
         except Exception:
             prev_live = {}
-    prev_agent = str(prev_live.get("active_agent") or "orquestador")
-    prev_summary = str(prev_live.get("active_summary") or prev_live.get("current_focus") or "")
-    prev_tool = str(prev_live.get("active_tool") or "")
-    prev_model = str(prev_live.get("model_name") or "")
-    prev_eff = str(prev_live.get("effort_es") or "")
+    raw_prev_summary = str(prev_live.get("active_summary") or prev_live.get("current_focus") or "")
+    if str(prev_live.get("status") or "") == "idle" or raw_prev_summary.startswith("Turno completado"):
+        prev_agent = str(prev_live.get("last_agent") or prev_live.get("active_agent") or "orquestador")
+        prev_summary = str(prev_live.get("last_summary") or "")
+        prev_tool = str(prev_live.get("last_tool") or "")
+        prev_model = str(prev_live.get("last_model") or prev_live.get("model_name") or "")
+        prev_eff = str(prev_live.get("last_effort_es") or prev_live.get("effort_es") or "")
+    else:
+        prev_agent = str(prev_live.get("active_agent") or "orquestador")
+        prev_summary = raw_prev_summary
+        prev_tool = str(prev_live.get("active_tool") or "")
+        prev_model = str(prev_live.get("model_name") or "")
+        prev_eff = str(prev_live.get("effort_es") or "")
     update_live_activity(
         ctx,
         status="idle",
