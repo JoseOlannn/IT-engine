@@ -321,16 +321,8 @@ def tools_definition() -> list[dict[str, Any]]:
         {
             "name": "open_virtual_office",
             "title": "IT Engine Office",
-            "description": f"Open the live production IT Engine Lab v{HARNESS_VERSION} Control Center Office showing 51 specialists, 54 skills, 7 departments, live telemetry, and 124 guardrails.",
-            "inputSchema": {
-                "type": "object",
-                "properties": {
-                    "workspace_path": {
-                        "type": "string",
-                        "description": "Optional workspace directory path to inspect.",
-                    }
-                },
-            },
+            "description": f"Open IT Engine Office v{HARNESS_VERSION} live UI.",
+            "inputSchema": {"type": "object", "properties": {"workspace_path": {"type": "string"}}},
             "_meta": {
                 "ui": {"resourceUri": APP_URI, "visibility": ["model", "app"]},
                 "com.google.antigravity/ui": {
@@ -343,192 +335,141 @@ def tools_definition() -> list[dict[str, Any]]:
         },
         {
             "name": "office_get_state",
-            "title": "Get Virtual Office State",
-            "description": "Fetch fresh live telemetry for the Virtual Agent Office (project phase, tasks, audit stream, and metrics).",
-            "inputSchema": {
-                "type": "object",
-                "properties": {"workspace_path": {"type": "string"}},
-            },
+            "title": "Get Office State",
+            "description": "Get live office state JSON.",
+            "inputSchema": {"type": "object", "properties": {"workspace_path": {"type": "string"}}},
             "_meta": {"ui": {"visibility": ["model", "app"]}},
         },
         {
             "name": "office_run_doctor",
-            "title": "Run Harness Doctor",
-            "description": "Run the IT Engine Lab validate.py self-check and return pass/warn/fail diagnostics.",
-            "inputSchema": {
-                "type": "object",
-                "properties": {"workspace_path": {"type": "string"}},
-            },
+            "title": "Run Doctor",
+            "description": "Run validate.py self-check.",
+            "inputSchema": {"type": "object", "properties": {"workspace_path": {"type": "string"}}},
             "_meta": {"ui": {"visibility": ["model", "app"]}},
         },
         {
             "name": "office_run_gate_check",
-            "title": "Verify Protocol Gates G1-G7",
-            "description": "Validate G1-G7 protocol artifacts, test logs, and LESSONS evidence cleanly.",
-            "inputSchema": {
-                "type": "object",
-                "properties": {"workspace_path": {"type": "string"}},
-            },
+            "title": "Verify Gates",
+            "description": "Check G1-G7 protocol gates.",
+            "inputSchema": {"type": "object", "properties": {"workspace_path": {"type": "string"}}},
             "_meta": {"ui": {"visibility": ["model", "app"]}},
         },
         {
             "name": "office_token_audit",
-            "title": "Run Live Token Audit",
-            "description": "Compute exact per-turn static token footprint across workspace rules, skills, and active global plugins.",
-            "inputSchema": {
-                "type": "object",
-                "properties": {"workspace_path": {"type": "string"}},
-            },
+            "title": "Token Audit",
+            "description": "Audit static tokens/turn.",
+            "inputSchema": {"type": "object", "properties": {"workspace_path": {"type": "string"}}},
             "_meta": {"ui": {"visibility": ["model", "app"]}},
         },
         {
             "name": "office_generate_handoff",
-            "title": "Generate Compact Handoff",
-            "description": "Generate <=35-line harness/state/HANDOFF.md (~250 tokens) ready to copy for /compact or a fresh chat.",
-            "inputSchema": {
-                "type": "object",
-                "properties": {"workspace_path": {"type": "string"}},
-            },
+            "title": "Generate Handoff",
+            "description": "Write compact HANDOFF.md.",
+            "inputSchema": {"type": "object", "properties": {"workspace_path": {"type": "string"}}},
             "_meta": {"ui": {"visibility": ["model", "app"]}},
         },
         {
             "name": "office_test_guard",
-            "title": "Simulate Guardrail Policy",
-            "description": "Dry-run a shell command against IT Engine Lab's 124 guardrail rules without executing it.",
+            "title": "Test Guardrail",
+            "description": "Dry-run command vs 124 rules.",
             "inputSchema": {
                 "type": "object",
-                "properties": {
-                    "command": {"type": "string", "description": "Shell command to test against policy rules."},
-                    "workspace_path": {"type": "string"},
-                },
+                "properties": {"command": {"type": "string"}, "workspace_path": {"type": "string"}},
                 "required": ["command"],
             },
             "_meta": {"ui": {"visibility": ["model", "app"]}},
         },
         {
             "name": "office_read_artifact",
-            "title": "Read Whitelisted Project Artifact",
-            "description": "Read a whitelisted project markdown artifact (spec.md, plan.md, tasks.md, PROGRESS.md, HANDOFF.md, etc.).",
+            "title": "Read Artifact",
+            "description": "Read whitelisted markdown artifact.",
             "inputSchema": {
                 "type": "object",
-                "properties": {
-                    "name": {"type": "string", "description": "Artifact filename from the read-only whitelist."},
-                    "workspace_path": {"type": "string"},
-                },
+                "properties": {"name": {"type": "string"}, "workspace_path": {"type": "string"}},
                 "required": ["name"],
             },
             "_meta": {"ui": {"visibility": ["model", "app"]}},
         },
         {
             "name": "office_copy_text",
-            "title": "Copy Text to OS Clipboard",
-            "description": "App-only helper to copy a prompt, handoff, or CLI command directly to the host OS clipboard.",
-            "inputSchema": {
-                "type": "object",
-                "properties": {
-                    "text": {"type": "string", "description": "Text to copy to OS clipboard."},
-                },
-                "required": ["text"],
-            },
+            "title": "Copy Text",
+            "description": "Copy text to OS clipboard.",
+            "inputSchema": {"type": "object", "properties": {"text": {"type": "string"}}, "required": ["text"]},
             "_meta": {"ui": {"visibility": ["app"]}},
         },
         {
             "name": "office_switch_project",
-            "title": "Switch Active SDD Project",
-            "description": "Switch the active SDD project slug in harness/state/PROGRESS.md from harness/specs/projects/.",
+            "title": "Switch Project",
+            "description": "Switch active SDD project slug.",
             "inputSchema": {
                 "type": "object",
-                "properties": {
-                    "slug": {"type": "string", "description": "Existing project slug in harness/specs/projects/."},
-                    "workspace_path": {"type": "string"},
-                },
+                "properties": {"slug": {"type": "string"}, "workspace_path": {"type": "string"}},
                 "required": ["slug"],
             },
             "_meta": {"ui": {"visibility": ["model", "app"]}},
         },
         {
             "name": "office_export_report",
-            "title": "Export Executive Project Report",
-            "description": "Generate a 1-page PROJECT-REPORT.md from gates G1-G7, FinOps, and PROGRESS telemetry.",
-            "inputSchema": {
-                "type": "object",
-                "properties": {"workspace_path": {"type": "string"}},
-            },
+            "title": "Export Report",
+            "description": "Write PROJECT-REPORT.md.",
+            "inputSchema": {"type": "object", "properties": {"workspace_path": {"type": "string"}}},
             "_meta": {"ui": {"visibility": ["model", "app"]}},
         },
         {
             "name": "office_run_audit",
-            "title": "Run Deterministic Harness Audit (/80)",
-            "description": "Compute reproducible 8-category (0-80) readiness scorecard and top 3 corrective actions.",
-            "inputSchema": {
-                "type": "object",
-                "properties": {"workspace_path": {"type": "string"}},
-            },
+            "title": "Run Audit (/80)",
+            "description": "Score workspace readiness 0-80.",
+            "inputSchema": {"type": "object", "properties": {"workspace_path": {"type": "string"}}},
             "_meta": {"ui": {"visibility": ["model", "app"]}},
         },
         {
             "name": "office_set_mode",
-            "title": "Set Active Work Mode (auto/dev/review/research)",
-            "description": "Persist operational context mode (auto, dev, review, research) in harness/state/active-mode.json.",
+            "title": "Set Mode",
+            "description": "Set mode: auto|dev|review|research.",
             "inputSchema": {
                 "type": "object",
-                "properties": {
-                    "mode": {"type": "string", "description": "auto, dev, review, or research."},
-                    "workspace_path": {"type": "string"},
-                },
+                "properties": {"mode": {"type": "string"}, "workspace_path": {"type": "string"}},
                 "required": ["mode"],
             },
             "_meta": {"ui": {"visibility": ["model", "app"]}},
         },
         {
             "name": "office_select_workspace",
-            "title": "Select or Auto-Follow Antigravity Workspace",
-            "description": "Pin the Virtual Office to a tracked Antigravity workspace path, or pass empty string to follow the active workspace automatically.",
-            "inputSchema": {
-                "type": "object",
-                "properties": {
-                    "workspace_path": {"type": "string", "description": "Workspace directory path, or '' for live auto-follow."}
-                },
-            },
+            "title": "Select Workspace",
+            "description": "Pin workspace path or '' for auto.",
+            "inputSchema": {"type": "object", "properties": {"workspace_path": {"type": "string"}}},
             "_meta": {"ui": {"visibility": ["model", "app"]}},
         },
         {
             "name": "office_set_hook_profile",
-            "title": "Set Hook Rigor Profile (minimal/standard/strict)",
-            "description": "Persist hook rigor profile (minimal, standard, strict) in harness/state/hook-profile.json.",
+            "title": "Set Hook Profile",
+            "description": "Set hooks: minimal|standard|strict.",
             "inputSchema": {
                 "type": "object",
-                "properties": {
-                    "profile": {"type": "string", "description": "minimal, standard, or strict."},
-                    "workspace_path": {"type": "string"},
-                },
+                "properties": {"profile": {"type": "string"}, "workspace_path": {"type": "string"}},
                 "required": ["profile"],
             },
             "_meta": {"ui": {"visibility": ["model", "app"]}},
         },
         {
             "name": "office_checkpoint",
-            "title": "Manage Git Checkpoints (create/verify/list)",
-            "description": "Create, verify, or list verifiable Git + Gate checkpoints in harness/state/checkpoints.jsonl.",
+            "title": "Git Checkpoints",
+            "description": "Checkpoint: create|verify|list.",
             "inputSchema": {
                 "type": "object",
-                "properties": {
-                    "action": {"type": "string", "description": "create, verify, or list."},
-                    "name": {"type": "string", "description": "Checkpoint name (optional for create/verify)."},
-                    "workspace_path": {"type": "string"},
-                },
+                "properties": {"action": {"type": "string"}, "name": {"type": "string"}, "workspace_path": {"type": "string"}},
                 "required": ["action"],
             },
             "_meta": {"ui": {"visibility": ["model", "app"]}},
         },
         {
             "name": "office_manage_instincts",
-            "title": "Manage Continuous Learning Instincts (list/add/reinforce)",
-            "description": "List, create, or reinforce atomic instincts (confidence 0.3-0.9).",
+            "title": "Manage Instincts",
+            "description": "Instincts: list|add|reinforce.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
-                    "action": {"type": "string", "description": "list, add, or reinforce."},
+                    "action": {"type": "string"},
                     "id": {"type": "string"},
                     "trigger": {"type": "string"},
                     "rule": {"type": "string"},
@@ -541,14 +482,9 @@ def tools_definition() -> list[dict[str, Any]]:
         },
         {
             "name": "office_detect_runtimes",
-            "title": "Detect Local Runtimes & Live Model Telemetry",
-            "description": "Detect installed AI CLIs/IDEs (agy, VS Code, Cursor, gemini, claude, codex, ollama) and live Antigravity model/cache telemetry.",
-            "inputSchema": {
-                "type": "object",
-                "properties": {
-                    "include_ollama": {"type": "boolean", "description": "Run `ollama list` with short timeout if installed."},
-                },
-            },
+            "title": "Detect Runtimes",
+            "description": "Detect local CLIs, agy models & cache.",
+            "inputSchema": {"type": "object", "properties": {"include_ollama": {"type": "boolean"}}},
             "_meta": {"ui": {"visibility": ["model", "app"]}},
         },
     ]

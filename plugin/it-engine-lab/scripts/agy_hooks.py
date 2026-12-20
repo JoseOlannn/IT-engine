@@ -566,7 +566,7 @@ def resolve_model_info(slot: str | None, agent_id: str = "") -> tuple[str, str, 
         return "flash_lite", "T0", "Gemini 4 Hydrogen"
     if s == "flash":
         if agent_id in ARGON_AGENTS:
-            return "flash", "T1_fast", "Gemini 4 Argon"
+            return "flash", "T1_fast", "Gemini Helium"
         return "flash", "T1", "Gemini 4 Neon"
     if s == "pro":
         if agent_id == "role-incident-commander":
@@ -1023,7 +1023,8 @@ def handle_pre_invocation(ctx: Context) -> dict[str, Any]:
                 f"[it-engine-lab][effort] role={primary} tier={c_tier} effort={c_eff_es} ({c_eff_en}) "
                 f"model={c_model} delegate_slot={c_slot}"
             )
-            if (matched_roles or c_tier != "T2") and cache.get("lastEffortLine") != effort_line:
+            verbose_hooks = os.environ.get("IT_ENGINE_LAB_VERBOSE_HOOKS", "0") == "1"
+            if verbose_hooks and (matched_roles or c_tier != "T2") and cache.get("lastEffortLine") != effort_line:
                 chunks.append(effort_line)
                 cache["lastEffortLine"] = effort_line
                 cache_dirty = True

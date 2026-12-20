@@ -85,10 +85,10 @@ def run_v6_checks(check: Callable[[str, bool, str], None]) -> None:
         g_meta_after = harness_meta.read_plugin_meta(fake_global)
         check(
             "v6.0.0 harness_meta SSOT & CLI drift --fix repairs stale plugin preserving disabled flag",
-            harness_meta.HARNESS_VERSION == "6.5.0"
+            harness_meta.HARNESS_VERSION == "6.6.0"
             and p_dr1.returncode == 1 and dr1.get("drift_count", 0) >= 1
             and p_dr2.returncode == 0 and dr2.get("ok") is True
-            and g_meta_after["version"] == "6.5.0" and g_meta_after["disabled"] is True,
+            and g_meta_after["version"] == "6.6.0" and g_meta_after["disabled"] is True,
             f"rc1={p_dr1.returncode} rc2={p_dr2.returncode} after={g_meta_after}",
         )
 
@@ -771,7 +771,7 @@ runChecks().catch(err => { console.error(err); process.exit(1); });
         len(rec632) == 1 and Path(rec632[0]["workspace"]).resolve() == ws_c.resolve()
         and "@media (max-width: 780px)" in pcss_txt and "auto-fit" in pcss_txt and "min-width: 0" in bcss_txt
         and 'aria-selected="true"' in stg_txt and "aria-pressed" in uflow_txt and "aria-selected" in upan_txt
-        and "54 skills" in oms_txt and "124 guardrails" in oms_txt and "124 guardrail rules" in oms_txt
+        and "124 rules" in oms_txt
         and len(office_files) == 19 and max_lines < 220 and em_cnt632 == 0,
         f"rec632={rec632} files={len(office_files)} maxL={max_lines} em={em_cnt632}",
     )
@@ -981,6 +981,80 @@ runChecks().catch(err => { console.error(err); process.exit(1); });
             and len(office_files) == 19 and max_lines < 220 and em_cnt632 == 0,
             f"tel={tel650.get('active_model_display')}/{tel650.get('cache_hit_pct')} ex={ex_saved_pct:.1f}% unr={res_unr} auto={p_auto.returncode}",
         )
+
+    # 17. v6.6.0 Dynamic agy models, Gemini Helium, --profile nano, multi-project isolation, MCP diet & unclipped UI
+    import office_data as _od660
+    import office_mcp_server as _oms660
+
+    old_mock = os.environ.get("IT_ENGINE_LAB_AGY_MODELS_MOCK")
+    os.environ["IT_ENGINE_LAB_AGY_MODELS_MOCK"] = (
+        "gemini-helium-high\tGemini Helium (High)\n"
+        "gemini-pro-orchestrator-neon\tOrchestrator (Neon)\n"
+        "claude-sonnet-5-5-high\tClaude Sonnet 5.5 (High)\n"
+    )
+    try:
+        cat660 = _rd650.detect_agy_available_models()
+    finally:
+        if old_mock is None:
+            os.environ.pop("IT_ENGINE_LAB_AGY_MODELS_MOCK", None)
+        else:
+            os.environ["IT_ENGINE_LAB_AGY_MODELS_MOCK"] = old_mock
+
+    t1f_row = next((r for r in _re_mod.TIER_TABLE if r["tier"] == "T1_fast"), {})
+    norm_hel = _rd650.normalize_model_label("gemini-helium-high")
+    norm_orch = _rd650.normalize_model_label("gemini-pro-orchestrator-neon")
+    leg_bkt = _od660._normalize_real_model_bucket("flash", "Gemini 4 Argon")
+    tools660 = _oms660.tools_definition()
+    mcp_desc_bytes = sum(len(json.dumps(t.get("description", "")).encode("utf-8")) for t in tools660)
+
+    with tempfile.TemporaryDirectory() as tmp660:
+        t660 = Path(tmp660)
+        ws_nano = t660 / "nano_repo"
+        ws_nano.mkdir()
+        p_nano = subprocess.run(
+            [sys.executable, str(ROOT / "scripts" / "install_antigravity.py"), "--into", str(ws_nano), "--profile", "nano"],
+            capture_output=True, text=True, timeout=30,
+        )
+        nano_sk = len(list((ws_nano / ".agents" / "skills").iterdir())) if (ws_nano / ".agents" / "skills").is_dir() else 99
+        nano_ag = len(list((ws_nano / ".agents" / "agents").glob("*.md"))) if (ws_nano / ".agents" / "agents").is_dir() else 99
+        nano_agents_b = (ws_nano / "AGENTS.md").stat().st_size if (ws_nano / "AGENTS.md").is_file() else 9999
+
+        ws_foreign = t660 / "brand_new_repo"
+        ws_foreign.mkdir()
+        iso_pd = t660 / "pd660"
+        old_pd660 = os.environ.get("PLUGIN_DATA")
+        os.environ["PLUGIN_DATA"] = str(iso_pd)
+        try:
+            res_empty = _od660.resolve_state_dir(ws_foreign, ROOT)
+            # Case-insensitive fallback via workspace.json
+            ws_case = iso_pd / "state" / "legacy_case_12345678"
+            ws_case.mkdir(parents=True, exist_ok=True)
+            (ws_case / "workspace.json").write_text(json.dumps({"workspace": str(ws_foreign.resolve()).upper()}), encoding="utf-8")
+            (ws_case / "live-activity.json").write_text(json.dumps({"status": "running"}), encoding="utf-8")
+            res_case = _od660.resolve_state_dir(ws_foreign, ROOT)
+        finally:
+            if old_pd660 is None:
+                os.environ.pop("PLUGIN_DATA", None)
+            else:
+                os.environ["PLUGIN_DATA"] = old_pd660
+
+    base_css_660 = (ROOT / "assets" / "office" / "styles" / "base.css").read_text(encoding="utf-8")
+    check(
+        "v6.6.0 dynamic agy models, Gemini Helium, --profile nano, multi-project isolation, MCP diet & unclipped UI",
+        "Gemini Helium" in cat660.get("families", [])
+        and "Orchestrator" in cat660.get("families", [])
+        and "Claude Sonnet 5.5" in cat660.get("families", [])
+        and t1f_row.get("gemini4") == "Gemini Helium"
+        and norm_hel[0] == "Gemini Helium" and norm_orch[0] == "Orchestrator (Neon)"
+        and leg_bkt == "Gemini Helium [flash]"
+        and len(tools660) == 18 and mcp_desc_bytes < 900
+        and p_nano.returncode == 0 and nano_sk <= 3 and nano_ag <= 3 and nano_agents_b <= 700
+        and res_empty != (ROOT / "harness" / "state").resolve()
+        and res_case == ws_case
+        and "overflow-x: hidden" not in base_css_660.split("#topbar", 1)[1].split("}", 1)[0]
+        and len(office_files) == 19 and max_lines < 220 and em_cnt632 == 0,
+        f"fams={cat660.get('families')} t1f={t1f_row.get('gemini4')} mcp_b={mcp_desc_bytes} nano={nano_sk}/{nano_ag}/{nano_agents_b}B case={res_case.name}",
+    )
 
 
 if __name__ == "__main__":

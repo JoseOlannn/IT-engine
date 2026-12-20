@@ -108,7 +108,7 @@ def main() -> int:
     # 4. model-tier-routing
     routing_ok = (
         "Gemini 4 Hydrogen" in routing_yml
-        and "Gemini 4 Argon" in routing_yml
+        and ("Gemini Helium" in routing_yml or "Gemini 4 Argon" in routing_yml)
         and "Gemini 4 Neon" in routing_yml
         and "Gemini 4 Carbon" in routing_yml
         and "antigravity_slot" in routing_yml
@@ -118,7 +118,7 @@ def main() -> int:
     check(
         "model-tier-routing",
         routing_ok,
-        "T0->Hydrogen, T1_fast->Argon, T1->Neon, T2/T3->Carbon with prod/iam critical touches",
+        "T0->Hydrogen, T1_fast->Helium, T1->Neon, T2/T3->Carbon with prod/iam critical touches",
     )
 
     # 5. quick-task-skips-protocol

@@ -148,16 +148,32 @@ def load_policy_summary(restrict_path: Path) -> dict[str, Any]:
 
 
 def resolve_state_dir(project_root: Path, harness_root: Path) -> Path:
-    if (project_root / "harness").is_dir():
-        return project_root / "harness" / "state"
-    proj_str = str(project_root.resolve())
+    p_res = project_root.resolve()
+    h_res = harness_root.resolve()
+    if (p_res / "harness").is_dir():
+        return p_res / "harness" / "state"
+    proj_str = str(p_res)
+    norm_proj = os.path.normcase(proj_str)
     sanitized = re.sub(r"[^A-Za-z0-9_-]+", "_", proj_str).strip("_") or "project"
     digest = hashlib.sha256(proj_str.encode("utf-8", errors="replace")).hexdigest()[:8]
     sub_name = f"{sanitized[:48]}_{digest}"
     existing: list[tuple[float, Path]] = []
     for base_data in plugin_data_read_dirs():
-        candidate = base_data / "state" / sub_name
-        if candidate.is_dir():
+        direct = base_data / "state" / sub_name
+        candidates: list[Path] = [direct] if direct.is_dir() else []
+        state_root = base_data / "state"
+        if not candidates and state_root.is_dir():
+            for child in state_root.iterdir():
+                ws_meta = child / "workspace.json"
+                if not child.is_dir() or not ws_meta.is_file():
+                    continue
+                try:
+                    meta_ws = str((json.loads(ws_meta.read_text(encoding="utf-8", errors="replace")) or {}).get("workspace") or "")
+                    if meta_ws and os.path.normcase(str(Path(meta_ws).resolve())) == norm_proj:
+                        candidates.append(child)
+                except Exception:
+                    continue
+        for candidate in candidates:
             mtimes = [
                 (candidate / fname).stat().st_mtime
                 for fname in ("live-activity.json", "audit.jsonl")
@@ -167,7 +183,9 @@ def resolve_state_dir(project_root: Path, harness_root: Path) -> Path:
     if existing:
         existing.sort(key=lambda pair: pair[0], reverse=True)
         return existing[0][1]
-    return harness_root / "harness" / "state"
+    if p_res != h_res:
+        return plugin_data_read_dirs()[0] / "state" / sub_name
+    return h_res / "harness" / "state"
 
 
 def infer_role_from_text(text: str) -> str:
@@ -282,15 +300,15 @@ def _normalize_real_model_bucket(slot: str, model_name: str) -> str:
     if low_slot == "flash_lite":
         return "Gemini 4 Hydrogen [flash_lite]"
     if low_slot == "flash":
-        return "Gemini 4 Argon [flash]" if "argon" in low_name else "Gemini 4 Neon [flash]"
+        return "Gemini Helium [flash]" if ("helium" in low_name or "argon" in low_name) else "Gemini 4 Neon [flash]"
     if low_slot == "pro":
         return "Gemini 4 Carbon [pro]"
     if low_slot in ("inherit", "session"):
         return "Orquestador [inherit]"
     if "hydrogen" in low_name:
         return "Gemini 4 Hydrogen [flash_lite]"
-    if "argon" in low_name:
-        return "Gemini 4 Argon [flash]"
+    if "helium" in low_name or "argon" in low_name:
+        return "Gemini Helium [flash]"
     if "neon" in low_name:
         return "Gemini 4 Neon [flash]"
     if "carbon" in low_name and "orquestador" not in low_name:
@@ -423,7 +441,7 @@ def collect_office_state(project_root: Path, harness_root: Path) -> dict[str, An
     }
     real_model_runs: dict[str, int] = {
         "Gemini 4 Hydrogen [flash_lite]": 0,
-        "Gemini 4 Argon [flash]": 0,
+        "Gemini Helium [flash]": 0,
         "Gemini 4 Neon [flash]": 0,
         "Gemini 4 Carbon [pro]": 0,
         "Orquestador [inherit]": 0,
@@ -597,20 +615,20 @@ def collect_office_state(project_root: Path, harness_root: Path) -> dict[str, An
 
     tier_to_model = {
         "T0": "Gemini 4 Hydrogen",
-        "T1_fast": "Gemini 4 Argon",
+        "T1_fast": "Gemini Helium",
         "T1": "Gemini 4 Neon",
         "T2": "Gemini 4 Carbon",
         "T3": "Gemini 4 Carbon",
     }
     roster_mix: dict[str, int] = {
         "Gemini 4 Hydrogen": 0,
-        "Gemini 4 Argon": 0,
+        "Gemini Helium": 0,
         "Gemini 4 Neon": 0,
         "Gemini 4 Carbon": 0,
     }
     model_mix: dict[str, int] = {
         "Gemini 4 Hydrogen": 0,
-        "Gemini 4 Argon": 0,
+        "Gemini Helium": 0,
         "Gemini 4 Neon": 0,
         "Gemini 4 Carbon": 0,
     }
@@ -626,31 +644,26 @@ def collect_office_state(project_root: Path, harness_root: Path) -> dict[str, An
     audit_raw = sum(int(ev.get("raw_bytes") or 0) for ev in audit_events)
     saved_test_bytes = max(audit_saved, max(0, test_log_bytes - min(test_log_bytes, 1400)))
     test_log_bytes = max(test_log_bytes, audit_raw)
-    static_b = 0
-    for _sf in (project_root / "AGENTS.md", project_root / "GEMINI.md"):
-        if _sf.is_file():
-            static_b += _sf.stat().st_size
     ws_sk_dir = project_root / ".agents" / "skills"
-    if ws_sk_dir.is_dir():
-        static_b += len(list(ws_sk_dir.glob("*/SKILL.md"))) * 95
-    gp_json = Path.home() / ".gemini" / "config" / "plugins" / "it-engine-lab" / "plugin.json"
-    gp_enabled = False
-    if gp_json.is_file():
-        try:
-            gp_enabled = not bool(json.loads(gp_json.read_text(encoding="utf-8", errors="replace")).get("disabled", False))
-        except Exception:
-            gp_enabled = True
-    dup_plugin_active = gp_enabled and ws_sk_dir.is_dir()
+    static_tokens_val = 0
+    total_tokens_val = 0
+    potential_savings_val = 0
+    dup_plugin_active = False
     try:
-        from harness_eco import estimate_finops_usd  # noqa: E402
+        from harness_eco import audit_token_footprint, estimate_finops_usd  # noqa: E402
 
+        ta_live = audit_token_footprint(project_root, harness_root)
+        static_tokens_val = int(ta_live.get("workspace_tokens_per_turn") or 0)
+        total_tokens_val = int(ta_live.get("total_tokens_per_turn") or static_tokens_val)
+        potential_savings_val = int(ta_live.get("potential_savings_tokens_per_turn") or 0)
+        dup_plugin_active = bool(ta_live.get("duplicate_it_engine_lab", False))
         usd_summary = estimate_finops_usd(project_root)
     except Exception:
         usd_summary = {"est_actual_usd": 0.0, "est_all_carbon_usd": 0.0, "est_saved_usd": 0.0, "routing_saved_pct": 0.0}
     route_model_mix = {
         "Gemini 4 Carbon [T2/T3]": route_counts["T2"] + route_counts["T3"],
         "Gemini 4 Neon [T1]": route_counts["T1"],
-        "Gemini 4 Argon [T1_fast]": route_counts["T1_fast"],
+        "Gemini Helium [T1_fast]": route_counts["T1_fast"],
         "Gemini 4 Hydrogen [T0]": route_counts["T0"],
     }
     finops = {
@@ -661,7 +674,9 @@ def collect_office_state(project_root: Path, harness_root: Path) -> dict[str, An
         "test_log_bytes": test_log_bytes,
         "saved_test_bytes": saved_test_bytes,
         "est_saved_tokens": saved_test_bytes // 4,
-        "static_tokens_per_turn": max(1, (static_b + 3) // 4),
+        "static_tokens_per_turn": max(0, static_tokens_val),
+        "total_tokens_per_turn": max(0, total_tokens_val),
+        "potential_savings_tokens_per_turn": max(0, potential_savings_val),
         "duplicate_plugin_active": dup_plugin_active,
         "usd_summary": usd_summary,
     }
@@ -774,6 +789,12 @@ def collect_office_state(project_root: Path, harness_root: Path) -> dict[str, An
         if norm in ws_seen:
             continue
         ws_seen.add(norm)
+        try:
+            ws_live_dir = resolve_state_dir(Path(ws_res), harness_root)
+            ws_la = read_live_activity(ws_live_dir)
+            ws_live_active = bool(ws_la.get("status") in ("running", "thinking") and int(ws_la.get("stale_seconds", 999)) <= 45)
+        except Exception:
+            ws_live_active = False
         workspaces_list.append(
             {
                 "workspace": ws_res,
@@ -781,6 +802,7 @@ def collect_office_state(project_root: Path, harness_root: Path) -> dict[str, An
                 "updated_at": str(item.get("updated_at") or ""),
                 "active": norm == cur_norm,
                 "pinned": bool(pinned_norm and norm == pinned_norm),
+                "live_active": ws_live_active,
             }
         )
 

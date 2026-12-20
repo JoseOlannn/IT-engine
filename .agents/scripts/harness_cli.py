@@ -154,6 +154,7 @@ def cmd_models(args: argparse.Namespace) -> int:
                     ("CACHE HIT", f"{live.get('cache_hit_pct', 0.0)}%"),
                     ("TOKENS (TAIL)", f"in={live.get('input_tokens', 0):,} · cache={live.get('cache_read_tokens', 0):,} · out={live.get('output_tokens', 0):,}"),
                     ("CONTEXTO ACTUAL", f"~{live.get('latest_context_tokens', 0):,} tok"),
+                    ("FAMILIAS AGY", ", ".join(det.get("agy_model_families") or []) or "-"),
                 ],
                 accent="ok",
             ))
@@ -208,6 +209,10 @@ def cmd_eco(args: argparse.Namespace) -> int:
     ))
     for act in rep.get("actions") or []:
         print(f"  - {act}")
+    if getattr(args, "plan", False) or getattr(args, "detect", False):
+        plan_rows = rep.get("plan") or []
+        if plan_rows:
+            print("\n" + ui.table(["Acción", "Ahorro est.", "Comando"], [[p["action"], f"-{p['est_save_tokens']} tok", p["cmd"]] for p in plan_rows], title="Plan de Ahorro (copy-ready)"))
     if rep.get("applied"):
         print(ui.dim("Aplicado: " + ", ".join(rep["applied"])))
     return 0
@@ -1544,6 +1549,7 @@ def main(argv: list[str] | None = None) -> int:
 
     p_eco = sub.add_parser("eco", help="Ultra-Eco v2 token audit, stack auto-profile & duplicate plugin helper")
     p_eco.add_argument("--detect", action="store_true", help="Audit footprint and detect optimal stack profile")
+    p_eco.add_argument("--plan", action="store_true", help="Show copy-ready token savings plan (nano, auto, agy plugin disable)")
     p_eco.add_argument("--profile-auto", action="store_true", help="Propose (or write with --apply) minimal .harness-profile.json")
     p_eco.add_argument("--pause-duplicate", action="store_true", help="With --apply, pause duplicate global it-engine-lab plugin")
     p_eco.add_argument("--apply", action="store_true", help="Apply requested safe optimizations")
@@ -1551,7 +1557,7 @@ def main(argv: list[str] | None = None) -> int:
     p_eco.add_argument("--json", action="store_true", help="Emit JSON output")
     p_eco.set_defaults(func=cmd_eco)
 
-    p_route = sub.add_parser("route", help="Route a task description to Gemini 4 Hydrogen/Argon/Neon/Carbon")
+    p_route = sub.add_parser("route", help="Route a task description to Gemini 4 Hydrogen/Helium/Neon/Carbon")
     p_route.add_argument("description", nargs="*", help="Task or prompt description")
     p_route.add_argument("--type", default="", help="Task type (docs, research, implementation, architecture, security-review...)")
     p_route.add_argument("--size", default="M", choices=["S", "M", "L", "s", "m", "l"], help="Task size")

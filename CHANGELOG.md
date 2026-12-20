@@ -2,6 +2,12 @@
 
 All notable changes to **IT Engine Lab** are documented in this file.
 
+## [6.6.0] - 2026-12-20
+### Added & Fixed
+- **Dynamic `agy models` Catalog & `Gemini Helium` (`scripts/runtime_detector.py`, `routing_engine.py`, `office_roster.py`, `routing.yaml`)**: Auto-discovers available account models via `agy models` (5-min cache) including `Gemini Helium`, `Hydrogen`, `Neon`, `Carbon`, `Orchestrator`, and `Claude 5.5`; upgrades `T1_fast` from `Gemini 4 Argon` to `Gemini Helium` while keeping legacy `"argon"` log alias.
+- **Near-Zero Token Mode (`--profile nano`, Zero-Noise Hooks & MCP Schema Diet)**: Added `--profile nano` (3 skills, 3 agents, micro `AGENTS.md <= 700B`), silent cache-preserving PreInvocation `[effort]` suppression (`IT_ENGINE_LAB_VERBOSE_HOOKS=1` opt-in), compacted 18-tool MCP schema descriptions, and `it-engine eco --plan` copy-ready savings table.
+- **Multi-Project Live Tracking & Unclipped Office UI (`scripts/office_data.py`, `assets/office/styles/*.css`, `ui-finops.js`, `ui-panels.js`)**: Fixed Windows casing fallback via `workspace.json`, prevented foreign repos from leaking `harness_root` state, added `live_active` workspace badges and `[workspace]` banner tag, unified `static_tokens_per_turn` with `audit_token_footprint()`, removed `#topbar` horizontal clipping, wrapped `.card-row` cleanly, and renamed `Orquestador [inherit]` -> `Chat principal (heredado)`.
+
 ## [6.5.0] - 2026-12-20
 ### Added & Improved
 - **Real Runtime, Model & Cache Telemetry (`scripts/runtime_detector.py`, `scripts/routing_engine.py`, `scripts/harness_cli.py`)**: Pure-stdlib read-only detector reading Antigravity's `transcript.jsonl` (`active_model_display`, `cache_hit_pct`, `in/cache/out` tokens) and local AI CLIs/IDEs (`agy`, VS Code, Cursor, Gemini CLI, Claude Code, Codex CLI, Ollama), plus optional `.harness-models.json` tier overrides (`get_effective_tier_table()`, `it-engine models --detect|--sync-detected [--apply]`).

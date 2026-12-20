@@ -32,12 +32,12 @@ TIER_TABLE: list[dict[str, str]] = [
     },
     {
         "tier": "T1_fast",
-        "gemini4": "Gemini 4 Argon",
+        "gemini4": "Gemini Helium",
         "effort": "low_medium",
         "effort_es": "Bajo-Medio",
         "agy_slot": "flash",
         "gemini_cli": "gemini-2.5-flash",
-        "vscode": "Gemini 4 Argon",
+        "vscode": "Gemini Helium",
         "claude_cli": "sonnet",
         "codex_cli": "gpt-5-codex-mini",
         "workload": "Investigación rápida, lookup, credenciales read-only, Cloud FinOps, SQL S",
@@ -101,10 +101,11 @@ CRITICAL_TOUCHES: list[str] = [
     "pii",
 ]
 
-ARGON_AGENTS = {
+HELIUM_AGENTS = {
     "researcher", "credential-checker", "role-data-analyst", "role-sysadmin", "role-cloud-finops",
     "role-sales-revops", "role-finance-bizops",
 }
+ARGON_AGENTS = HELIUM_AGENTS  # legacy alias
 HYDROGEN_AGENTS = {"doc-writer", "retro", "release-manager", "role-copywriter-brand", "role-customer-success"}
 CARBON_AGENTS = {
     "orquestador", "planner", "architect", "critic", "security-reviewer", "evaluator", "debugger",
@@ -182,13 +183,13 @@ def classify_task_effort(
     if QUICK_ACK_RE.search(low) or MECHANICAL_DOCS_RE.search(low):
         return "T0", "flash_lite", "Gemini 4 Hydrogen", "low", "Bajo"
     if FAST_LOOKUP_RE.search(low):
-        return "T1_fast", "flash", "Gemini 4 Argon", "low_medium", "Bajo-Medio"
+        return "T1_fast", "flash", "Gemini Helium", "low_medium", "Bajo-Medio"
     if IMPL_RE.search(low):
         return "T1", "flash", "Gemini 4 Neon", "medium", "Medio"
     if rid in HYDROGEN_AGENTS:
         return "T0", "flash_lite", "Gemini 4 Hydrogen", "low", "Bajo"
-    if rid in ARGON_AGENTS:
-        return "T1_fast", "flash", "Gemini 4 Argon", "low_medium", "Bajo-Medio"
+    if rid in HELIUM_AGENTS:
+        return "T1_fast", "flash", "Gemini Helium", "low_medium", "Bajo-Medio"
     if rid in CARBON_AGENTS and rid != "orquestador":
         return "T2", "pro", "Gemini 4 Carbon", "high", "Alto"
     if rid and rid != "orquestador":
@@ -322,7 +323,7 @@ def read_disk_harness_version(harness_root: Path) -> str:
                     return m.group(1).strip()
             except Exception:
                 continue
-    return "6.5.0"
+    return "6.6.0"
 
 
 def _write_json_atomic(path: Path, payload: Any) -> None:

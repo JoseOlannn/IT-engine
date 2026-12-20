@@ -70,7 +70,8 @@ function renderLiveBanner() {
     const activeStep = (live.steps || []).find(st => st.status === "in_progress");
     const toolAct = (live.active_tool && live.active_tool !== "prompt" && live.active_tool !== "update_steps") ? live.active_summary : "";
     const stepTxt = toolAct || live.current_focus || (activeStep ? activeStep.title : "") || live.active_summary;
-    stepEl.textContent = fresh && stepTxt ? stepTxt : (recent ? ("Ultimo (" + (live.stale_seconds || 0) + "s): " + (live.last_summary || "Turno completado")) : (latest ? latest.summary : "Equipo en espera autonoma"));
+    const wsTag = STATE.workspace_name ? ("[" + STATE.workspace_name + "] ") : "";
+    stepEl.textContent = fresh && stepTxt ? (wsTag + stepTxt) : (recent ? (wsTag + "Ultimo (" + (live.stale_seconds || 0) + "s): " + (live.last_summary || "Turno completado")) : (latest ? (wsTag + latest.summary) : (wsTag + "Equipo en espera autonoma")));
   }
   if (subEl) {
     const caller = live.caller, callee = live.callee || live.active_agent;
@@ -91,7 +92,7 @@ function updateTopHud() {
   const projEl = document.getElementById("hud-project"), phaseEl = document.getElementById("hud-phase");
   const modEl = document.getElementById("hud-model"), liveEl = document.getElementById("hud-live");
   const live = STATE.live || {};
-  if (projEl) projEl.textContent = proj.display_name || "Workspace activo";
+  if (projEl) projEl.textContent = (proj.is_protocol_active && STATE.workspace_name && proj.display_name && !proj.display_name.includes(STATE.workspace_name)) ? (STATE.workspace_name + " · " + proj.display_name) : (proj.display_name || STATE.workspace_name || "Workspace activo");
   if (phaseEl) phaseEl.textContent = proj.is_protocol_active ? ("Fase " + pNum + " / " + meta.gate) : "Tarea Rapida";
   if (modEl) modEl.textContent = ((MODEL_COLORS[live.model_name] || {}).short || live.model_name || "Carbon") + " · " + (live.effort_es || "Alto");
   const skEl = document.getElementById("ins-skills");

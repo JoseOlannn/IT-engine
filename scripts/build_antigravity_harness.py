@@ -98,8 +98,8 @@ Orchestrator for **IT Engine Lab**. Pick the right role skill, subagent and chea
 `1 Framing`->`2 Validation (critic PASS)`->`3 Structuring`->`4 Credentials`->`5 Dev`->`6 Test & Eval (no averaging: any FAIL blocks G6)`->`7 Finalization`. Quick tasks skip `/protocol` but keep all rules.
 
 - **Skills (54), Subagents (17) & Gemini 4 Tiers**
-- **33 `role-*`** (26 tech + 7 enterprise/GTM/legal/finance) + **21 cross-cutting** (`--profile tech|business|enterprise|lean`).
-- **Tiers**: `T0` Hydrogen (`flash_lite`: docs, copy, `/retro`) · `T1_fast` Argon (`flash`: research, FinOps, credentials) · `T1` Neon (`flash`: `S/M` code, tests, UX) · `T2` Carbon (`pro`: Orchestrator, G1–G3, `architect`, `critic`, security, `debugger`, `evaluator`) · `T3` Carbon+`/boost` (critical/`prod`/`IAM`/SEV1).
+- **33 `role-*`** (26 tech + 7 enterprise/GTM/legal/finance) + **21 cross-cutting** (`--profile tech|business|enterprise|lean|nano`).
+- **Tiers**: `T0` Hydrogen (`flash_lite`: docs, copy, `/retro`) · `T1_fast` Helium (`flash`: research, FinOps, credentials) · `T1` Neon (`flash`: `S/M` code, tests, UX) · `T2` Carbon (`pro`: Orchestrator, G1–G3, `architect`, `critic`, security, `debugger`, `evaluator`) · `T3` Carbon+`/boost` (critical/`prod`/`IAM`/SEV1).
 - **CLI** (`python scripts/harness_cli.py` o `it-engine`): `wizard|health|drift|projects|token-audit|handoff|audit|mode|hook-profile|hookify|instinct|checkpoint|start|gate check|map|budget|report|replay|new-skill|new-agent|dedup|upgrade|route|guard|office --serve --open`.
 """
 
@@ -141,7 +141,7 @@ ask ::: (^|[;&| ])lefthook=0[ ]+git[ ]+(commit|push)([ ]|$) ::: LEFTHOOK=0 disab
 
 
 ANTIGRAVITY_ROUTING_YAML = """# IT Engine Lab — Multi-Runtime & Gemini 4 Model Routing Table (Constitution Art. X).
-# Real model tiers: Gemini 4 Hydrogen (T0), Argon (T1_fast), Neon (T1), Carbon (T2/T3).
+# Real model tiers: Gemini 4 Hydrogen (T0), Helium (T1_fast), Neon (T1), Carbon (T2/T3).
 # Effort scale: low (Bajo) -> low_medium (Bajo-Medio) -> medium (Medio) -> high (Alto) -> very_high (Muy Alto).
 # Note: `antigravity_slot` (flash_lite, flash, pro) is ONLY the internal API enum expected by Antigravity subagent/workflow calls.
 version: 3
@@ -160,10 +160,10 @@ tiers:
     effort_es: "Bajo"
     note: "boilerplate, docs from evidence, classification, triage, releases, /retro"
   T1_fast:
-    model: "Gemini 4 Argon"
+    model: "Gemini Helium"
     antigravity_slot: flash
     gemini_cli: gemini-2.5-flash
-    vscode: "Gemini 4 Argon"
+    vscode: "Gemini Helium"
     claude_cli: sonnet
     codex_cli: gpt-5-codex-mini
     effort: low_medium
@@ -248,7 +248,7 @@ rules:
     effort: medium
 
 escalation:
-  failed_verifications_per_tier: 2     # then +1 tier (Hydrogen -> Argon/Neon -> Carbon Alto -> Muy Alto)
+  failed_verifications_per_tier: 2     # then +1 tier (Hydrogen -> Helium/Neon -> Carbon Alto -> Muy Alto)
   max_escalations_per_project: 3       # then stop and ask the user
   cap: T3                              # escalates up to T3 (very_high / Muy Alto)
 
@@ -264,8 +264,8 @@ subagent_defaults:
   refactorer: { tier: T1, model: "Gemini 4 Neon", antigravity_slot: flash, effort: medium, effort_es: "Medio" }
   tester: { tier: T1, model: "Gemini 4 Neon", antigravity_slot: flash, effort: medium, effort_es: "Medio" }
   performance-profiler: { tier: T1, model: "Gemini 4 Neon", antigravity_slot: flash, effort: medium, effort_es: "Medio" }
-  researcher: { tier: T1_fast, model: "Gemini 4 Argon", antigravity_slot: flash, effort: low_medium, effort_es: "Bajo-Medio" }
-  credential-checker: { tier: T1_fast, model: "Gemini 4 Argon", antigravity_slot: flash, effort: low_medium, effort_es: "Bajo-Medio" }
+  researcher: { tier: T1_fast, model: "Gemini Helium", antigravity_slot: flash, effort: low_medium, effort_es: "Bajo-Medio" }
+  credential-checker: { tier: T1_fast, model: "Gemini Helium", antigravity_slot: flash, effort: low_medium, effort_es: "Bajo-Medio" }
   doc-writer: { tier: T0, model: "Gemini 4 Hydrogen", antigravity_slot: flash_lite, effort: low, effort_es: "Bajo" }
   release-manager: { tier: T0, model: "Gemini 4 Hydrogen", antigravity_slot: flash_lite, effort: low, effort_es: "Bajo" }
   retro: { tier: T0, model: "Gemini 4 Hydrogen", antigravity_slot: flash_lite, effort: low, effort_es: "Bajo" }
@@ -275,7 +275,7 @@ subagent_defaults:
 session_defaults:
   main_model: "Gemini 4 Carbon"
   main_effort: medium
-  cheaper_alternative: "Plan with Gemini 4 Carbon, implement with Gemini 4 Neon/Argon, docs/retro with Gemini 4 Hydrogen"
+  cheaper_alternative: "Plan with Gemini 4 Carbon, implement with Gemini 4 Neon/Helium, docs/retro with Gemini 4 Hydrogen"
 """
 
 
@@ -735,7 +735,7 @@ def main() -> int:
     routing_file = root / "harness" / "models" / "routing.yaml"
     if routing_file.is_file():
         rtxt = routing_file.read_text(encoding="utf-8")
-        needed_tokens = ("Gemini 4 Hydrogen", "Gemini 4 Argon", "Gemini 4 Neon", "Gemini 4 Carbon", "antigravity_slot", "flash_lite", "flash", "pro", "very_high")
+        needed_tokens = ("Gemini 4 Hydrogen", "Gemini Helium", "Gemini 4 Neon", "Gemini 4 Carbon", "antigravity_slot", "flash_lite", "flash", "pro", "very_high")
         if all(a in rtxt for a in needed_tokens):
             ok("routing.yaml maps Gemini 4 tiers, effort levels (low->very_high) & slots (flash_lite/flash/pro)")
         else:
@@ -1572,7 +1572,7 @@ def build_multi_ide_bridges(root: Path) -> None:
         "- **Evidencia obligatoria**: cita `path:line` o salida de comando; si no se verificó, marca `UNVERIFIED`.\n"
         "- **Secretos**: nunca leas `.env` ni imprimas credenciales; usa `.env.example`.\n"
         "- **Acciones críticas**: dry-run / plan / diff y confirmación explícita antes de `prod`, `iam`, `delete`, `destroy` o `force-push`.\n"
-        "- **Modelos Gemini 4 (`harness/models/routing.yaml`)**: `Gemini 4 Hydrogen` (`T0`), `Gemini 4 Argon` (`T1_fast`), `Gemini 4 Neon` (`T1`), `Gemini 4 Carbon` (`T2/T3`).\n"
+        "- **Modelos Gemini 4 (`harness/models/routing.yaml`)**: `Gemini 4 Hydrogen` (`T0`), `Gemini Helium` (`T1_fast`), `Gemini 4 Neon` (`T1`), `Gemini 4 Carbon` (`T2/T3`).\n"
     )
     (gh_dir / "copilot-instructions.md").write_text(copilot_md, encoding="utf-8")
 
@@ -1604,7 +1604,7 @@ def build_multi_ide_bridges(root: Path) -> None:
         "- Sigue `CONSTITUTION.md` (11 artículos) y `AGENTS.md`: `spec.md -> plan.md -> tasks.md` antes de implementar.\n"
         "- Evidencia obligatoria (`path:line` o comando + salida) o marca `UNVERIFIED`.\n"
         "- Nunca imprimas ni commits secretos; usa `python scripts/harness_cli.py install-git-hooks`.\n"
-        "- Enruta tareas por tier Gemini 4: `Hydrogen` (`T0`), `Argon` (`T1_fast`), `Neon` (`T1`), `Carbon` (`T2/T3`).\n"
+        "- Enruta tareas por tier Gemini 4: `Hydrogen` (`T0`), `Helium` (`T1_fast`), `Neon` (`T1`), `Carbon` (`T2/T3`).\n"
     )
     (cursor_rules / "it-engine-core.mdc").write_text(cursor_core, encoding="utf-8")
     for rf in sorted((root / ".agents" / "rules").glob("*.md")):

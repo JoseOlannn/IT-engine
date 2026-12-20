@@ -26,32 +26,35 @@ function renderFinopsTab(fin, health) {
     `${typeof renderControlExtrasHtml === "function" ? renderControlExtrasHtml(ctrl) : ""}</div>`;
   const routeMix = fin.route_model_mix || {}, totalMix = Object.values(routeMix).reduce((a, b) => a + b, 0);
   const mixHtml = totalMix > 0 ? `<div class="card"><div class="card-title">Distribucion Gemini 4 por Rutas (${totalMix} prompts)</div>` +
-    ["Gemini 4 Carbon [T2/T3]", "Gemini 4 Neon [T1]", "Gemini 4 Argon [T1_fast]", "Gemini 4 Hydrogen [T0]"].map(k => {
+    ["Gemini 4 Carbon [T2/T3]", "Gemini 4 Neon [T1]", "Gemini Helium [T1_fast]", "Gemini 4 Hydrogen [T0]"].map(k => {
       const cnt = routeMix[k] || 0, pct = Math.round((cnt / totalMix) * 100);
-      return `<div style="margin-bottom:5px;"><div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:2px;"><b>${escHtml(k)}</b><span>${cnt} (${pct}%)</span></div><div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:#3E7EC7;"></div></div></div>`;
+      return `<div style="margin-bottom:5px;"><div class="card-row" style="font-size:11px;margin-bottom:2px;"><b>${escHtml(k)}</b><span>${cnt} (${pct}%)</span></div><div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:#3E7EC7;"></div></div></div>`;
     }).join("") + `</div>` : "";
   const usd = fin.usd_summary || {};
   const usdLine = usd.events_counted ? `<div style="font-size:10px;color:#2F5D24;margin-bottom:4px;">FinOps Est.: <b>$${Number(usd.est_actual_usd || 0).toFixed(4)}</b> vs todo-Carbon $${Number(usd.est_all_carbon_usd || 0).toFixed(4)} (ahorro <b>$${Number(usd.est_saved_usd || 0).toFixed(4)} / ${usd.routing_saved_pct || 0}%</b>)</div>` : "";
   const rt = (STATE && STATE.runtime_telemetry) || {}, rtLive = rt.antigravity_live || {};
   const rtChips = (Array.isArray(rt.runtimes) ? rt.runtimes : []).filter(x => x.installed).map(x => `<span class="chip">${escHtml(x.label)}</span>`).join(" ") || '<span style="font-size:10px;color:#6F5A45;">Sin CLIs detectadas</span>';
+  const agyFams = Array.isArray(rt.agy_model_families) ? rt.agy_model_families : [];
+  const agyChips = agyFams.length ? `<div style="font-size:10px;color:#6F5A45;margin:5px 0 3px;">Disponibles en tu cuenta (<code>agy models</code>):</div><div style="display:flex;flex-wrap:wrap;gap:3px;">${agyFams.map(f => `<span class="chip chip-model">${escHtml(f)}</span>`).join("")}</div>` : "";
   const cachePct = Math.round(Number(rtLive.cache_hit_pct || 0));
   const realCard = `<div class="card"><div class="card-title">Modelo Real y Cache (Antigravity / Local)</div>` +
     (rtLive.available
-      ? `<div style="font-size:11px;display:flex;justify-content:space-between;margin-bottom:3px;"><b>${escHtml(rtLive.active_model_display || "Sin detectar")} (${escHtml(rtLive.active_effort_es || "-")})</b><span>Cache ${cachePct}%</span></div>` +
+      ? `<div class="card-row" style="font-size:11px;margin-bottom:3px;"><b>${escHtml(rtLive.active_model_display || "Sin detectar")} (${escHtml(rtLive.active_effort_es || "-")})</b><span>Cache ${cachePct}%</span></div>` +
         `<div class="bar-track" style="margin-bottom:4px;"><div class="bar-fill" style="width:${cachePct}%;background:#5A9446;"></div></div>` +
         `<div style="font-size:10px;color:#6F5A45;margin-bottom:5px;">in ${Number(rtLive.input_tokens || 0).toLocaleString()} · cache ${Number(rtLive.cache_read_tokens || 0).toLocaleString()} · out ${Number(rtLive.output_tokens || 0).toLocaleString()}</div>`
       : `<div style="font-size:10px;color:#6F5A45;margin-bottom:5px;">Telemetria transcript.jsonl aun no disponible.</div>`) +
-    `<div style="display:flex;flex-wrap:wrap;gap:4px;">${rtChips}</div></div>`;
+    `<div style="display:flex;flex-wrap:wrap;gap:4px;">${rtChips}</div>${agyChips}</div>`;
+  const totTokLine = fin.total_tokens_per_turn ? `<div class="card-row" style="font-size:10px;color:#6F5A45;margin-bottom:4px;"><span>Total con plugins activos</span><b>~${fin.total_tokens_per_turn} tok/turno</b></div>` : "";
   return ctrlCard + realCard + `<div class="card"><div class="card-title">Presupuesto de Tokens / Turno</div>` +
-    `<div style="font-size:11px;display:flex;justify-content:space-between;margin-bottom:4px;"><span>Contexto estatico workspace</span><b>~${fin.static_tokens_per_turn || 0} tok/turno</b></div>` +
+    `<div class="card-row" style="font-size:11px;margin-bottom:2px;"><span>Workspace estatico</span><b>~${fin.static_tokens_per_turn || 0} tok/turno</b></div>` + totTokLine +
     usdLine +
     `<div style="font-size:10px;color:${fin.duplicate_plugin_active ? "#B4690E" : "#4A7C3A"};margin-bottom:4px;">${fin.duplicate_plugin_active ? "Aviso: plugin global duplicado activo (--pause-plugin)" : "Plugin global sin duplicacion en este workspace"}</div>` +
     `<div class="action-row"><button class="tb-btn" onclick="runOfficeTokenAudit()">Auditar Tokens</button><button class="tb-btn" onclick="runOfficeHandoff()">Generar Handoff</button><button class="tb-btn" onclick="exportOfficeReport()">Exportar Reporte</button></div>` +
     `<div id="token-audit-out">${taHtml}</div><div id="handoff-out">${hoHtml}</div><div id="report-export-out">${repHtml}</div></div>` + mixHtml +
-    `<div class="card"><div class="card-title">Sesion Eco vs Subagentes (${totalReal} eventos)</div>` +
-    ["Gemini 4 Carbon [pro]", "Gemini 4 Neon [flash]", "Gemini 4 Argon [flash]", "Gemini 4 Hydrogen [flash_lite]", "Orquestador [inherit]"].map(k => {
-      const cnt = realRuns[k] || 0, pct = totalReal > 0 ? Math.round((cnt / totalReal) * 100) : 0;
-      return `<div style="margin-bottom:6px;"><div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:2px;"><b>${escHtml(k)}</b><span>${cnt} (${pct}%)</span></div><div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:#5A9446;"></div></div></div>`;
+    `<div class="card"><div class="card-title">Sesion Eco vs Subagentes (${totalReal} eventos)</div><div style="font-size:10px;color:#6F5A45;margin-bottom:5px;">Subagentes delegan por tier; el chat principal usa tu selector de Antigravity.</div>` +
+    [["Gemini 4 Carbon [pro]", "Gemini 4 Carbon [pro]"], ["Gemini 4 Neon [flash]", "Gemini 4 Neon [flash]"], ["Gemini Helium [flash]", "Gemini Helium [flash]"], ["Gemini 4 Hydrogen [flash_lite]", "Gemini 4 Hydrogen [flash_lite]"], ["Orquestador [inherit]", "Chat principal (heredado)"]].map(([k, lbl]) => {
+      const cnt = (realRuns[k] || 0) + (k === "Gemini Helium [flash]" ? (realRuns["Gemini 4 Argon [flash]"] || 0) : 0), pct = totalReal > 0 ? Math.round((cnt / totalReal) * 100) : 0;
+      return `<div style="margin-bottom:6px;"><div class="card-row" style="font-size:11px;margin-bottom:2px;"><b>${escHtml(lbl)}</b><span>${cnt} (${pct}%)</span></div><div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:#5A9446;"></div></div></div>`;
     }).join("") + `</div><div class="card card-live"><div class="card-title" style="color:#4A7C3A;">Cambios Recientes de Esfuerzo (Bajo -> Muy Alto)</div>${routesHtml}</div><div class="card"><div class="card-title">Escala de Esfuerzo (${totalRoster} roles)</div>` +
     (EFFORT_MATRIX || []).map(e => `<div style="font-size:11px;padding:4px 0;border-top:1px solid #EFE9DC;"><div style="display:flex;justify-content:space-between;"><b>${escHtml(e.level)} (${escHtml(e.tier)})</b><span>${escHtml(e.model)}</span></div><div style="font-size:10px;color:#6F5A45;">${escHtml(e.desc)}</div></div>`).join("") +
     `<div style="font-size:11px;margin-top:6px;padding-top:6px;border-top:1px solid #D6CCB8;">Log tests: <b>${fmtBytes(fin.test_log_bytes || 0)}</b> · Ahorro: <b>${fmtBytes(fin.saved_test_bytes || 0)}</b> (~<b>${fin.est_saved_tokens || 0} tokens</b>)</div></div>`;
@@ -153,7 +156,7 @@ function renderWorkspaceSwitcherHtml() {
   if (!list.length) return "";
   const pinned = String((STATE && STATE.workspace_pinned) || "");
   const autoBtn = `<button class="tb-btn ${!pinned ? "active" : ""}" data-ws="" onclick="selectOfficeWorkspace('')">Auto (vivo)</button>`;
-  const wsBtns = list.map(w => `<button class="tb-btn ${w.active ? "active" : ""}" data-ws="${escHtml(w.workspace)}" title="${escHtml(w.workspace)}" onclick="selectOfficeWorkspace(this.getAttribute('data-ws'))">${escHtml(w.name)}</button>`).join("");
+  const wsBtns = list.map(w => `<button class="tb-btn ${w.active ? "active" : ""}" data-ws="${escHtml(w.workspace)}" title="${escHtml(w.workspace)}" onclick="selectOfficeWorkspace(this.getAttribute('data-ws'))">${w.live_active ? "* " : ""}${escHtml(w.name)}</button>`).join("");
   const wsOut = (typeof _UI_CACHE !== "undefined" && _UI_CACHE.wsHtml) ? _UI_CACHE.wsHtml : "";
   return `<div style="margin-top:6px;"><div style="font-size:10px;color:#6F5A45;margin-bottom:4px;">Workspace Antigravity:</div><div class="action-row">${autoBtn}${wsBtns}</div><div id="ws-switch-out">${wsOut}</div></div>`;
 }

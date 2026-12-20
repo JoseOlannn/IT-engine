@@ -132,6 +132,16 @@ def audit_token_footprint(
     dup_bytes = 0
     heavy_third_party: list[dict[str, Any]] = []
 
+    cfg_plugins: dict[str, Any] = {}
+    cfg_json = p_plugins.parent / "config.json"
+    if cfg_json.is_file():
+        try:
+            cfg_data = json.loads(cfg_json.read_text(encoding="utf-8", errors="replace"))
+            if isinstance(cfg_data, dict) and isinstance(cfg_data.get("plugins"), dict):
+                cfg_plugins = cfg_data["plugins"]
+        except Exception:
+            cfg_plugins = {}
+
     if p_plugins.is_dir():
         for pd in sorted(p for p in p_plugins.iterdir() if p.is_dir()):
             pjson = pd / "plugin.json"
@@ -142,6 +152,9 @@ def audit_token_footprint(
                     disabled = bool(pdata.get("disabled", False))
                 except Exception:
                     pass
+            cfg_entry = cfg_plugins.get(pd.name)
+            if isinstance(cfg_entry, dict) and cfg_entry.get("enabled") is False:
+                disabled = True
             sk_n, sk_b = _measure_skills_dir(pd / "skills")
             rules_b = _norm_file_bytes(pd / "rules" / "AGENTS.md")
             p_bytes = sk_b + rules_b
@@ -445,10 +458,24 @@ def optimize_token_footprint(
             applied.append(f"wrote:{prof_path.name}")
 
     third_party = audit.get("heavy_third_party_plugins") or []
+    disable_cmds = [f"agy plugin disable {p}" for p in third_party]
     if third_party:
         actions.append(
-            f"Plugins ajenos pesados detectados (NO se desactivan automaticamente): {', '.join(third_party)}"
+            f"Plugins ajenos pesados detectados (NO se desactivan automaticamente): {', '.join(third_party)} -> {'; '.join(disable_cmds)}"
         )
+
+    ws_tok = int(audit.get("workspace_tokens_per_turn") or 0)
+    nano_savings = max(0, ws_tok - 340)
+    plan_items: list[dict[str, Any]] = [
+        {"action": "profile_nano", "est_save_tokens": nano_savings, "cmd": "python scripts/install_antigravity.py --into <repo> --profile nano"},
+        {"action": "profile_auto", "est_save_tokens": max(0, ws_tok - int(auto_prof.get("est_total_static_tokens") or 0)), "cmd": "it-engine eco --profile-auto --apply"},
+    ]
+    if audit.get("duplicate_it_engine_lab"):
+        plan_items.append({"action": "pause_duplicate", "est_save_tokens": int(audit.get("duplicate_tokens_per_turn") or 0), "cmd": "python scripts/install_antigravity.py --pause-plugin"})
+    if third_party:
+        for p_name in third_party:
+            src_row = next((s for s in (audit.get("sources") or []) if s.get("plugin") == p_name), {})
+            plan_items.append({"action": f"disable:{p_name}", "est_save_tokens": int(src_row.get("tokens") or 0), "cmd": f"agy plugin disable {p_name}"})
 
     return {
         "ok": True,
@@ -456,6 +483,8 @@ def optimize_token_footprint(
         "workspace": str(p_root),
         "audit": audit,
         "auto_profile": auto_prof,
+        "plan": plan_items,
+        "disable_commands": disable_cmds,
         "actions": actions,
         "applied": applied,
     }

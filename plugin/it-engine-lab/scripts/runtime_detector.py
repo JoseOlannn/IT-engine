@@ -57,13 +57,17 @@ def normalize_model_label(raw_model: str | None) -> tuple[str, str]:
 
     family_map = (
         ("gemini-4-hydrogen", "Gemini 4 Hydrogen"),
-        ("gemini-4-argon", "Gemini 4 Argon"),
+        ("gemini-4-argon", "Gemini Helium"),
         ("gemini-4-neon", "Gemini 4 Neon"),
         ("gemini-4-carbon", "Gemini 4 Carbon"),
         ("gemini-helium", "Gemini Helium"),
+        ("gemini-pro-orchestrator-neon", "Orchestrator (Neon)"),
+        ("gemini-pro-orchestrator", "Orchestrator (Carbon)"),
         ("gemini-2.5-flash-lite", "Gemini 2.5 Flash Lite"),
         ("gemini-2.5-flash", "Gemini 2.5 Flash"),
         ("gemini-2.5-pro", "Gemini 2.5 Pro"),
+        ("claude-opus-5-5", "Claude Opus 5.5"),
+        ("claude-sonnet-5-5", "Claude Sonnet 5.5"),
         ("claude-opus", "Claude Opus"),
         ("claude-sonnet", "Claude Sonnet"),
         ("claude-haiku", "Claude Haiku"),
@@ -305,6 +309,86 @@ def _probe_ollama_models(ollama_bin: str) -> list[str]:
     return models[:20]
 
 
+def _parse_agy_models_output(raw_text: str) -> tuple[list[dict[str, str]], list[str]]:
+    rows: list[dict[str, str]] = []
+    families: list[str] = []
+    seen_fam: set[str] = set()
+    for line in (raw_text or "").splitlines():
+        s = line.strip()
+        if not s or s.lower().startswith("fetching ") or s.lower().startswith("usage"):
+            continue
+        if "\t" in s:
+            mid, lbl = s.split("\t", 1)
+        else:
+            parts = s.split(None, 1)
+            mid = parts[0]
+            lbl = parts[1] if len(parts) > 1 else parts[0]
+        mid = mid.strip()
+        lbl = lbl.strip()
+        if not re.match(r"^[a-z0-9][a-z0-9._-]{2,80}$", mid, re.IGNORECASE):
+            continue
+        disp, eff_es = normalize_model_label(mid)
+        fam = re.sub(r"\s*\([^)]*\)\s*$", "", lbl or disp).strip() or disp
+        rows.append({"id": mid, "label": lbl or disp, "family": fam, "effort_es": eff_es})
+        if fam and fam not in seen_fam:
+            seen_fam.add(fam)
+            families.append(fam)
+    return rows, families
+
+
+def _agy_models_cache_path() -> Path:
+    env_pd = os.environ.get("PLUGIN_DATA", "").strip()
+    base = Path(env_pd) if env_pd else (Path.home() / ".gemini" / "antigravity" / "plugin_data" / "it-engine-lab")
+    return base / "agy-models-cache.json"
+
+
+def detect_agy_available_models(agy_bin: str | None = None, ttl: int = 300) -> dict[str, Any]:
+    """Query `agy models` (cached 5 min) so new models (Helium, Orchestrator, Claude 5.5) auto-appear."""
+    mock_out = os.environ.get("IT_ENGINE_LAB_AGY_MODELS_MOCK")
+    if mock_out is not None:
+        rows, fams = _parse_agy_models_output(mock_out)
+        return {"models": rows, "families": fams, "source": "mock"}
+    if os.environ.get("IT_ENGINE_LAB_OFFLINE_DETECT") == "1":
+        return {"models": [], "families": [], "source": "offline"}
+
+    cache_p = _agy_models_cache_path()
+    try:
+        import time as _t
+
+        if cache_p.is_file() and (_t.time() - cache_p.stat().st_mtime) < ttl:
+            cached = json.loads(cache_p.read_text(encoding="utf-8", errors="replace"))
+            if isinstance(cached, dict) and isinstance(cached.get("models"), list):
+                return cached
+    except Exception:
+        pass
+
+    home = Path.home()
+    bin_path = agy_bin or _find_binary(
+        ("agy", "agy.exe"),
+        (
+            home / ".gemini" / "bin" / "agy.exe",
+            home / ".gemini" / "bin" / "agy",
+            home / ".local" / "bin" / "agy",
+        ),
+    )
+    if not bin_path:
+        return {"models": [], "families": [], "source": "missing"}
+    try:
+        res = subprocess.run([bin_path, "models"], capture_output=True, text=True, timeout=3.0)
+        rows, fams = _parse_agy_models_output((res.stdout or "") + "\n" + (res.stderr or ""))
+    except Exception:
+        return {"models": [], "families": [], "source": "error"}
+
+    out = {"models": rows, "families": fams, "source": "agy models"}
+    if rows:
+        try:
+            cache_p.parent.mkdir(parents=True, exist_ok=True)
+            cache_p.write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
+        except Exception:
+            pass
+    return out
+
+
 def detect_local_runtimes(
     conversation_id: str | None = None,
     include_ollama: bool = True,
@@ -331,6 +415,7 @@ def detect_local_runtimes(
     codex_model = _read_codex_model_toml(home / ".codex" / "config.toml")
     ollama_models = _probe_ollama_models(ollama_bin) if (include_ollama and ollama_bin) else []
     live = read_antigravity_transcript_telemetry(conversation_id=conversation_id)
+    agy_cat = detect_agy_available_models(agy_bin=agy_bin or None)
 
     runtimes: list[dict[str, Any]] = [
         {
@@ -404,6 +489,8 @@ def detect_local_runtimes(
         "runtimes": runtimes,
         "installed_ids": [r["id"] for r in runtimes if r["installed"]],
         "antigravity_live": live,
+        "agy_available_models": agy_cat.get("models", []),
+        "agy_model_families": agy_cat.get("families", []),
         "ollama_models": ollama_models,
         "notes": (
             "Antigravity main-chat model selector is read-only from hooks; "

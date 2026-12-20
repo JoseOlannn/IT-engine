@@ -18,14 +18,15 @@ const MODEL_COLORS = {
   "Gemini 4 Carbon": { bg: "#3B2818", fg: "#FFFDF8", short: "Carbon" },
   "Gemini 4 Carbon (+ /boost)": { bg: "#9F2B1C", fg: "#FFFDF8", short: "Carbon+" },
   "Gemini 4 Neon": { bg: "#4A7C3A", fg: "#FFFDF8", short: "Neon" },
-  "Gemini 4 Argon": { bg: "#3B76BA", fg: "#FFFDF8", short: "Argon" },
+  "Gemini Helium": { bg: "#3B76BA", fg: "#FFFDF8", short: "Helium" },
+  "Gemini 4 Argon": { bg: "#3B76BA", fg: "#FFFDF8", short: "Helium" },
   "Gemini 4 Hydrogen": { bg: "#B4690E", fg: "#FFFDF8", short: "Hydrogen" },
   "Orquestador (Sesión)": { bg: "#5C432C", fg: "#FFFDF8", short: "Sesión" }
 };
 
 const EFFORT_MATRIX = [
   { level: "Bajo", key: "low", tier: "T0", model: "Gemini 4 Hydrogen", slot: "flash_lite", desc: "Docs desde evidencia, releases, /retro" },
-  { level: "Bajo-Medio", key: "low_medium", tier: "T1_fast", model: "Gemini 4 Argon", slot: "flash", desc: "Lectura rápida, FinOps, credenciales, SQL S" },
+  { level: "Bajo-Medio", key: "low_medium", tier: "T1_fast", model: "Gemini Helium", slot: "flash", desc: "Lectura rápida, FinOps, credenciales, SQL S" },
   { level: "Medio", key: "medium", tier: "T1", model: "Gemini 4 Neon", slot: "flash", desc: "Código S/M, refactorer, tests, mobile, UX, a11y" },
   { level: "Alto", key: "high", tier: "T2", model: "Gemini 4 Carbon", slot: "pro", desc: "Orquestador, architect, critic, debugger, seguridad" },
   { level: "Muy Alto", key: "very_high", tier: "T3", model: "Gemini 4 Carbon (+ /boost)", slot: "pro", desc: "Críticos prod/IAM, incidentes SEV1 o escalado T3" }

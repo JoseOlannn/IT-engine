@@ -1,5 +1,5 @@
 # IT Engine Lab — Multi-Runtime & Gemini 4 Model Routing Table (Constitution Art. X).
-# Real model tiers: Gemini 4 Hydrogen (T0), Argon (T1_fast), Neon (T1), Carbon (T2/T3).
+# Real model tiers: Gemini 4 Hydrogen (T0), Helium (T1_fast), Neon (T1), Carbon (T2/T3).
 # Effort scale: low (Bajo) -> low_medium (Bajo-Medio) -> medium (Medio) -> high (Alto) -> very_high (Muy Alto).
 # Note: `antigravity_slot` (flash_lite, flash, pro) is ONLY the internal API enum expected by Antigravity subagent/workflow calls.
 version: 3
@@ -18,10 +18,10 @@ tiers:
     effort_es: "Bajo"
     note: "boilerplate, docs from evidence, classification, triage, releases, /retro"
   T1_fast:
-    model: "Gemini 4 Argon"
+    model: "Gemini Helium"
     antigravity_slot: flash
     gemini_cli: gemini-2.5-flash
-    vscode: "Gemini 4 Argon"
+    vscode: "Gemini Helium"
     claude_cli: sonnet
     codex_cli: gpt-5-codex-mini
     effort: low_medium
@@ -106,7 +106,7 @@ rules:
     effort: medium
 
 escalation:
-  failed_verifications_per_tier: 2     # then +1 tier (Hydrogen -> Argon/Neon -> Carbon Alto -> Muy Alto)
+  failed_verifications_per_tier: 2     # then +1 tier (Hydrogen -> Helium/Neon -> Carbon Alto -> Muy Alto)
   max_escalations_per_project: 3       # then stop and ask the user
   cap: T3                              # escalates up to T3 (very_high / Muy Alto)
 
@@ -122,8 +122,8 @@ subagent_defaults:
   refactorer: { tier: T1, model: "Gemini 4 Neon", antigravity_slot: flash, effort: medium, effort_es: "Medio" }
   tester: { tier: T1, model: "Gemini 4 Neon", antigravity_slot: flash, effort: medium, effort_es: "Medio" }
   performance-profiler: { tier: T1, model: "Gemini 4 Neon", antigravity_slot: flash, effort: medium, effort_es: "Medio" }
-  researcher: { tier: T1_fast, model: "Gemini 4 Argon", antigravity_slot: flash, effort: low_medium, effort_es: "Bajo-Medio" }
-  credential-checker: { tier: T1_fast, model: "Gemini 4 Argon", antigravity_slot: flash, effort: low_medium, effort_es: "Bajo-Medio" }
+  researcher: { tier: T1_fast, model: "Gemini Helium", antigravity_slot: flash, effort: low_medium, effort_es: "Bajo-Medio" }
+  credential-checker: { tier: T1_fast, model: "Gemini Helium", antigravity_slot: flash, effort: low_medium, effort_es: "Bajo-Medio" }
   doc-writer: { tier: T0, model: "Gemini 4 Hydrogen", antigravity_slot: flash_lite, effort: low, effort_es: "Bajo" }
   release-manager: { tier: T0, model: "Gemini 4 Hydrogen", antigravity_slot: flash_lite, effort: low, effort_es: "Bajo" }
   retro: { tier: T0, model: "Gemini 4 Hydrogen", antigravity_slot: flash_lite, effort: low, effort_es: "Bajo" }
@@ -133,4 +133,4 @@ subagent_defaults:
 session_defaults:
   main_model: "Gemini 4 Carbon"
   main_effort: medium
-  cheaper_alternative: "Plan with Gemini 4 Carbon, implement with Gemini 4 Neon/Argon, docs/retro with Gemini 4 Hydrogen"
+  cheaper_alternative: "Plan with Gemini 4 Carbon, implement with Gemini 4 Neon/Helium, docs/retro with Gemini 4 Hydrogen"

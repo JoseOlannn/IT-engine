@@ -40,6 +40,8 @@ from harness_meta import (  # noqa: E402
     GLOBAL_PLUGIN_DIR as GLOBAL_PLUGIN_DST,
     LEAN_CORE_AGENTS,
     LEAN_CORE_SKILLS,
+    NANO_CORE_AGENTS,
+    NANO_CORE_SKILLS,
     RUNTIME_SCRIPT_FILES,
     load_custom_profile,
 )
@@ -101,9 +103,9 @@ def apply_profile_filter(target: Path, profile: str) -> None:
             af = agents_dir / f"{aname}.md"
             if af.is_file():
                 af.unlink()
-    elif profile in ("business", "lean"):
-        keep_skills = BUSINESS_CORE_SKILLS if profile == "business" else LEAN_CORE_SKILLS
-        keep_agents = BUSINESS_CORE_AGENTS if profile == "business" else LEAN_CORE_AGENTS
+    elif profile in ("business", "lean", "nano"):
+        keep_skills = BUSINESS_CORE_SKILLS if profile == "business" else (NANO_CORE_SKILLS if profile == "nano" else LEAN_CORE_SKILLS)
+        keep_agents = BUSINESS_CORE_AGENTS if profile == "business" else (NANO_CORE_AGENTS if profile == "nano" else LEAN_CORE_AGENTS)
         if skills_dir.is_dir():
             for sd in list(skills_dir.iterdir()):
                 if sd.is_dir() and sd.name not in keep_skills:
@@ -112,6 +114,17 @@ def apply_profile_filter(target: Path, profile: str) -> None:
             for af in list(agents_dir.glob("*.md")):
                 if af.stem not in keep_agents:
                     af.unlink()
+        if profile == "nano":
+            nano_agents_md = (
+                "# IT Engine Lab — Nano Mode (11 Articulos)\n"
+                "1.Evidencia `path:line`/output o `UNVERIFIED`. 2.Spec->plan->tasks. "
+                "3.Dry-run+OK en prod/IAM/secrets/delete/force-push/spend. 4.Sin secretos. "
+                "5.Verifica test/lint. 6.Lee con rango (`StartLine`/`EndLine`). 7.Una tarea en `PROGRESS.md`. "
+                "8.Simple. 9.Memoria `DECISIONS.md`/`LESSONS.md`. 10.Tiers: T0 Hydrogen/T1_fast Helium/T1 Neon/T2 Carbon. "
+                "11.Transparencia.\n"
+                "CLI: `it-engine health|eco|models --detect|gate check|office --serve --open`.\n"
+            )
+            (target / "AGENTS.md").write_text(nano_agents_md, encoding="utf-8")
     if profile in ("enterprise", "business"):
         brand_src = ROOT / "harness" / "company" / "BRAND-CONTEXT.md"
         if not brand_src.is_file() and IS_PLUGIN_CTX:
@@ -677,7 +690,7 @@ def main() -> int:
     parser.add_argument("--into", metavar="REPO", help="Embed full harness + Multi-IDE bridges into another repo")
     parser.add_argument("--rules-into", metavar="REPO", help="Install 11 glob rules + CONSTITUTION.md into a repo (plugin mode)")
     parser.add_argument("--ide-into", metavar="REPO", help="Install Multi-IDE & CLI bridges (VS Code, Gemini CLI, Copilot) into a repo")
-    parser.add_argument("--profile", default="enterprise", choices=["enterprise", "tech", "business", "lean", "auto"], help="Agent/skill scope profile for --into / --ide-into")
+    parser.add_argument("--profile", default="enterprise", choices=["enterprise", "tech", "business", "lean", "nano", "auto"], help="Agent/skill scope profile for --into / --ide-into")
     parser.add_argument("--no-duplicate", action="store_true", help="Omit local .agents/skills and .agents/agents in --into when global plugin is installed")
     parser.add_argument("--repair", action="store_true", help="Verify inventory, recreate missing state, and run doctor")
     parser.add_argument("--scaffold", nargs=2, metavar=("DIR", "SLUG"), help="Create new project from scaffold")

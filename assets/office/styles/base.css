@@ -9,7 +9,12 @@ input, textarea, select, pre, code, .prompt-box, .code-preview, #ins-body, .card
 #app { width: 100%; max-width: 100%; height: 100vh; min-height: 560px; display: flex; flex-direction: column; background: #F6F4EE; overflow-x: hidden; }
 #topbar {
   min-height: 42px; max-width: 100%; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 6px;
-  padding: 4px 8px; background: #FFFDF8; border-bottom: 1.5px solid #3B2818; flex-shrink: 0; z-index: 20; overflow-x: hidden;
+  padding: 4px 8px; background: #FFFDF8; border-bottom: 1.5px solid #3B2818; flex-shrink: 0; z-index: 20;
+}
+@media (max-width: 960px) {
+  #topbar { padding: 4px 6px; gap: 3px 4px; }
+  .tb-btn { padding: 2px 6px; font-size: 10px; }
+  .tb-badge { padding: 2px 6px; font-size: 10px; }
 }
 .tb-group { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; min-width: 0; }
 .tb-logo { display: flex; align-items: center; gap: 7px; font-weight: 800; font-size: 13px; color: #3B2818; white-space: nowrap; letter-spacing: -0.02em; }

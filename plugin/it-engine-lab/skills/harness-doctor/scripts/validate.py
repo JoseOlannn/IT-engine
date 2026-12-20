@@ -360,7 +360,7 @@ def main() -> int:
     routing_file = root / "harness" / "models" / "routing.yaml"
     if routing_file.is_file():
         rtxt = routing_file.read_text(encoding="utf-8")
-        needed_tokens = ("Gemini 4 Hydrogen", "Gemini 4 Argon", "Gemini 4 Neon", "Gemini 4 Carbon", "antigravity_slot", "flash_lite", "flash", "pro", "very_high")
+        needed_tokens = ("Gemini 4 Hydrogen", "Gemini Helium", "Gemini 4 Neon", "Gemini 4 Carbon", "antigravity_slot", "flash_lite", "flash", "pro", "very_high")
         if all(a in rtxt for a in needed_tokens):
             ok("routing.yaml maps Gemini 4 tiers, effort levels (low->very_high) & slots (flash_lite/flash/pro)")
         else:

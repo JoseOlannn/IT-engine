@@ -619,15 +619,15 @@ def main() -> int:
     harness_cli = ROOT / "scripts" / "harness_cli.py"
     p_mod = subprocess.run([sys.executable, str(harness_cli), "models"], capture_output=True, text=True, timeout=10)
     check(
-        "harness_cli models outputs Gemini 4 Carbon/Neon/Argon/Hydrogen",
+        "harness_cli models outputs Gemini 4 Carbon/Neon/Helium/Hydrogen",
         p_mod.returncode == 0
-        and all(m in p_mod.stdout for m in ("Gemini 4 Carbon", "Gemini 4 Neon", "Gemini 4 Argon", "Gemini 4 Hydrogen")),
+        and all(m in p_mod.stdout for m in ("Gemini 4 Carbon", "Gemini 4 Neon", "Gemini Helium", "Gemini 4 Hydrogen")),
         p_mod.stderr.strip(),
     )
 
     route_cases = [
         (["route", "audit prod iam secrets", "--criticality", "critical"], "Gemini 4 Carbon"),
-        (["route", "quick lookup sql", "--type", "query", "--size", "S", "--phase", "5"], "Gemini 4 Argon"),
+        (["route", "quick lookup sql", "--type", "query", "--size", "S", "--phase", "5"], "Gemini Helium"),
         (["route", "build rest endpoint", "--type", "implementation", "--size", "M", "--phase", "5"], "Gemini 4 Neon"),
         (["route", "write runbook", "--type", "docs", "--size", "S", "--phase", "7"], "Gemini 4 Hydrogen"),
     ]
@@ -1067,7 +1067,7 @@ def main() -> int:
         observed_models: dict[str, dict] = {}
         subagent_cases = [
             ("flash_lite", "doc-writer", "Doc Writer", "Gemini 4 Hydrogen", "low", "Bajo"),
-            ("flash", "researcher", "Researcher", "Gemini 4 Argon", "low_medium", "Bajo-Medio"),
+            ("flash", "researcher", "Researcher", "Gemini Helium", "low_medium", "Bajo-Medio"),
             ("flash", "implementer", "Implementer", "Gemini 4 Neon", "medium", "Medio"),
             ("pro", "critic", "Critic", "Gemini 4 Carbon", "high", "Alto"),
         ]
@@ -1406,7 +1406,7 @@ def main() -> int:
             "gates: {G1: pending, G2: pending, G3: pending, G4: pending, G5: pending, G6: pending, G7: pending}\n---\n",
             encoding="utf-8",
         )
-        eff_env = {"IT_ENGINE_LAB_AUDIT": "1", "PLUGIN_DATA": str(eff_ws / "_plugin_data")}
+        eff_env = {"IT_ENGINE_LAB_AUDIT": "1", "IT_ENGINE_LAB_VERBOSE_HOOKS": "1", "PLUGIN_DATA": str(eff_ws / "_plugin_data")}
         effort_cases = [
             ("/role-developer corrige un typo en readme", "T0", "low", "Bajo", "flash_lite"),
             ("/role-developer consulta usuarios sql", "T1_fast", "low_medium", "Bajo-Medio", "flash"),

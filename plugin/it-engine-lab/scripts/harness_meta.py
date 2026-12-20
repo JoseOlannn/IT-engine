@@ -10,8 +10,8 @@ from pathlib import Path
 from typing import Any
 
 
-HARNESS_VERSION = "6.5.0"
-HARNESS_SHORT_VERSION = "6.5"
+HARNESS_VERSION = "6.6.0"
+HARNESS_SHORT_VERSION = "6.6"
 
 RUNTIME_SCRIPT_FILES: tuple[str, ...] = (
     "harness_meta.py",
@@ -92,6 +92,9 @@ LEAN_CORE_SKILLS: frozenset[str] = frozenset(
 LEAN_CORE_AGENTS: frozenset[str] = frozenset(
     {"planner", "implementer", "tester", "critic", "debugger", "doc-writer"}
 )
+
+NANO_CORE_SKILLS: frozenset[str] = frozenset({"protocol", "harness-doctor", "virtual-office"})
+NANO_CORE_AGENTS: frozenset[str] = frozenset({"planner", "implementer", "critic"})
 
 GLOBAL_PLUGIN_DIR = Path.home() / ".gemini" / "config" / "plugins" / "it-engine-lab"
 

@@ -1,12 +1,12 @@
 <div align="center">
 
 <a href="https://github.com/JoseOlannn/IT-engine">
-  <img src="assets/banner.svg" alt="IT Engine Lab v6.5.0 — Warm Editorial Craft Studio" width="100%" />
+  <img src="assets/banner.svg" alt="IT Engine Lab v6.6.0 — Warm Editorial Craft Studio" width="100%" />
 </a>
 
 <br /><br />
 
-[![Release](https://img.shields.io/badge/version-v6.5.0-5A9446?style=for-the-badge)](https://github.com/JoseOlannn/IT-engine)
+[![Release](https://img.shields.io/badge/version-v6.6.0-5A9446?style=for-the-badge)](https://github.com/JoseOlannn/IT-engine)
 [![CI](https://img.shields.io/github/actions/workflow/status/JoseOlannn/IT-engine/ci.yml?branch=main&style=for-the-badge&label=CI)](https://github.com/JoseOlannn/IT-engine/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-18181b?style=for-the-badge)](LICENSE)
 [![Python 3.11+ Stdlib](https://img.shields.io/badge/python-3.11%2B%20stdlib-334155?style=for-the-badge)](#requisitos-e-instalación)
@@ -347,7 +347,8 @@ python scripts/harness_cli.py install-git-hooks                    # Instalar pr
 2. **Añadir un rol o skill nuevo:** crea `.agents/skills/<nombre>/SKILL.md` (o registra en `scripts/extra_pack_v4.py`), añádelo al roster de `scripts/office_data.py` + `assets/office/js/roster.js` + `assets/office/js/config.js`, y ejecuta `python scripts/install_antigravity.py --test` para comprobar paridad 1-a-1 y distancia `>= 1.1`.
 3. **Añadir reglas a `scripts/routing_engine.py`:** todas las interfaces (`agy_hooks_src.py`, `harness_cli.py`, `office_data.py`) heredan automáticamente cualquier ajuste al estar centralizado.
 
-### Changelog Resumido (`v4.1` → `v6.5`, detalle completo en [`CHANGELOG.md`](CHANGELOG.md))
+### Changelog Resumido (`v4.1` → `v6.6`, detalle completo en [`CHANGELOG.md`](CHANGELOG.md))
+- **`v6.6.0` (Dynamic `agy models`, `Gemini Helium`, Nano Zero-Noise & Multi-Project Sync)**: detección automática en vivo de modelos reales vía `agy models` (`Helium`, `Hydrogen`, `Neon`, `Carbon`, `Orchestrator`, `Claude 5.5` — caché 5 min en [`scripts/runtime_detector.py`](scripts/runtime_detector.py)), upgrade `T1_fast` **`Gemini 4 Argon -> Gemini Helium`** con alias retrocompatible, perfil **`--profile nano`** (`3` skills, `3` subagentes, `AGENTS.md <= 700B` ≈ `~340 tok/turno`), **Hooks Cero-Ruido** por defecto (`IT_ENGINE_LAB_VERBOSE_HOOKS=1` opt-in), **dieta de schemas MCP** (~55% menos bytes en 18 tools), `it-engine eco --plan` copy-ready, fix multi-proyecto en [`scripts/office_data.py`](scripts/office_data.py) (`normcase` Windows + aislamiento sin fuga de estado + indicador `live_active`), y UI Oficina sin recortes (`#topbar`/`.ins-head`/`.card-row`).
 - **`v6.5.0` (Real Antigravity/Runtime Telemetry, Ultra-Eco v2 & Auto-Profile)**: detector puro stdlib [`scripts/runtime_detector.py`](scripts/runtime_detector.py) (`transcript.jsonl` + CLIs/IDEs locales `agy`, VS Code, Cursor, Gemini CLI, Claude Code, Codex, Ollama + `.harness-models.json` overrides), compresor universal `exec-test` (ANSI/`\r`/dedup `xN` + `npm install`/`uv sync`/`docker build`/`terraform plan`), umbral real de `/compact` (`IT_ENGINE_LAB_COMPACT_TOKENS=120000`), guardia de lectura sin rango `>45KB`, compactación de 17 subagentes (`<=95` chars), `--profile auto`, comandos `it-engine models --detect/--sync-detected` e `it-engine eco`, y **18 tools MCP** (`office_detect_runtimes` + `GET /api/runtimes` + tarjeta **Modelo Real y Cache** en Oficina Virtual).
 - **`v6.4.0` (Cross-Platform CLI Linux/Windows/macOS, Control v6.4 & Playwright QA)**: instalador global sin dependencias `install_antigravity.py --install-cli` (`it-engine.cmd` + POSIX `it-engine`), `.gitattributes` LF/CRLF uniforme, `.vscode/tasks.json` dual `python3`/`python` + `pre-commit` POSIX, descubrimiento multi-OS de workspaces recientes, **17 tools MCP** + Control completo en Oficina Virtual (perfiles `minimal|standard|strict`, Checkpoints Git e Instintos `add|reinforce`) y suite visual opcional [`scripts/qa_office_playwright.py`](scripts/qa_office_playwright.py) (`1280×720` + `720×640`).
 - **`v6.3.1`–`v6.3.2` (Telemetría Viva 45s, SHA-256 Multi-Workspace & Responsive)**: limpieza de foco/pasos por prompt, tracking de lectura de archivos (`Leyendo <archivo>`), cooldown visual de 45s tras `stop-gate`, decodificación `exec-test`, auto-descubrimiento SHA-256 de repos en `plugin_data/state/`, gráficas por ruta Gemini 4, overlay drawer responsive `<=780px` y A11y (`aria-selected`/`aria-pressed`).
