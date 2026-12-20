@@ -1,6 +1,6 @@
 ---
 name: performance-profiler
-description: "Performance & scalability profiler — finds slow endpoints, N+1 queries, memory leaks, unnecessary re-renders, and bloated bundles, measuring before/after latency and resource usage with real benchmarks."
+description: "Performance & scalability profiler — finds slow endpoints, N+1 queries..."
 model: flash
 tools:
   - read_file

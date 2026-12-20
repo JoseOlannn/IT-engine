@@ -81,6 +81,29 @@ def _norm_file_bytes(path: Path) -> int:
         return 0
 
 
+def _measure_agents_dir(agents_dir: Path) -> tuple[int, int]:
+    if not agents_dir.is_dir():
+        return 0, 0
+    count = 0
+    total_bytes = 0
+    for amd in sorted(agents_dir.glob("*.md")):
+        count += 1
+        desc = _extract_skill_desc(amd)
+        total_bytes += len(f"{amd.stem}: {desc}".encode("utf-8"))
+    return count, total_bytes
+
+
+def _measure_rules_dir(rules_dir: Path) -> tuple[int, int]:
+    if not rules_dir.is_dir():
+        return 0, 0
+    count = 0
+    total_bytes = 0
+    for rmd in sorted(rules_dir.glob("*.md")):
+        count += 1
+        total_bytes += _norm_file_bytes(rmd)
+    return count, total_bytes
+
+
 def audit_token_footprint(
     project_root: Path,
     harness_root: Path,
@@ -93,12 +116,15 @@ def audit_token_footprint(
     ws_agents_b = _norm_file_bytes(p_root / "AGENTS.md")
     ws_gemini_b = _norm_file_bytes(p_root / "GEMINI.md")
     ws_skills_n, ws_skills_b = _measure_skills_dir(p_root / ".agents" / "skills")
-    ws_total_b = ws_agents_b + ws_gemini_b + ws_skills_b
+    ws_subagents_n, ws_subagents_b = _measure_agents_dir(p_root / ".agents" / "agents")
+    ws_rules_n, ws_rules_b = _measure_rules_dir(p_root / ".agents" / "rules")
+    ws_total_b = ws_agents_b + ws_gemini_b + ws_skills_b + ws_subagents_b
 
     sources: list[dict[str, Any]] = [
         {"name": "workspace:AGENTS.md", "kind": "workspace", "enabled": True, "skills": 0, "bytes": ws_agents_b, "tokens": _est_tokens(ws_agents_b)},
         {"name": "workspace:GEMINI.md", "kind": "workspace", "enabled": True, "skills": 0, "bytes": ws_gemini_b, "tokens": _est_tokens(ws_gemini_b)},
         {"name": f"workspace:.agents/skills ({ws_skills_n})", "kind": "workspace", "enabled": True, "skills": ws_skills_n, "bytes": ws_skills_b, "tokens": _est_tokens(ws_skills_b)},
+        {"name": f"workspace:.agents/agents ({ws_subagents_n})", "kind": "workspace", "enabled": True, "skills": 0, "agents": ws_subagents_n, "bytes": ws_subagents_b, "tokens": _est_tokens(ws_subagents_b)},
     ]
 
     plugin_total_b = 0
@@ -161,6 +187,10 @@ def audit_token_footprint(
         "workspace": str(p_root),
         "workspace_bytes": ws_total_b,
         "workspace_tokens_per_turn": _est_tokens(ws_total_b),
+        "workspace_agents_count": ws_subagents_n,
+        "workspace_agents_tokens_per_turn": _est_tokens(ws_subagents_b),
+        "workspace_rules_count": ws_rules_n,
+        "workspace_rules_on_demand_bytes": ws_rules_b,
         "plugins_bytes": plugin_total_b,
         "plugins_tokens_per_turn": _est_tokens(plugin_total_b),
         "total_bytes": total_b,
@@ -289,6 +319,13 @@ def estimate_finops_usd(project_root: Path) -> dict[str, Any]:
     routing_saved_usd = max(0.0, baseline_usd - actual_usd)
     total_saved_usd = routing_saved_usd + exec_saved_usd
     saved_pct = round((routing_saved_usd / baseline_usd) * 100.0, 1) if baseline_usd > 0 else 0.0
+    real_tel: dict[str, Any] = {}
+    try:
+        from runtime_detector import read_antigravity_transcript_telemetry  # noqa: E402
+
+        real_tel = read_antigravity_transcript_telemetry()
+    except Exception:
+        real_tel = {"available": False}
     return {
         "events_counted": total_events,
         "tier_counts": tier_counts,
@@ -297,6 +334,130 @@ def estimate_finops_usd(project_root: Path) -> dict[str, Any]:
         "est_saved_usd": round(total_saved_usd, 4),
         "routing_saved_pct": saved_pct,
         "exec_test_saved_tokens": saved_tokens,
+        "real_telemetry": real_tel,
+    }
+
+
+def detect_repo_profile(project_root: Path) -> dict[str, Any]:
+    """Infer a minimal stack-scoped .harness-profile.json from repo files."""
+    p_root = project_root.resolve()
+    stacks: list[str] = []
+    skills: list[str] = [
+        "protocol", "quickstart", "git-workflow", "harness-doctor",
+        "virtual-office", "role-developer", "role-qa-automation",
+        "role-project-manager", "verification-loop", "search-first",
+    ]
+    agents: list[str] = ["planner", "implementer", "tester", "critic", "debugger", "doc-writer"]
+
+    def _add(target: list[str], items: list[str]) -> None:
+        for it in items:
+            if it not in target:
+                target.append(it)
+
+    has_file = lambda rel: (p_root / rel).exists()
+    pkg_text = ""
+    if (p_root / "package.json").is_file():
+        try:
+            pkg_text = (p_root / "package.json").read_text(encoding="utf-8", errors="replace").lower()
+        except OSError:
+            pkg_text = ""
+
+    if has_file("pyproject.toml") or has_file("requirements.txt") or any(p_root.glob("*.py")):
+        stacks.append("python")
+        _add(skills, ["role-backend-api", "tdd-workflow"])
+    if pkg_text or has_file("tsconfig.json"):
+        stacks.append("node")
+        if any(k in pkg_text for k in ("react", "next", "vue", "vite", "svelte")):
+            stacks.append("frontend")
+            _add(skills, ["role-frontend", "role-ux-ui", "role-accessibility"])
+        if any(k in pkg_text for k in ("express", "fastify", "nest", "hono", "prisma")):
+            stacks.append("backend")
+            _add(skills, ["role-backend-api", "role-api-security"])
+    if has_file("Dockerfile") or has_file("docker-compose.yml") or has_file(".github/workflows"):
+        stacks.append("devops")
+        _add(skills, ["role-devops", "role-devsecops"])
+    if any(p_root.rglob("*.tf")):
+        stacks.append("terraform")
+        _add(skills, ["role-solutions-architect", "role-devsecops", "role-cloud-finops"])
+        _add(agents, ["architect", "security-reviewer"])
+    if any(p_root.glob("*.sql")) or has_file("prisma/schema.prisma") or has_file("migrations"):
+        stacks.append("database")
+        _add(skills, ["role-dba"])
+    if has_file("android") or has_file("pubspec.yaml") or has_file("ios"):
+        stacks.append("mobile")
+        _add(skills, ["role-mobile"])
+
+    # Approximate savings vs full 54-skill pack (~24 tok per compact skill desc)
+    est_tokens = len(skills) * 24 + len(agents) * 26
+    return {
+        "stacks": stacks or ["general"],
+        "skills": skills,
+        "agents": agents,
+        "rules": [],
+        "est_skills_tokens": len(skills) * 24,
+        "est_total_static_tokens": est_tokens,
+    }
+
+
+def optimize_token_footprint(
+    project_root: Path,
+    harness_root: Path,
+    pause_duplicate: bool = False,
+    write_auto_profile: bool = False,
+    dry_run: bool = True,
+) -> dict[str, Any]:
+    """Audit and optionally apply safe Eco optimizations (never touches 3rd-party plugins)."""
+    p_root = project_root.resolve()
+    audit = audit_token_footprint(p_root, harness_root)
+    auto_prof = detect_repo_profile(p_root)
+    actions: list[str] = []
+    applied: list[str] = []
+
+    if audit.get("duplicate_it_engine_lab"):
+        actions.append(
+            f"Pausar plugin global duplicado it-engine-lab (+{audit.get('duplicate_tokens_per_turn', 0)} tok/turno)"
+        )
+        if pause_duplicate and not dry_run:
+            pjson = Path.home() / ".gemini" / "config" / "plugins" / "it-engine-lab" / "plugin.json"
+            if pjson.is_file():
+                try:
+                    data = json.loads(pjson.read_text(encoding="utf-8", errors="replace"))
+                    data["disabled"] = True
+                    pjson.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+                    applied.append("paused_global_it_engine_lab")
+                except Exception:
+                    pass
+
+    prof_path = p_root / ".harness-profile.json"
+    if write_auto_profile:
+        actions.append(
+            f"Generar .harness-profile.json ({len(auto_prof['skills'])} skills, {len(auto_prof['agents'])} agents, ~{auto_prof['est_total_static_tokens']} tok)"
+        )
+        if not dry_run:
+            payload = {
+                "profile": "auto",
+                "stacks": auto_prof["stacks"],
+                "skills": auto_prof["skills"],
+                "agents": auto_prof["agents"],
+                "rules": auto_prof["rules"],
+            }
+            prof_path.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+            applied.append(f"wrote:{prof_path.name}")
+
+    third_party = audit.get("heavy_third_party_plugins") or []
+    if third_party:
+        actions.append(
+            f"Plugins ajenos pesados detectados (NO se desactivan automaticamente): {', '.join(third_party)}"
+        )
+
+    return {
+        "ok": True,
+        "dry_run": bool(dry_run),
+        "workspace": str(p_root),
+        "audit": audit,
+        "auto_profile": auto_prof,
+        "actions": actions,
+        "applied": applied,
     }
 
 

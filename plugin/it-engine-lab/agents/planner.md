@@ -1,6 +1,6 @@
 ---
 name: planner
-description: "Writes spec.md (phase 1) and plan.md + tasks.md (phase 3) for a project from the brief, the templates and the codebase. Use for framing, architecture-level planning and task breakdown with model tiers; returns the files plus a 10-line summary."
+description: "Writes spec.md (phase 1) and plan.md + tasks.md (phase 3) for a project..."
 model: pro
 subagent: true
 mainAgent: false

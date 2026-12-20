@@ -110,7 +110,7 @@ def run_harness_audit(project_root: Path, harness_root: Path | None = None) -> d
         from harness_eco import audit_token_footprint
 
         ta = audit_token_footprint(root, hroot)
-        tok_ok = int(ta.get("workspace_tokens_per_turn") or 99999) <= 2200
+        tok_ok = int(ta.get("workspace_tokens_per_turn") or 99999) <= 2500
     except Exception:
         tok_ok = False
     score_cat(

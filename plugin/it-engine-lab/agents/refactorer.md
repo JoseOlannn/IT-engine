@@ -1,6 +1,6 @@
 ---
 name: refactorer
-description: "Structural Refactoring subagent — breaks monoliths into clean single-purpose modules, removes duplication, and lowers complexity while keeping behavior and tests green."
+description: "Structural Refactoring subagent — breaks monoliths into clean..."
 model: flash
 tools:
   - read_file

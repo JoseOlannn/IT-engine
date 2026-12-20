@@ -1,6 +1,6 @@
 ---
 name: release-manager
-description: "Release Manager subagent — prepares Semantic Versioning tags, evidence-based changelogs, release checklists, and rollback notes strictly from verified test/commit history."
+description: "Release Manager subagent — prepares Semantic Versioning tags..."
 model: flash_lite
 tools:
   - read_file

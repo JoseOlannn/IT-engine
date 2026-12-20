@@ -1,6 +1,6 @@
 ---
 name: credential-checker
-description: "Phase 4 validator. Verifies every external connection listed in credentials.md with read-only commands (identity, list/describe, auth can-i, ls-remote, select 1, health GET), reports red/green with the exact failure and fix, and never prints or stores secret values."
+description: "Phase 4 validator. Verifies every external connection listed in..."
 model: flash
 subagent: true
 mainAgent: false

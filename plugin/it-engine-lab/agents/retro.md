@@ -1,6 +1,6 @@
 ---
 name: retro
-description: "Runs the end-of-project retrospective (feedback loop): reads PROGRESS.md, audit.jsonl, DECISIONS.md and test results, answers the six retro questions, appends a dated entry to harness/feedback/LESSONS.md and proposes one-file patches to the harness. Use via /retro in phase 7."
+description: "Runs the end-of-project retrospective (feedback loop): reads..."
 model: flash_lite
 subagent: true
 mainAgent: false

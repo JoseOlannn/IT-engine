@@ -1,0 +1,513 @@
+#!/usr/bin/env python3
+"""IT Engine Lab — Real Runtime, Model & Transcript Telemetry Detector (Pure Python 3 stdlib).
+
+Read-only and zero-secret: reads only model/token metadata from Antigravity's local
+transcript.jsonl and model fields from local CLI configs (~/.gemini, ~/.claude, ~/.codex,
+ollama). Hooks cannot override Antigravity's main-chat model selector; real switching
+occurs on subagent tiers (flash_lite/flash/pro) and CLI/IDE overrides (.harness-models.json).
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import shutil
+import subprocess
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+
+OVERRIDES_FILENAME = ".harness-models.json"
+ALLOWED_TIERS: tuple[str, ...] = ("T0", "T1_fast", "T1", "T2", "T3")
+ALLOWED_FIELDS: tuple[str, ...] = ("gemini4", "agy_slot", "gemini_cli", "vscode", "claude_cli", "codex_cli")
+
+_EFFORT_MAP = {
+    "low": "Bajo",
+    "low_medium": "Bajo-Medio",
+    "medium": "Medio",
+    "high": "Alto",
+    "very_high": "Muy Alto",
+    "max": "Muy Alto",
+}
+
+
+def normalize_model_label(raw_model: str | None) -> tuple[str, str]:
+    """Convert raw runtime model IDs into (display_name, effort_es)."""
+    raw = str(raw_model or "").strip()
+    if not raw:
+        return ("Sin detectar", "N/A")
+    low = raw.lower()
+    effort_es = "Medio"
+    for suffix, label in (
+        ("-very-high", "Muy Alto"),
+        ("-xhigh", "Muy Alto"),
+        ("-high", "Alto"),
+        ("-medium", "Medio"),
+        ("-med", "Medio"),
+        ("-low", "Bajo"),
+        ("-fast", "Bajo-Medio"),
+        ("-thinking", "Alto"),
+    ):
+        if low.endswith(suffix):
+            effort_es = label
+            low = low[: -len(suffix)]
+            break
+
+    family_map = (
+        ("gemini-4-hydrogen", "Gemini 4 Hydrogen"),
+        ("gemini-4-argon", "Gemini 4 Argon"),
+        ("gemini-4-neon", "Gemini 4 Neon"),
+        ("gemini-4-carbon", "Gemini 4 Carbon"),
+        ("gemini-helium", "Gemini Helium"),
+        ("gemini-2.5-flash-lite", "Gemini 2.5 Flash Lite"),
+        ("gemini-2.5-flash", "Gemini 2.5 Flash"),
+        ("gemini-2.5-pro", "Gemini 2.5 Pro"),
+        ("claude-opus", "Claude Opus"),
+        ("claude-sonnet", "Claude Sonnet"),
+        ("claude-haiku", "Claude Haiku"),
+        ("gpt-5-codex-mini", "GPT-5 Codex Mini"),
+        ("gpt-5-codex", "GPT-5 Codex"),
+        ("gpt-5-mini", "GPT-5 Mini"),
+        ("gpt-5", "GPT-5"),
+    )
+    for prefix, display in family_map:
+        if low.startswith(prefix):
+            return (display, effort_es)
+
+    cleaned = re.sub(r"[-_]+", " ", low).strip().title()
+    return (cleaned or raw, effort_es)
+
+
+def _candidate_transcript_files(conversation_id: str | None = None) -> list[tuple[str, Path]]:
+    """Locate Antigravity transcript.jsonl files safely (supports test env override)."""
+    env_dir = os.environ.get("IT_ENGINE_LAB_TRANSCRIPT_DIR", "").strip()
+    roots: list[Path] = []
+    if env_dir:
+        roots.append(Path(env_dir))
+    else:
+        roots.append(Path.home() / ".gemini" / "antigravity" / "brain")
+
+    found: list[tuple[float, str, Path]] = []
+    for root in roots:
+        if not root.exists():
+            continue
+        direct = root / "transcript.jsonl"
+        if direct.is_file():
+            try:
+                found.append((direct.stat().st_mtime, conversation_id or root.name, direct))
+            except OSError:
+                pass
+        if conversation_id:
+            conv_log = root / conversation_id / ".system_generated" / "logs" / "transcript.jsonl"
+            if conv_log.is_file():
+                try:
+                    found.append((conv_log.stat().st_mtime, conversation_id, conv_log))
+                except OSError:
+                    pass
+                continue
+        for pattern in ("*/.system_generated/logs/transcript.jsonl", "*/transcript.jsonl"):
+            for log_file in root.glob(pattern):
+                if not log_file.is_file():
+                    continue
+                conv_name = log_file.parents[2].name if log_file.parent.name == "logs" else log_file.parent.name
+                if conversation_id and conv_name != conversation_id:
+                    continue
+                try:
+                    found.append((log_file.stat().st_mtime, conv_name, log_file))
+                except OSError:
+                    continue
+    found.sort(key=lambda item: item[0], reverse=True)
+    return [(cid, path) for _, cid, path in found]
+
+
+def _tail_read_lines(path: Path, max_bytes: int = 262_144, tail_lines: int = 120) -> list[str]:
+    """Read up to max_bytes from the end of a file without loading multi-MB transcripts."""
+    try:
+        size = path.stat().st_size
+        with path.open("rb") as fh:
+            if size > max_bytes:
+                fh.seek(size - max_bytes)
+                raw = fh.read()
+                lines = raw.splitlines()[1:]  # drop potentially truncated first line
+            else:
+                lines = fh.read().splitlines()
+    except OSError:
+        return []
+    return [ln.decode("utf-8", errors="replace") for ln in lines[-tail_lines:] if ln.strip()]
+
+
+def read_antigravity_transcript_telemetry(
+    conversation_id: str | None = None,
+    tail_lines: int = 120,
+) -> dict[str, Any]:
+    """Extract active model and token/cache telemetry from Antigravity transcript.jsonl."""
+    base: dict[str, Any] = {
+        "available": False,
+        "conversation_id": conversation_id or "",
+        "transcript_path": "",
+        "active_model_raw": "",
+        "active_model_display": "Sin detectar",
+        "active_effort_es": "N/A",
+        "models_seen": [],
+        "response_count": 0,
+        "input_tokens": 0,
+        "cache_read_tokens": 0,
+        "output_tokens": 0,
+        "latest_context_tokens": 0,
+        "cache_hit_pct": 0.0,
+    }
+    candidates = _candidate_transcript_files(conversation_id)
+    if not candidates:
+        return base
+
+    cid, t_path = candidates[0]
+    lines = _tail_read_lines(t_path, max_bytes=262_144, tail_lines=max(10, int(tail_lines)))
+    if not lines:
+        return base
+
+    models_seen: list[str] = []
+    seen_set: set[str] = set()
+    active_raw = ""
+    input_total = 0
+    cache_total = 0
+    output_total = 0
+    latest_ctx = 0
+    resp_count = 0
+
+    for line in lines:
+        try:
+            obj = json.loads(line)
+        except Exception:
+            continue
+        if not isinstance(obj, dict):
+            continue
+        raw_model = str(obj.get("model") or "").strip()
+        usage = obj.get("usage") if isinstance(obj.get("usage"), dict) else {}
+        inp = obj.get("input_tokens") if obj.get("input_tokens") is not None else usage.get("input_tokens")
+        cache = (
+            obj.get("cache_read_tokens")
+            if obj.get("cache_read_tokens") is not None
+            else usage.get("cache_read_tokens")
+        )
+        out = obj.get("output_tokens") if obj.get("output_tokens") is not None else usage.get("output_tokens")
+
+        if raw_model:
+            active_raw = raw_model
+            if raw_model not in seen_set:
+                seen_set.add(raw_model)
+                models_seen.append(raw_model)
+
+        has_tok = any(isinstance(v, (int, float)) for v in (inp, cache, out))
+        if has_tok:
+            i_val = max(0, int(inp or 0))
+            c_val = max(0, int(cache or 0))
+            o_val = max(0, int(out or 0))
+            input_total += i_val
+            cache_total += c_val
+            output_total += o_val
+            latest_ctx = i_val + c_val
+            resp_count += 1
+
+    denom = input_total + cache_total
+    cache_hit_pct = round((cache_total / denom) * 100.0, 1) if denom > 0 else 0.0
+    display, effort_es = normalize_model_label(active_raw)
+    return {
+        "available": bool(active_raw or resp_count > 0),
+        "conversation_id": cid,
+        "transcript_path": str(t_path),
+        "active_model_raw": active_raw,
+        "active_model_display": display,
+        "active_effort_es": effort_es,
+        "models_seen": models_seen,
+        "response_count": resp_count,
+        "input_tokens": input_total,
+        "cache_read_tokens": cache_total,
+        "output_tokens": output_total,
+        "latest_context_tokens": latest_ctx,
+        "cache_hit_pct": cache_hit_pct,
+    }
+
+
+def _read_json_model_field(path: Path, keys: tuple[str, ...]) -> str:
+    """Read ONLY explicit non-secret model keys from a JSON settings file."""
+    if not path.is_file():
+        return ""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8", errors="replace"))
+    except Exception:
+        return ""
+    if not isinstance(data, dict):
+        return ""
+    for k in keys:
+        val = data.get(k)
+        if isinstance(val, str) and val.strip():
+            return val.strip()[:100]
+        if isinstance(val, dict):
+            nested = val.get("name") or val.get("default")
+            if isinstance(nested, str) and nested.strip():
+                return nested.strip()[:100]
+    return ""
+
+
+def _read_codex_model_toml(path: Path) -> str:
+    """Read ONLY the `model = "..."` field from ~/.codex/config.toml (never keys/env)."""
+    if not path.is_file():
+        return ""
+    try:
+        text = path.read_text(encoding="utf-8", errors="replace")[:16_384]
+    except OSError:
+        return ""
+    for line in text.splitlines():
+        stripped = line.strip()
+        if stripped.startswith("#"):
+            continue
+        m = re.match(r'^model\s*=\s*["\']([^"\']{1,100})["\']', stripped)
+        if m:
+            return m.group(1).strip()
+    return ""
+
+
+def _find_binary(names: tuple[str, ...], extra_paths: tuple[Path, ...] = ()) -> str:
+    for name in names:
+        hit = shutil.which(name)
+        if hit:
+            return hit
+    for cand in extra_paths:
+        if cand.is_file():
+            return str(cand)
+    return ""
+
+
+def _probe_ollama_models(ollama_bin: str) -> list[str]:
+    if not ollama_bin:
+        return []
+    try:
+        res = subprocess.run(
+            [ollama_bin, "list"],
+            capture_output=True,
+            text=True,
+            timeout=1.5,
+        )
+    except Exception:
+        return []
+    if res.returncode != 0 or not res.stdout:
+        return []
+    models: list[str] = []
+    for idx, line in enumerate(res.stdout.splitlines()):
+        stripped = line.strip()
+        if not stripped or (idx == 0 and stripped.upper().startswith("NAME")):
+            continue
+        name = stripped.split()[0].strip()
+        if name and name not in models:
+            models.append(name[:80])
+    return models[:20]
+
+
+def detect_local_runtimes(
+    conversation_id: str | None = None,
+    include_ollama: bool = True,
+) -> dict[str, Any]:
+    """Detect installed local AI CLIs/IDEs and live Antigravity model/token telemetry."""
+    home = Path.home()
+    agy_bin = _find_binary(
+        ("agy", "agy.exe"),
+        (
+            home / ".gemini" / "bin" / "agy.exe",
+            home / ".gemini" / "bin" / "agy",
+            home / ".local" / "bin" / "agy",
+        ),
+    )
+    vscode_bin = _find_binary(("code", "code.cmd", "code.exe"))
+    cursor_bin = _find_binary(("cursor", "cursor.cmd", "cursor.exe"))
+    gemini_bin = _find_binary(("gemini", "gemini.cmd", "gemini.exe"))
+    claude_bin = _find_binary(("claude", "claude.cmd", "claude.exe"))
+    codex_bin = _find_binary(("codex", "codex.cmd", "codex.exe"))
+    ollama_bin = _find_binary(("ollama", "ollama.exe"))
+
+    gemini_model = _read_json_model_field(home / ".gemini" / "settings.json", ("model", "defaultModel"))
+    claude_model = _read_json_model_field(home / ".claude" / "settings.json", ("model", "defaultModel"))
+    codex_model = _read_codex_model_toml(home / ".codex" / "config.toml")
+    ollama_models = _probe_ollama_models(ollama_bin) if (include_ollama and ollama_bin) else []
+    live = read_antigravity_transcript_telemetry(conversation_id=conversation_id)
+
+    runtimes: list[dict[str, Any]] = [
+        {
+            "id": "antigravity",
+            "label": "Antigravity (agy)",
+            "installed": bool(agy_bin or live.get("available")),
+            "path": agy_bin,
+            "configured_model": live.get("active_model_raw") or "",
+            "display_model": live.get("active_model_display") if live.get("available") else "",
+            "source": "transcript.jsonl" if live.get("available") else ("binary" if agy_bin else ""),
+        },
+        {
+            "id": "vscode",
+            "label": "VS Code",
+            "installed": bool(vscode_bin),
+            "path": vscode_bin,
+            "configured_model": "",
+            "display_model": "",
+            "source": "binary" if vscode_bin else "",
+        },
+        {
+            "id": "cursor",
+            "label": "Cursor",
+            "installed": bool(cursor_bin),
+            "path": cursor_bin,
+            "configured_model": "",
+            "display_model": "",
+            "source": "binary" if cursor_bin else "",
+        },
+        {
+            "id": "gemini_cli",
+            "label": "Gemini CLI",
+            "installed": bool(gemini_bin or gemini_model),
+            "path": gemini_bin,
+            "configured_model": gemini_model,
+            "display_model": normalize_model_label(gemini_model)[0] if gemini_model else "",
+            "source": "settings.json" if gemini_model else ("binary" if gemini_bin else ""),
+        },
+        {
+            "id": "claude_cli",
+            "label": "Claude Code",
+            "installed": bool(claude_bin or claude_model),
+            "path": claude_bin,
+            "configured_model": claude_model,
+            "display_model": normalize_model_label(claude_model)[0] if claude_model else "",
+            "source": "settings.json" if claude_model else ("binary" if claude_bin else ""),
+        },
+        {
+            "id": "codex_cli",
+            "label": "Codex CLI",
+            "installed": bool(codex_bin or codex_model),
+            "path": codex_bin,
+            "configured_model": codex_model,
+            "display_model": normalize_model_label(codex_model)[0] if codex_model else "",
+            "source": "config.toml" if codex_model else ("binary" if codex_bin else ""),
+        },
+        {
+            "id": "ollama",
+            "label": "Ollama (Local)",
+            "installed": bool(ollama_bin),
+            "path": ollama_bin,
+            "configured_model": ollama_models[0] if ollama_models else "",
+            "display_model": f"{len(ollama_models)} locales" if ollama_models else "",
+            "models": ollama_models,
+            "source": "ollama list" if ollama_models else ("binary" if ollama_bin else ""),
+        },
+    ]
+
+    return {
+        "detected_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "runtimes": runtimes,
+        "installed_ids": [r["id"] for r in runtimes if r["installed"]],
+        "antigravity_live": live,
+        "ollama_models": ollama_models,
+        "notes": (
+            "Antigravity main-chat model selector is read-only from hooks; "
+            "adaptive switching applies to subagent tiers (flash_lite/flash/pro) "
+            "and CLI/IDE overrides via .harness-models.json."
+        ),
+    }
+
+
+def _overrides_path(project_root: Path) -> Path:
+    return project_root / OVERRIDES_FILENAME
+
+
+def load_model_overrides(project_root: Path | None = None) -> dict[str, dict[str, str]]:
+    """Load optional per-repo .harness-models.json tier overrides cleanly."""
+    if project_root is None:
+        return {}
+    for cand in (_overrides_path(project_root), project_root / "harness" / OVERRIDES_FILENAME):
+        if not cand.is_file():
+            continue
+        try:
+            data = json.loads(cand.read_text(encoding="utf-8", errors="replace"))
+        except Exception:
+            return {}
+        if not isinstance(data, dict):
+            return {}
+        raw_tiers = data.get("tiers") if isinstance(data.get("tiers"), dict) else data
+        clean: dict[str, dict[str, str]] = {}
+        for tier, vals in raw_tiers.items():
+            if tier not in ALLOWED_TIERS or not isinstance(vals, dict):
+                continue
+            entry: dict[str, str] = {}
+            for field in ALLOWED_FIELDS:
+                v = vals.get(field)
+                if isinstance(v, str) and v.strip():
+                    entry[field] = v.strip()[:100]
+            if entry:
+                clean[tier] = entry
+        return clean
+    return {}
+
+
+def save_model_overrides(project_root: Path, overrides: dict[str, dict[str, str]]) -> Path:
+    """Persist sanitized tier overrides into <project_root>/.harness-models.json."""
+    clean_tiers: dict[str, dict[str, str]] = {}
+    for tier, vals in (overrides or {}).items():
+        if tier not in ALLOWED_TIERS or not isinstance(vals, dict):
+            continue
+        entry = {
+            k: str(v).strip()[:100]
+            for k, v in vals.items()
+            if k in ALLOWED_FIELDS and isinstance(v, str) and v.strip()
+        }
+        if entry:
+            clean_tiers[tier] = entry
+
+    target = _overrides_path(project_root)
+    payload = {
+        "schema_version": 1,
+        "updated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "tiers": clean_tiers,
+    }
+    target.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    return target
+
+
+def sync_detected_models(project_root: Path, apply: bool = False) -> dict[str, Any]:
+    """Build (and optionally write) .harness-models.json from detected CLI/runtime models."""
+    detected = detect_local_runtimes()
+    existing = load_model_overrides(project_root)
+    proposed: dict[str, dict[str, str]] = {t: dict(v) for t, v in existing.items()}
+    changes: list[str] = []
+
+    by_id = {r["id"]: r for r in detected.get("runtimes", [])}
+    mappings = (
+        ("gemini_cli", "gemini_cli", ("T1_fast", "T1", "T2")),
+        ("claude_cli", "claude_cli", ("T1", "T2")),
+        ("codex_cli", "codex_cli", ("T1", "T2")),
+    )
+    for rt_id, field, tiers in mappings:
+        rt = by_id.get(rt_id) or {}
+        model_val = str(rt.get("configured_model") or "").strip()
+        if not model_val:
+            continue
+        for tier in tiers:
+            if proposed.get(tier, {}).get(field) != model_val:
+                proposed.setdefault(tier, {})[field] = model_val
+                changes.append(f"{tier}.{field} -> {model_val}")
+
+    written_path = ""
+    if apply and changes:
+        written_path = str(save_model_overrides(project_root, proposed))
+    elif apply and not _overrides_path(project_root).is_file():
+        written_path = str(save_model_overrides(project_root, proposed))
+
+    return {
+        "ok": True,
+        "applied": bool(apply),
+        "path": written_path or str(_overrides_path(project_root)),
+        "changes": changes,
+        "tiers": proposed,
+        "detected": detected,
+    }
+
+
+if __name__ == "__main__":
+    print(json.dumps(detect_local_runtimes(), indent=2, ensure_ascii=False))

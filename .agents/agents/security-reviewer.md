@@ -1,6 +1,6 @@
 ---
 name: security-reviewer
-description: "DevSecOps reviewer for IAM, networking, secrets, containers, dependencies, IaC and application code. Use proactively in phase 6/7 and before any production deployment; runs available scanners (checkov, tfsec, trivy, hadolint, semgrep, gitleaks) plus a manual checklist and returns rated findings. Read-only."
+description: "DevSecOps reviewer for IAM, networking, secrets, containers..."
 model: pro
 subagent: true
 mainAgent: false

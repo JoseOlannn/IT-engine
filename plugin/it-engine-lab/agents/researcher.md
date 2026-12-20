@@ -1,6 +1,6 @@
 ---
 name: researcher
-description: "Looks up facts that must be current and sourced — cloud service limits and pricing, API shapes, CLI flags, library versions, tool comparisons for stack decisions — from official documentation. Use instead of recalling from memory; returns cited findings in ≤ 30 lines."
+description: "Looks up facts that must be current and sourced"
 model: flash
 subagent: true
 mainAgent: false

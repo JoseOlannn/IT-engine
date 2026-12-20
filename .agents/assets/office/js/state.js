@@ -50,6 +50,7 @@ function mergeStateDefaults(raw) {
   if (!Array.isArray(s.activity_feed)) s.activity_feed = [];
   if (!Array.isArray(s.tasks)) s.tasks = [];
   if (!Array.isArray(s.artifacts)) s.artifacts = [];
+  if (!s.runtime_telemetry) s.runtime_telemetry = { runtimes: [], installed_ids: [], antigravity_live: { available: false } };
   return s;
 }
 

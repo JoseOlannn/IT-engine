@@ -539,6 +539,18 @@ def tools_definition() -> list[dict[str, Any]]:
             },
             "_meta": {"ui": {"visibility": ["model", "app"]}},
         },
+        {
+            "name": "office_detect_runtimes",
+            "title": "Detect Local Runtimes & Live Model Telemetry",
+            "description": "Detect installed AI CLIs/IDEs (agy, VS Code, Cursor, gemini, claude, codex, ollama) and live Antigravity model/cache telemetry.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "include_ollama": {"type": "boolean", "description": "Run `ollama list` with short timeout if installed."},
+                },
+            },
+            "_meta": {"ui": {"visibility": ["model", "app"]}},
+        },
     ]
 
 
@@ -728,6 +740,18 @@ def handle_tool_call(name: str, args: dict[str, Any]) -> dict[str, Any]:
             rep = {"ok": True, "instincts": items[:20], "count": len(items)}
             txt = f"Instincts: {len(items)}"
         return {"isError": not rep.get("ok"), "content": [{"type": "text", "text": txt}], "structuredContent": rep}
+
+    if name == "office_detect_runtimes":
+        from runtime_detector import detect_local_runtimes  # noqa: E402
+
+        rep = detect_local_runtimes(include_ollama=bool(args.get("include_ollama", True)))
+        live = rep.get("antigravity_live") or {}
+        txt = (
+            f"Runtimes: {', '.join(rep.get('installed_ids') or []) or 'none'} | "
+            f"Live model: {live.get('active_model_display', 'Sin detectar')} | "
+            f"Cache hit: {live.get('cache_hit_pct', 0)}%"
+        )
+        return {"isError": False, "content": [{"type": "text", "text": txt}], "structuredContent": rep}
 
     return {
         "isError": True,

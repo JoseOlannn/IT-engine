@@ -1,6 +1,6 @@
 ---
 name: gtm-strategist
-description: "Go-To-Market launch strategist — audits positioning, pricing, technical SEO, analytics, privacy gates, and campaign readiness."
+description: "Go-To-Market launch strategist — audits positioning, pricing, technical..."
 model: pro
 tools:
   - read_file

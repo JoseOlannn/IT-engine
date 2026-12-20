@@ -754,8 +754,9 @@ def handle_session_start(ctx: Context) -> dict[str, Any]:
 
     if ctx.mode == "plugin":
         proj_const = ctx.project_root / "CONSTITUTION.md"
+        proj_agents = ctx.project_root / "AGENTS.md"
         harness_const = ctx.harness_root / "CONSTITUTION.md"
-        if not proj_const.is_file() and harness_const.is_file():
+        if not proj_const.is_file() and not proj_agents.is_file() and harness_const.is_file():
             try:
                 const_text = harness_const.read_text(encoding="utf-8", errors="replace").strip()
                 if const_text:
@@ -914,23 +915,35 @@ def handle_pre_invocation(ctx: Context) -> dict[str, Any]:
             primary = matched_roles[0] if matched_roles else "orquestador"
             c_tier, c_slot, c_model, c_eff_en, c_eff_es = classify_task_effort(last_input, primary, cur_phase_int)
             summary_txt = re.sub(r"\s+", " ", last_input.strip())[:90]
+            real_tel: dict[str, Any] = {}
+            try:
+                from runtime_detector import read_antigravity_transcript_telemetry  # noqa: E402
+
+                real_tel = read_antigravity_transcript_telemetry(conv_id)
+            except Exception:
+                real_tel = {}
+            real_model_disp = str(real_tel.get("active_model_display") or "") if real_tel.get("available") else ""
+            real_cache_pct = float(real_tel.get("cache_hit_pct") or 0.0) if real_tel.get("available") else 0.0
+            real_ctx_tok = int(real_tel.get("latest_context_tokens") or 0) if real_tel.get("available") else 0
             if cache.get("lastRouteHash") != prompt_hash:
                 rt_summary = summary_txt or "Solicitud en chat"
                 if not ctx.is_duplicate_recent_route(c_tier, rt_summary):
-                    ctx.write_audit(
-                        {
-                            "ts": utc_now(),
-                            "event": "route",
-                            "session": conv_id,
-                            "type": primary,
-                            "tier": c_tier,
-                            "model_slot": c_slot,
-                            "model_name": c_model,
-                            "effort": c_eff_en,
-                            "effort_es": c_eff_es,
-                            "summary": rt_summary,
-                        }
-                    )
+                    route_ev: dict[str, Any] = {
+                        "ts": utc_now(),
+                        "event": "route",
+                        "session": conv_id,
+                        "type": primary,
+                        "tier": c_tier,
+                        "model_slot": c_slot,
+                        "model_name": c_model,
+                        "effort": c_eff_en,
+                        "effort_es": c_eff_es,
+                        "summary": rt_summary,
+                    }
+                    if real_model_disp:
+                        route_ev["real_model"] = real_model_disp
+                        route_ev["cache_hit_pct"] = real_cache_pct
+                    ctx.write_audit(route_ev)
                 cache["lastRouteHash"] = prompt_hash
                 cache_dirty = True
             if matched_roles and cache.get("lastSkillPromptHash") != prompt_hash:
@@ -973,6 +986,8 @@ def handle_pre_invocation(ctx: Context) -> dict[str, Any]:
                     prompt_effort_es=c_eff_es,
                     current_focus="",
                     steps=[],
+                    real_model=real_model_disp,
+                    cache_hit_pct=real_cache_pct,
                 )
                 cache["lastSkillPromptHash"] = prompt_hash
                 cache_dirty = True
@@ -998,6 +1013,8 @@ def handle_pre_invocation(ctx: Context) -> dict[str, Any]:
                     prompt_effort_es=c_eff_es,
                     current_focus="",
                     steps=[],
+                    real_model=real_model_disp,
+                    cache_hit_pct=real_cache_pct,
                 )
                 cache["lastPromptHash"] = prompt_hash
                 cache_dirty = True
@@ -1035,7 +1052,11 @@ def handle_pre_invocation(ctx: Context) -> dict[str, Any]:
                             if _aev.get("event") == "route" and _aev.get("tier") in ("T2", "T3"):
                                 c_hi += 1
                     bkt = str(max(1, c_ev // 40))
-                    if (c_ev >= 25 or c_hi >= 6) and cache.get("budgetWarnBucket") != bkt:
+                    compact_thr = int(os.environ.get("IT_ENGINE_LAB_COMPACT_TOKENS", "120000") or 120000)
+                    use_real_ctx = bool(real_tel.get("available") and real_ctx_tok > 0)
+                    should_warn = (real_ctx_tok >= compact_thr) if use_real_ctx else (c_ev >= 25 or c_hi >= 6)
+                    warn_key = f"ctx:{real_ctx_tok // max(1, compact_thr)}" if use_real_ctx else bkt
+                    if should_warn and cache.get("budgetWarnBucket") != warn_key:
                         handoff_note = "ejecuta `python scripts/harness_cli.py handoff` + `/compact` o baja tareas S/M a T0/T1."
                         if os.environ.get("IT_ENGINE_LAB_AUTO_HANDOFF", "1") == "1":
                             try:
@@ -1045,10 +1066,15 @@ def handle_pre_invocation(ctx: Context) -> dict[str, Any]:
                                 handoff_note = "`harness/state/HANDOFF.md` actualizado automaticamente; listo para `/compact` o baja tareas S/M a T0/T1."
                             except Exception:
                                 pass
-                        chunks.append(
-                            f"[it-engine-lab][finops] Sesión larga ({c_ev} eventos, {c_hi} en T2+): {handoff_note}"
-                        )
-                        cache["budgetWarnBucket"] = bkt
+                        if use_real_ctx:
+                            chunks.append(
+                                f"[it-engine-lab][finops] Contexto alto (~{real_ctx_tok:,} tok >= {compact_thr:,}, cache {real_cache_pct:.1f}%): {handoff_note}"
+                            )
+                        else:
+                            chunks.append(
+                                f"[it-engine-lab][finops] Sesión larga ({c_ev} eventos, {c_hi} en T2+): {handoff_note}"
+                            )
+                        cache["budgetWarnBucket"] = warn_key
                         cache_dirty = True
                 except Exception:
                     pass
@@ -1119,7 +1145,8 @@ SIMPLE_TEST_RUNNER_RE = re.compile(
     r"(pytest|python(?:3|\.exe)?\s+-m\s+(?:pytest|unittest)|"
     r"python(?:3|\.exe)?\s+scripts[/\\](?:test_hooks|test_v5_features|run_evals_offline)\.py|"
     r"python(?:3|\.exe)?\s+scripts[/\\]install_antigravity\.py\s+--test|"
-    r"npm\s+(?:test|run\s+(?:test|build|lint))|pnpm\s+(?:test|build|lint)|yarn\s+(?:test|build|lint)|"
+    r"npm\s+(?:test|ci|install|run\s+(?:test|build|lint))|pnpm\s+(?:test|install|build|lint)|yarn\s+(?:test|install|build|lint)|"
+    r"pip(?:3)?\s+install|uv\s+sync|docker\s+build|terraform\s+plan|"
     r"bun\s+test|vitest|jest|playwright\s+test|flutter\s+test|"
     r"go\s+(?:test|vet)|cargo\s+(?:test|check|build)|mvn\s+(?:test|verify)|gradle\s+test|"
     r"\./gradlew\s+test|dotnet\s+(?:test|build)|invoke-pester|"
@@ -1624,6 +1651,31 @@ def handle_protect_files(ctx: Context) -> dict[str, Any]:
                 effort=eff_en,
                 effort_es=eff_es,
             )
+        # Large un-ranged read guard (Ultra-Eco v2)
+        has_bounds = any(
+            args.get(k) not in (None, "", 0)
+            for k in ("StartLine", "EndLine", "offset", "limit", "start_line", "end_line")
+        )
+        if not has_bounds and "/harness/state/" not in lower and target.is_file():
+            try:
+                fsize = target.stat().st_size
+            except OSError:
+                fsize = 0
+            is_minified = lower.endswith((".min.js", ".min.css", ".map"))
+            if fsize > 45_000 or is_minified:
+                profile = get_hook_profile(ctx.project_root)
+                msg = (
+                    f"Lectura sin rango de archivo grande ({target.name}, {fsize:,} B). "
+                    "Usa StartLine/EndLine (o offset/limit) para ahorrar tokens."
+                )
+                if profile == "strict":
+                    return format_pretool_decision("force_ask", msg, runtime=runtime)
+                if profile == "standard":
+                    try:
+                        ctx.ensure_state_dir()
+                        ctx.pending_lint_file.write_text(f"[it-engine-lab][eco] {msg}\n", encoding="utf-8")
+                    except Exception:
+                        pass
         return format_pretool_decision("allow", runtime=runtime)
 
     # WRITE / EDIT checks
@@ -2505,6 +2557,31 @@ def handle_stop_gate(ctx: Context) -> dict[str, Any]:
 # ---------------------------------------------------------------------------
 
 TEST_ERR_RE = re.compile(r"(FAIL|ERROR|Error:|error:|failed|panic|Traceback|AssertionError|FAILED)")
+ANSI_ESCAPE_RE = re.compile(r"\x1b\[[0-9;?]*[a-zA-Z]")
+
+
+def _compact_raw_output(output: str) -> list[str]:
+    """Strip ANSI codes, collapse \\r progress updates, and dedup consecutive identical lines."""
+    clean_lines: list[str] = []
+    for raw_ln in output.splitlines():
+        if "\r" in raw_ln:
+            raw_ln = raw_ln.rsplit("\r", 1)[-1]
+        ln = ANSI_ESCAPE_RE.sub("", raw_ln).rstrip()
+        clean_lines.append(ln)
+    deduped: list[str] = []
+    prev: str | None = None
+    run = 0
+    for ln in clean_lines:
+        if ln == prev:
+            run += 1
+            continue
+        if prev is not None:
+            deduped.append(f"{prev} (x{run})" if run > 1 else prev)
+        prev = ln
+        run = 1
+    if prev is not None:
+        deduped.append(f"{prev} (x{run})" if run > 1 else prev)
+    return deduped
 
 
 def handle_exec_test(argv: list[str]) -> int:
@@ -2550,15 +2627,15 @@ def handle_exec_test(argv: list[str]) -> int:
 
     log_path.write_text(output, encoding="utf-8", errors="replace")
 
-    lines = output.splitlines()
+    lines = _compact_raw_output(output)
     highlights = [f"{idx}:{line}" for idx, line in enumerate(lines, 1) if TEST_ERR_RE.search(line)][:60]
-    tail = lines[-40:] if len(lines) > 40 else lines
+    tail = lines[-35:] if len(lines) > 35 else lines
 
     out_lines = [f"[it-engine-lab] test run exit={rc} — full output saved to: {log_path}"]
     if highlights:
         out_lines.append("--- failure highlights ---")
         out_lines.extend(highlights)
-    out_lines.append("--- summary tail (last 40 lines) ---")
+    out_lines.append("--- summary tail (last 35 lines) ---")
     out_lines.extend(tail)
     filtered_txt = "\n".join(out_lines) + "\n"
     raw_bytes = len(output.encode("utf-8", errors="replace"))

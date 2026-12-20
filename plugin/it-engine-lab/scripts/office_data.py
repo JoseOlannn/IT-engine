@@ -29,6 +29,22 @@ from office_roster import DEPARTMENTS, PHASES_META, STAFF_DEFS  # noqa: E402,F40
 
 
 _GIT_CACHE: dict[str, dict[str, Any]] = {}
+_RUNTIME_CACHE: dict[str, Any] = {"ts": 0.0, "data": None}
+
+
+def _get_cached_runtime_telemetry(ttl: float = 30.0) -> dict[str, Any]:
+    now = time.monotonic()
+    if _RUNTIME_CACHE["data"] is not None and (now - float(_RUNTIME_CACHE["ts"])) < ttl:
+        return dict(_RUNTIME_CACHE["data"])
+    try:
+        from runtime_detector import detect_local_runtimes  # noqa: E402
+
+        data = detect_local_runtimes(include_ollama=False)
+    except Exception:
+        data = {"runtimes": [], "installed_ids": [], "antigravity_live": {"available": False}, "ollama_models": []}
+    _RUNTIME_CACHE["ts"] = now
+    _RUNTIME_CACHE["data"] = data
+    return dict(data)
 
 
 def parse_progress(path: Path) -> tuple[dict[str, Any], list[str]]:
@@ -311,6 +327,8 @@ def read_live_activity(state_dir: Path) -> dict[str, Any]:
         "last_tool": "",
         "last_model": "",
         "last_effort_es": "",
+        "real_model": "",
+        "cache_hit_pct": 0.0,
         "completed_at": "",
         "updated_at": "",
         "stale_seconds": 999,
@@ -821,6 +839,7 @@ def collect_office_state(project_root: Path, harness_root: Path) -> dict[str, An
             "unverified": unverified,
         },
         "finops": finops,
+        "runtime_telemetry": _get_cached_runtime_telemetry(),
         "health": health_info,
         "policy_rules": policy.get("rules", []),
         "decisions": decisions,

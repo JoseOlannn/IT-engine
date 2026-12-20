@@ -1,6 +1,6 @@
 ---
 name: tester
-description: "Phase 6 test engineer. Writes missing tests at the depth the test plan requires (quick, unit, deep), runs the checks, measures efficiency where asked, and returns a results table with failures and evidence. Use after implementation and for every fix loop."
+description: "Phase 6 test engineer. Writes missing tests at the depth the test plan..."
 model: flash
 subagent: true
 mainAgent: false

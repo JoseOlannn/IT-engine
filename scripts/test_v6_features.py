@@ -85,10 +85,10 @@ def run_v6_checks(check: Callable[[str, bool, str], None]) -> None:
         g_meta_after = harness_meta.read_plugin_meta(fake_global)
         check(
             "v6.0.0 harness_meta SSOT & CLI drift --fix repairs stale plugin preserving disabled flag",
-            harness_meta.HARNESS_VERSION == "6.4.1"
+            harness_meta.HARNESS_VERSION == "6.5.0"
             and p_dr1.returncode == 1 and dr1.get("drift_count", 0) >= 1
             and p_dr2.returncode == 0 and dr2.get("ok") is True
-            and g_meta_after["version"] == "6.4.1" and g_meta_after["disabled"] is True,
+            and g_meta_after["version"] == "6.5.0" and g_meta_after["disabled"] is True,
             f"rc1={p_dr1.returncode} rc2={p_dr2.returncode} after={g_meta_after}",
         )
 
@@ -156,9 +156,9 @@ def run_v6_checks(check: Callable[[str, bool, str], None]) -> None:
         ho_sc = mres.get(6, {}).get("result", {}).get("structuredContent", {})
         cp_sc = mres.get(7, {}).get("result", {}).get("structuredContent", {})
         check(
-            "v6.0.0 MCP Control Center exposes 17 tools (incl. Office Control v6.4 & workspace/mode/audit), runs actions & blocks traversal",
-            len(tnames) == 17
-            and {"office_token_audit", "office_generate_handoff", "office_test_guard", "office_read_artifact", "office_copy_text", "office_switch_project", "office_export_report", "office_run_audit", "office_set_mode", "office_select_workspace", "office_set_hook_profile", "office_checkpoint", "office_manage_instincts"} <= tnames
+            "v6.0.0 MCP Control Center exposes 18 tools (incl. Office Control v6.4, workspace/mode/audit & runtimes), runs actions & blocks traversal",
+            len(tnames) == 18
+            and {"office_token_audit", "office_generate_handoff", "office_test_guard", "office_read_artifact", "office_copy_text", "office_switch_project", "office_export_report", "office_run_audit", "office_set_mode", "office_select_workspace", "office_set_hook_profile", "office_checkpoint", "office_manage_instincts", "office_detect_runtimes"} <= tnames
             and int(ta_sc.get("total_tokens_per_turn", 0)) > 0
             and gd_sc.get("decision") == "deny"
             and ar_ok.get("ok") is True and "project:" in ar_ok.get("content", "") and str(ar_ok.get("file_uri", "")).startswith("file://")
@@ -883,6 +883,104 @@ runChecks().catch(err => { console.error(err); process.exit(1); });
         and len(office_files) == 19 and max_lines < 220 and em_cnt632 == 0,
         f"into={p_into641.returncode} res={resolved641.name} la={la641.get('last_agent')!r}/{la641.get('last_summary')!r}",
     )
+
+    # 16. v6.5.0 Real Antigravity/runtime model & cache telemetry, Ultra-Eco v2 compactor, large-read guard & auto-profile
+    import base64 as _b64_650
+    import runtime_detector as _rd650
+    from harness_eco import detect_repo_profile as _drp650
+
+    with tempfile.TemporaryDirectory() as tmp650:
+        t650 = Path(tmp650)
+        tr_dir = t650 / "brain" / "conv-test-650" / ".system_generated" / "logs"
+        tr_dir.mkdir(parents=True, exist_ok=True)
+        (tr_dir / "transcript.jsonl").write_text(
+            "\n".join([
+                json.dumps({"type": "PLANNER_RESPONSE", "model": "gemini-4-hydrogen-high", "input_tokens": 2000, "cache_read_tokens": 8000, "output_tokens": 200}),
+                json.dumps({"type": "PLANNER_RESPONSE", "model": "gemini-4-neon-high", "input_tokens": 1000, "cache_read_tokens": 9000, "output_tokens": 150}),
+            ]) + "\n",
+            encoding="utf-8",
+        )
+        ws650 = t650 / "py_repo"
+        ws650.mkdir()
+        (ws650 / "pyproject.toml").write_text('[project]\nname = "demo"\n', encoding="utf-8")
+        (ws650 / "package.json").write_text('{"dependencies":{"react":"18.0.0"}}\n', encoding="utf-8")
+        big_f = ws650 / "bundle.js"
+        big_f.write_text("x" * 50_000, encoding="utf-8")
+
+        old_tr = os.environ.get("IT_ENGINE_LAB_TRANSCRIPT_DIR")
+        os.environ["IT_ENGINE_LAB_TRANSCRIPT_DIR"] = str(t650 / "brain")
+        try:
+            tel650 = _rd650.read_antigravity_transcript_telemetry("conv-test-650")
+            det650 = _rd650.detect_local_runtimes("conv-test-650", include_ollama=False)
+            p_md650 = subprocess.run([sys.executable, str(cli), "models", "--detect", "--json"], capture_output=True, text=True, timeout=20)
+            p_ec650 = subprocess.run([sys.executable, str(cli), "eco", "--detect", "--workspace", str(ws650), "--json"], capture_output=True, text=True, timeout=20)
+        finally:
+            if old_tr is None:
+                os.environ.pop("IT_ENGINE_LAB_TRANSCRIPT_DIR", None)
+            else:
+                os.environ["IT_ENGINE_LAB_TRANSCRIPT_DIR"] = old_tr
+
+        _rd650.save_model_overrides(ws650, {"T1": {"gemini4": "Custom Neon Local"}})
+        eff650 = _re_mod.get_effective_tier_table(ws650)
+        t1_eff = next((r for r in eff650 if r["tier"] == "T1"), {})
+
+        # exec-test ANSI / \r / duplicate dedup compression
+        emitter = t650 / "noisy.py"
+        emitter.write_text(
+            'print("\\x1b[32mDownloading\\x1b[0m\\rProgress 50%\\rProgress 100%")\n'
+            'for _ in range(180): print("same progress line ok")\n'
+            'print("DONE")\n',
+            encoding="utf-8",
+        )
+        noisy_cmd = f'"{sys.executable}" "{emitter}"'
+        b64_cmd = _b64_650.b64encode(noisy_cmd.encode("utf-8")).decode("ascii")
+        log650 = t650 / "harness" / "state" / "noisy.log"
+        p_ex650 = subprocess.run(
+            [sys.executable, str(ROOT / ".agents" / "scripts" / "agy_hooks.py"), "exec-test", "--log", str(log650), "--cwd", str(t650), "--cmd-b64", b64_cmd],
+            capture_output=True, text=True, timeout=20,
+        )
+        raw_sz = log650.stat().st_size if log650.is_file() else 0
+        flt_sz = len(p_ex650.stdout.encode("utf-8"))
+        ex_saved_pct = ((raw_sz - flt_sz) / raw_sz * 100.0) if raw_sz > 0 else 0.0
+
+        # Large un-ranged read guard (strict -> force_ask, ranged -> allow)
+        (ws650 / "harness" / "state").mkdir(parents=True, exist_ok=True)
+        (ws650 / "harness" / "state" / "hook-profile.json").write_text('{"profile":"strict"}\n', encoding="utf-8")
+        res_unr = agy_hooks_src.handle_protect_files(
+            agy_hooks_src.Context("protect-files", {"cwd": str(ws650), "toolCall": {"name": "read_file", "args": {"Path": str(big_f)}}})
+        )
+        res_rng = agy_hooks_src.handle_protect_files(
+            agy_hooks_src.Context("protect-files", {"cwd": str(ws650), "toolCall": {"name": "read_file", "args": {"Path": str(big_f), "StartLine": 1, "EndLine": 40}}})
+        )
+
+        # Auto profile install
+        ws_auto = t650 / "auto_repo"
+        ws_auto.mkdir()
+        (ws_auto / "pyproject.toml").write_text('[project]\nname = "auto"\n', encoding="utf-8")
+        p_auto = subprocess.run(
+            [sys.executable, str(ROOT / "scripts" / "install_antigravity.py"), "--into", str(ws_auto), "--profile", "auto"],
+            capture_output=True, text=True, timeout=30,
+        )
+        prof_auto = _drp650(ws650)
+
+        md650_ok = p_md650.returncode == 0 and json.loads(p_md650.stdout).get("antigravity_live", {}).get("active_model_display") == "Gemini 4 Neon"
+        ec650_ok = p_ec650.returncode == 0 and "python" in json.loads(p_ec650.stdout).get("auto_profile", {}).get("stacks", [])
+        check(
+            "v6.5.0 real transcript/runtime detection, overrides, Ultra-Eco v2 compactor, large-read guard & --profile auto",
+            tel650.get("available") is True
+            and tel650.get("active_model_display") == "Gemini 4 Neon"
+            and tel650.get("cache_hit_pct") == 85.0
+            and "antigravity" in det650.get("installed_ids", [])
+            and t1_eff.get("gemini4") == "Custom Neon Local"
+            and md650_ok and ec650_ok
+            and agy_hooks_src.is_simple_test_command("npm install")
+            and "same progress line ok (x180)" in p_ex650.stdout and ex_saved_pct >= 75.0
+            and res_unr.get("decision") == "force_ask" and res_rng.get("decision", "allow") == "allow"
+            and p_auto.returncode == 0 and (ws_auto / ".harness-profile.json").is_file()
+            and "python" in prof_auto.get("stacks", []) and "frontend" in prof_auto.get("stacks", [])
+            and len(office_files) == 19 and max_lines < 220 and em_cnt632 == 0,
+            f"tel={tel650.get('active_model_display')}/{tel650.get('cache_hit_pct')} ex={ex_saved_pct:.1f}% unr={res_unr} auto={p_auto.returncode}",
+        )
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 ---
 name: architect
-description: "System & Cloud Architecture subagent — designs boundaries, data models, cloud topology, scalability trade-offs, and ADRs in a clean high-reasoning context."
+description: "System & Cloud Architecture subagent — designs boundaries, data models..."
 model: pro
 tools:
   - read_file

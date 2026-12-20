@@ -1,6 +1,6 @@
 ---
 name: evaluator
-description: "Independent acceptance evaluator. Exercises the RUNNING system from outside, the way a user, client or operator would (browser, HTTP API, stored data, pipeline outputs, infrastructure probes), against the contract in tasks.md, and returns a PASS/FAIL/UNKNOWN verdict per rubric criterion with evidence. Use in phase 6 from criticality medium, at milestones for high/critical, or whenever work must be judged by someone who did not build it. Never fixes what it finds."
+description: "Independent acceptance evaluator. Exercises the RUNNING system from..."
 model: pro
 subagent: true
 mainAgent: false

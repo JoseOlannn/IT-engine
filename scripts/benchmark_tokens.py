@@ -141,11 +141,18 @@ def measure_current() -> dict[str, int]:
         norm_bytes(extract_skill_desc(sf.read_text(encoding="utf-8", errors="replace")))
         for sf in skill_files
     )
+    agent_files = sorted((ROOT / ".agents" / "agents").glob("*.md"))
+    agent_desc_bytes = sum(
+        norm_bytes(extract_skill_desc(af.read_text(encoding="utf-8", errors="replace")))
+        for af in agent_files
+    )
     return {
         "agents_md": norm_bytes(agents_txt),
         "gemini_md": norm_bytes(gemini_txt),
         "skill_descs": desc_bytes,
         "skills_count": len(skill_files),
+        "agent_descs": agent_desc_bytes,
+        "agents_count": len(agent_files),
     }
 
 
@@ -248,6 +255,8 @@ def collect_benchmark() -> dict[str, Any]:
         "baseline_source": src,
         "bytes_per_token_estimate": 4,
         "skills_count": after["skills_count"],
+        "agents_count": after["agents_count"],
+        "agent_descs": {"bytes": after["agent_descs"], "tokens": est_tokens(after["agent_descs"])},
         "static": {
             "agents_md": agents_m,
             "gemini_md": gemini_m,
@@ -304,6 +313,9 @@ def print_markdown(res: dict[str, Any]) -> None:
         f"| {ex['filtered_bytes']:,} B (~{ex['filtered_tokens']:,} tok) "
         f"| **-{ex['saved_pct']}%** (-{ex['saved_tokens']:,} tok) |"
     )
+    if "agent_descs" in res:
+        ad = res["agent_descs"]
+        print(f"| {res['agents_count']} descripciones de subagentes | — | {ad['bytes']:,} B (~{ad['tokens']:,} tok) | Compactado <=95c |")
 
 
 def main(argv: list[str] | None = None) -> int:

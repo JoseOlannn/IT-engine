@@ -1,6 +1,6 @@
 ---
 name: business-analyst
-description: "Business Analyst subagent — translates stakeholder goals into business cases, KPIs, process flows, and G1 requirements."
+description: "Business Analyst subagent — translates stakeholder goals into business..."
 model: flash
 tools:
   - read_file

@@ -1,6 +1,6 @@
 ---
 name: debugger
-description: "Root-cause debugging specialist — systematically reproduces bugs, isolates failing state, inspects stack traces/logs, applies the minimal verified fix, and adds a regression test. Trigger when troubleshooting errors, flaky tests, or unexpected runtime behavior."
+description: "Root-cause debugging specialist — systematically reproduces bugs..."
 model: pro
 tools:
   - read_file

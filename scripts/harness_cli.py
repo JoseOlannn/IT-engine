@@ -116,15 +116,100 @@ def resolve_routing_path(project_root: Path, harness_root: Path) -> Path:
 
 
 def cmd_models(args: argparse.Namespace) -> int:
+    project_root, _ = find_roots(getattr(args, "workspace", None))
+    if getattr(args, "detect", False) or getattr(args, "sync_detected", False):
+        from runtime_detector import detect_local_runtimes, sync_detected_models  # noqa: E402
+
+        if getattr(args, "sync_detected", False):
+            rep = sync_detected_models(project_root, apply=bool(getattr(args, "apply", False)))
+            if getattr(args, "json", False):
+                print(json.dumps(rep, indent=2, ensure_ascii=False))
+                return 0
+            print(ui.header("IT Engine Lab — Sync de Modelos Detectados", rep.get("path", ""), "APPLY" if rep.get("applied") else "DRY-RUN", "ok" if rep.get("applied") else "warn"))
+            for ch in rep.get("changes") or ["Sin cambios: no se detectaron overrides nuevos en CLIs locales."]:
+                print(f"  - {ch}")
+            return 0
+        det = detect_local_runtimes()
+        if getattr(args, "json", False):
+            print(json.dumps(det, indent=2, ensure_ascii=False))
+            return 0
+        live = det.get("antigravity_live") or {}
+        print(ui.header(f"IT Engine Lab v{HARNESS_VERSION} — Runtimes y Modelo Real", "Detección read-only sin leer secretos", "DETECT", "info"))
+        rt_rows = [
+            [
+                r["label"],
+                ui.badge("OK", "ok") if r["installed"] else ui.badge("NO", "warn"),
+                r.get("display_model") or r.get("configured_model") or "-",
+                r.get("source") or "-",
+                r.get("path") or "-",
+            ]
+            for r in det.get("runtimes", [])
+        ]
+        print(ui.table(["Runtime", "Instalado", "Modelo", "Fuente", "Binario"], rt_rows))
+        if live.get("available"):
+            print("\n" + ui.kv_box(
+                "Antigravity En Vivo (transcript.jsonl)",
+                [
+                    ("MODELO ACTIVO", f"{live.get('active_model_display')} ({live.get('active_effort_es')}) [{live.get('active_model_raw')}]"),
+                    ("CACHE HIT", f"{live.get('cache_hit_pct', 0.0)}%"),
+                    ("TOKENS (TAIL)", f"in={live.get('input_tokens', 0):,} · cache={live.get('cache_read_tokens', 0):,} · out={live.get('output_tokens', 0):,}"),
+                    ("CONTEXTO ACTUAL", f"~{live.get('latest_context_tokens', 0):,} tok"),
+                ],
+                accent="ok",
+            ))
+        print(ui.dim(det.get("notes", "")))
+        return 0
+
+    from routing_engine import get_effective_tier_table  # noqa: E402
+
+    eff_table = get_effective_tier_table(project_root)
+    if getattr(args, "json", False):
+        print(json.dumps({"tiers": eff_table, "staff_count": len(STAFF_DEFS)}, indent=2, ensure_ascii=False))
+        return 0
     print(ui.header(f"IT Engine Lab v{HARNESS_VERSION} — Niveles y Esfuerzos Gemini 4", "Escala adaptativa Bajo -> Muy Alto · 51 Especialistas", "GEMINI 4", "info"))
     t_rows = [
-        [ui.bold(r["tier"]), r["gemini4"], f"{r['effort']} ({r['effort_es']})", r["agy_slot"], r["gemini_cli"], r["claude_cli"], r["codex_cli"], r["workload"]]
-        for r in TIER_TABLE
+        [ui.bold(r["tier"] + ("*" if r.get("overridden") else "")), r["gemini4"], f"{r['effort']} ({r['effort_es']})", r["agy_slot"], r["gemini_cli"], r["claude_cli"], r["codex_cli"], r["workload"]]
+        for r in eff_table
     ]
     print(ui.table(["Tier", "Modelo UI", "Esfuerzo", "Slot API", "Gemini CLI", "Claude", "Codex", "Uso principal"], t_rows))
     s_rows = [[s["id"], s["name"], s["kind"], s["tier"], s.get("effort", "Medio"), s["model"], s["room"]] for s in STAFF_DEFS]
     print("\n" + ui.table(["ID", "Nombre", "Tipo", "Tier", "Esfuerzo", "Modelo", "Sala"], s_rows, title=f"Especialistas en Oficina Virtual ({len(STAFF_DEFS)})"))
-    print(ui.dim("Nota: `antigravity_slot` (`flash_lite`/`flash`/`pro`) es el enum interno API; T3 combina Gemini 4 Carbon + `/boost`."))
+    print(ui.dim("Nota: `antigravity_slot` (`flash_lite`/`flash`/`pro`) es el enum interno API; `*` indica override en `.harness-models.json`."))
+    return 0
+
+
+def cmd_eco(args: argparse.Namespace) -> int:
+    from harness_eco import optimize_token_footprint  # noqa: E402
+
+    project_root, harness_root = find_roots(args.workspace)
+    dry_run = not bool(args.apply)
+    rep = optimize_token_footprint(
+        project_root,
+        harness_root,
+        pause_duplicate=bool(args.pause_duplicate),
+        write_auto_profile=bool(args.profile_auto),
+        dry_run=dry_run,
+    )
+    if args.json:
+        print(json.dumps(rep, indent=2, ensure_ascii=False))
+        return 0
+    aud = rep["audit"]
+    ap = rep["auto_profile"]
+    print(ui.header(f"IT Engine Lab v{HARNESS_VERSION} — Ultra-Eco v2", str(project_root), "APPLY" if not dry_run else "DRY-RUN", "ok" if not dry_run else "info"))
+    print(ui.kv_box(
+        "Resumen de Tokens / Turno",
+        [
+            ("WORKSPACE", f"~{aud['workspace_tokens_per_turn']} tok/turno ({aud.get('workspace_agents_count', 0)} agents: ~{aud.get('workspace_agents_tokens_per_turn', 0)} tok)"),
+            ("PLUGINS ACTIVOS", f"~{aud['plugins_tokens_per_turn']} tok/turno"),
+            ("TOTAL ESTIMADO", f"~{aud['total_tokens_per_turn']} tok/turno (ahorro posible ~{aud['potential_savings_tokens_per_turn']} tok)"),
+            ("PERFIL AUTO", f"stacks={', '.join(ap['stacks'])} -> {len(ap['skills'])} skills / {len(ap['agents'])} agents (~{ap['est_total_static_tokens']} tok)"),
+        ],
+        accent="ok",
+    ))
+    for act in rep.get("actions") or []:
+        print(f"  - {act}")
+    if rep.get("applied"):
+        print(ui.dim("Aplicado: " + ", ".join(rep["applied"])))
     return 0
 
 
@@ -879,6 +964,11 @@ def cmd_office(args: argparse.Namespace) -> int:
                 if req_path == "/api/audit":
                     self._send_json(200, run_harness_audit(req_ws, req_hr))
                     return
+                if req_path == "/api/runtimes":
+                    from runtime_detector import detect_local_runtimes  # noqa: E402
+
+                    self._send_json(200, detect_local_runtimes(include_ollama=False))
+                    return
 
                 html, _ = render_office_html(args.workspace, compact=compact, follow_active=(args.workspace is None))
                 body = html.encode("utf-8")
@@ -1445,7 +1535,21 @@ def main(argv: list[str] | None = None) -> int:
     p_wizard.set_defaults(func=cmd_wizard)
 
     p_models = sub.add_parser("models", help="List Gemini 4 model tiers and multi-runtime mappings")
+    p_models.add_argument("--detect", action="store_true", help="Detect local AI runtimes and live Antigravity model/token telemetry")
+    p_models.add_argument("--sync-detected", action="store_true", help="Preview (or write with --apply) .harness-models.json from detected CLIs")
+    p_models.add_argument("--apply", action="store_true", help="Write .harness-models.json when using --sync-detected")
+    p_models.add_argument("--workspace", help="Workspace directory")
+    p_models.add_argument("--json", action="store_true", help="Emit JSON output")
     p_models.set_defaults(func=cmd_models)
+
+    p_eco = sub.add_parser("eco", help="Ultra-Eco v2 token audit, stack auto-profile & duplicate plugin helper")
+    p_eco.add_argument("--detect", action="store_true", help="Audit footprint and detect optimal stack profile")
+    p_eco.add_argument("--profile-auto", action="store_true", help="Propose (or write with --apply) minimal .harness-profile.json")
+    p_eco.add_argument("--pause-duplicate", action="store_true", help="With --apply, pause duplicate global it-engine-lab plugin")
+    p_eco.add_argument("--apply", action="store_true", help="Apply requested safe optimizations")
+    p_eco.add_argument("--workspace", help="Workspace directory")
+    p_eco.add_argument("--json", action="store_true", help="Emit JSON output")
+    p_eco.set_defaults(func=cmd_eco)
 
     p_route = sub.add_parser("route", help="Route a task description to Gemini 4 Hydrogen/Argon/Neon/Carbon")
     p_route.add_argument("description", nargs="*", help="Task or prompt description")

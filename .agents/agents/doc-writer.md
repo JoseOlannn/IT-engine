@@ -1,6 +1,6 @@
 ---
 name: doc-writer
-description: "Phase 7 documentation writer. Produces READMEs, runbooks, architecture notes and user manuals from evidence (PROGRESS.md, audit.jsonl, commands actually run, test results) using the harness templates. Use for any documentation deliverable; returns the files written."
+description: "Phase 7 documentation writer. Produces READMEs, runbooks, architecture..."
 model: flash_lite
 subagent: true
 mainAgent: false

@@ -1,6 +1,6 @@
 ---
 name: implementer
-description: "Executes ONE task from tasks.md in the role skill it is given (code, IaC, pipelines, scripts, configs), verifies it with the task's command and returns evidence. Use in phase 5, one dispatch per task; pass the task block, the role skill name, the allowed files and the model tier."
+description: "Executes ONE task from tasks.md in the role skill it is given (code..."
 model: flash
 subagent: true
 mainAgent: false

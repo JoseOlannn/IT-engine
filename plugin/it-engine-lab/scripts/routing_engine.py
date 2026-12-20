@@ -322,7 +322,7 @@ def read_disk_harness_version(harness_root: Path) -> str:
                     return m.group(1).strip()
             except Exception:
                 continue
-    return "6.4.1"
+    return "6.5.0"
 
 
 def _write_json_atomic(path: Path, payload: Any) -> None:
@@ -525,3 +525,27 @@ def register_active_workspace(workspace_path: Path, set_active: bool = True) -> 
         _write_json_atomic(st_dir / "workspace.json", entry)
     if set_active:
         set_pinned_office_workspace(None)
+
+
+def get_effective_tier_table(project_root: Path | None = None) -> list[dict[str, str]]:
+    """Return a copy of TIER_TABLE overlaid with optional .harness-models.json overrides."""
+    table = [dict(row) for row in TIER_TABLE]
+    if project_root is None:
+        return table
+    try:
+        from runtime_detector import load_model_overrides  # noqa: E402
+
+        overrides = load_model_overrides(project_root)
+    except Exception:
+        overrides = {}
+    if not overrides:
+        return table
+    for row in table:
+        ov = overrides.get(row["tier"])
+        if not ov:
+            continue
+        for k, v in ov.items():
+            if k in row and v:
+                row[k] = v
+                row["overridden"] = "1"
+    return table

@@ -1,6 +1,6 @@
 ---
 name: critic
-description: "Independent adversarial reviewer in a fresh context. Use proactively to validate a spec (phase 2), to review the task contract before development (phase 3), to review a diff against plan.md and tasks.md (phase 6), or whenever a result must be checked by a model that did not produce it. Read-only; returns a verdict with evidence."
+description: "Independent adversarial reviewer in a fresh context."
 model: pro
 subagent: true
 mainAgent: false

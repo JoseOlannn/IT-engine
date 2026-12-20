@@ -59,6 +59,26 @@ def apply_profile_filter(target: Path, profile: str) -> None:
     """Filter target .agents/skills, .agents/agents, and company context by install profile."""
     skills_dir = target / ".agents" / "skills"
     agents_dir = target / ".agents" / "agents"
+    if profile == "auto" and load_custom_profile(target) is None:
+        from harness_eco import detect_repo_profile  # noqa: E402
+
+        auto_prof = detect_repo_profile(target)
+        prof_path = target / ".harness-profile.json"
+        prof_path.write_text(
+            json.dumps(
+                {
+                    "profile": "auto",
+                    "stacks": auto_prof["stacks"],
+                    "skills": auto_prof["skills"],
+                    "agents": auto_prof["agents"],
+                    "rules": auto_prof["rules"],
+                },
+                indent=2,
+                ensure_ascii=False,
+            )
+            + "\n",
+            encoding="utf-8",
+        )
     custom = load_custom_profile(target)
     if custom is not None:
         keep_sk = set(custom.get("skills") or [])
@@ -657,7 +677,7 @@ def main() -> int:
     parser.add_argument("--into", metavar="REPO", help="Embed full harness + Multi-IDE bridges into another repo")
     parser.add_argument("--rules-into", metavar="REPO", help="Install 11 glob rules + CONSTITUTION.md into a repo (plugin mode)")
     parser.add_argument("--ide-into", metavar="REPO", help="Install Multi-IDE & CLI bridges (VS Code, Gemini CLI, Copilot) into a repo")
-    parser.add_argument("--profile", default="enterprise", choices=["enterprise", "tech", "business", "lean"], help="Agent/skill scope profile for --into / --ide-into")
+    parser.add_argument("--profile", default="enterprise", choices=["enterprise", "tech", "business", "lean", "auto"], help="Agent/skill scope profile for --into / --ide-into")
     parser.add_argument("--no-duplicate", action="store_true", help="Omit local .agents/skills and .agents/agents in --into when global plugin is installed")
     parser.add_argument("--repair", action="store_true", help="Verify inventory, recreate missing state, and run doctor")
     parser.add_argument("--scaffold", nargs=2, metavar=("DIR", "SLUG"), help="Create new project from scaffold")

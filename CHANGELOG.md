@@ -2,6 +2,12 @@
 
 All notable changes to **IT Engine Lab** are documented in this file.
 
+## [6.5.0] - 2026-12-20
+### Added & Improved
+- **Real Runtime, Model & Cache Telemetry (`scripts/runtime_detector.py`, `scripts/routing_engine.py`, `scripts/harness_cli.py`)**: Pure-stdlib read-only detector reading Antigravity's `transcript.jsonl` (`active_model_display`, `cache_hit_pct`, `in/cache/out` tokens) and local AI CLIs/IDEs (`agy`, VS Code, Cursor, Gemini CLI, Claude Code, Codex CLI, Ollama), plus optional `.harness-models.json` tier overrides (`get_effective_tier_table()`, `it-engine models --detect|--sync-detected [--apply]`).
+- **Ultra-Eco v2 Token Engine (`scripts/harness_eco.py`, `scripts/agy_hooks_src.py`, `scripts/build_antigravity_harness.py`, `scripts/install_antigravity.py`)**: Extended `exec-test` with ANSI stripping, `\r` collapse, consecutive duplicate dedup (`xN`), and install/build/plan commands (`npm install|ci`, `pnpm/yarn install`, `pip install`, `uv sync`, `docker build`, `terraform plan`); real-context `/compact` threshold (`IT_ENGINE_LAB_COMPACT_TOKENS=120000`); large un-ranged `read_file` guard (`>45KB` or minified); `compact_agent_descriptions()` for all 17 subagents (`<=95` chars); `SessionStart` skips duplicate `CONSTITUTION.md` when `AGENTS.md` is present; stack-scoped `detect_repo_profile()` + `--profile auto` and `it-engine eco`.
+- **Virtual Office Live Telemetry (`18` MCP tools, `GET /api/runtimes`, `assets/office/js/ui-finops.js`)**: Added `office_detect_runtimes` MCP tool, `/api/runtimes` endpoint, 30s-cached `runtime_telemetry` state, and **Modelo Real y Cache (Antigravity / Local)** card in the **Modelos** tab (still 19 files `<220` lines, 0 emojis).
+
 ## [6.4.1] - 2026-12-09
 ### Fixed & Improved
 - **Centered & Responsive 3D Studio Fit (`assets/office/js/config.js`, `main.js`, `life.js`, `ui-panels.js`, `renderer-agents.js`)**: Added `fitAllZoom()` auto-centering on load and `Todo` room view, kept `AUTO_FOLLOW` centered unless a non-orchestrator agent is actively running a tool (preventing top-corner Suites jump on boot/idle), limited rotating ambient speakers to 1 crisp 30-char bubble, and fixed `Cerrar`/`Panel` right-edge header clipping (`panels.css`, `base.css`).

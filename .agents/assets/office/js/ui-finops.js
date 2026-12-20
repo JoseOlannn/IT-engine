@@ -32,7 +32,17 @@ function renderFinopsTab(fin, health) {
     }).join("") + `</div>` : "";
   const usd = fin.usd_summary || {};
   const usdLine = usd.events_counted ? `<div style="font-size:10px;color:#2F5D24;margin-bottom:4px;">FinOps Est.: <b>$${Number(usd.est_actual_usd || 0).toFixed(4)}</b> vs todo-Carbon $${Number(usd.est_all_carbon_usd || 0).toFixed(4)} (ahorro <b>$${Number(usd.est_saved_usd || 0).toFixed(4)} / ${usd.routing_saved_pct || 0}%</b>)</div>` : "";
-  return ctrlCard + `<div class="card"><div class="card-title">Presupuesto de Tokens / Turno</div>` +
+  const rt = (STATE && STATE.runtime_telemetry) || {}, rtLive = rt.antigravity_live || {};
+  const rtChips = (Array.isArray(rt.runtimes) ? rt.runtimes : []).filter(x => x.installed).map(x => `<span class="chip">${escHtml(x.label)}</span>`).join(" ") || '<span style="font-size:10px;color:#6F5A45;">Sin CLIs detectadas</span>';
+  const cachePct = Math.round(Number(rtLive.cache_hit_pct || 0));
+  const realCard = `<div class="card"><div class="card-title">Modelo Real y Cache (Antigravity / Local)</div>` +
+    (rtLive.available
+      ? `<div style="font-size:11px;display:flex;justify-content:space-between;margin-bottom:3px;"><b>${escHtml(rtLive.active_model_display || "Sin detectar")} (${escHtml(rtLive.active_effort_es || "-")})</b><span>Cache ${cachePct}%</span></div>` +
+        `<div class="bar-track" style="margin-bottom:4px;"><div class="bar-fill" style="width:${cachePct}%;background:#5A9446;"></div></div>` +
+        `<div style="font-size:10px;color:#6F5A45;margin-bottom:5px;">in ${Number(rtLive.input_tokens || 0).toLocaleString()} · cache ${Number(rtLive.cache_read_tokens || 0).toLocaleString()} · out ${Number(rtLive.output_tokens || 0).toLocaleString()}</div>`
+      : `<div style="font-size:10px;color:#6F5A45;margin-bottom:5px;">Telemetria transcript.jsonl aun no disponible.</div>`) +
+    `<div style="display:flex;flex-wrap:wrap;gap:4px;">${rtChips}</div></div>`;
+  return ctrlCard + realCard + `<div class="card"><div class="card-title">Presupuesto de Tokens / Turno</div>` +
     `<div style="font-size:11px;display:flex;justify-content:space-between;margin-bottom:4px;"><span>Contexto estatico workspace</span><b>~${fin.static_tokens_per_turn || 0} tok/turno</b></div>` +
     usdLine +
     `<div style="font-size:10px;color:${fin.duplicate_plugin_active ? "#B4690E" : "#4A7C3A"};margin-bottom:4px;">${fin.duplicate_plugin_active ? "Aviso: plugin global duplicado activo (--pause-plugin)" : "Plugin global sin duplicacion en este workspace"}</div>` +
