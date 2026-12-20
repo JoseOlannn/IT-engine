@@ -820,11 +820,18 @@ def collect_office_state(project_root: Path, harness_root: Path) -> dict[str, An
             }
             for d in DEPARTMENTS
         ]
+        sq_dir = project_root / "harness" / "specs" / "squads"
+        deliv_rows: list[dict[str, str]] = []
+        if sq_dir.is_dir():
+            sq_files = sorted(sq_dir.glob("*.md"), key=lambda p: p.stat().st_mtime, reverse=True)[:6]
+            deliv_rows = [{"name": p.name, "artifact": f"squad:{p.name}"} for p in sq_files]
         company_info = {
             "configured": bool(co.get("configured")),
             "name": str(co.get("name") or ""),
+            "stack": str(co.get("stack") or ""),
             "squads": list_squads(),
             "dept_health": dept_health,
+            "deliverables": deliv_rows,
         }
     except Exception:
         pass

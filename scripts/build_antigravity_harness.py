@@ -100,7 +100,7 @@ Orchestrator for **IT Engine Lab**. Pick the right role skill, subagent and chea
 - **Skills (54), Subagents (17) & Gemini 4 Tiers**
 - **33 `role-*`** (26 tech + 7 enterprise/GTM/legal/finance) + **21 cross-cutting** (`--profile tech|business|enterprise|lean|nano`).
 - **Tiers**: `T0` Hydrogen (`flash_lite`: docs, copy, `/retro`) · `T1_fast` Helium (`flash`: research, FinOps, credentials) · `T1` Neon (`flash`: `S/M` code, tests, UX) · `T2` Carbon (`pro`: Orchestrator, G1–G3, `architect`, `critic`, security, `debugger`, `evaluator`) · `T3` Carbon+`/boost` (critical/`prod`/`IAM`/SEV1).
-- **CLI** (`python scripts/harness_cli.py` o `it-engine`): `wizard|health|drift|company|squad|eco|models --detect|projects|token-audit|handoff|audit|mode|hook-profile|hookify|instinct|checkpoint|start|gate check|map|budget|report|replay|new-skill|new-agent|dedup|upgrade|route|guard|office --serve --open`.
+- **CLI** (`python scripts/harness_cli.py` o `it-engine`): `wizard|ship|health|drift|company|squad|eco|models --detect|projects|token-audit|handoff|audit|mode|hook-profile|hookify|instinct|checkpoint|start|gate check|map|budget|report|replay|new-skill|new-agent|dedup|upgrade|route|guard|office --serve --open`.
 """
 
 
@@ -1379,6 +1379,8 @@ def build_inventory_file() -> None:
         "harness/workflows/behavioural_evals.py",
         "harness/workflows/company_proposal_squad.py",
         "harness/workflows/company_incident_squad.py",
+        "harness/workflows/company_launch_squad.py",
+        "harness/workflows/company_audit_client_squad.py",
     ]
     for rf in sorted((WORKSPACE_ROOT / ".agents" / "rules").glob("*.md")):
         entries.append(f".agents/rules/{rf.name}")
@@ -1562,6 +1564,10 @@ def build_multi_ide_bridges(root: Path) -> None:
             _vs_task("IT Engine: Auditoria Scorecard /80 (audit)", [".agents/scripts/harness_cli.py", "audit"]),
             _vs_task("IT Engine: Instintos Aprendidos (instinct status)", [".agents/scripts/harness_cli.py", "instinct", "status"]),
             _vs_task("IT Engine: Checkpoints Git (checkpoint list)", [".agents/scripts/harness_cli.py", "checkpoint", "list"]),
+            _vs_task("IT Engine: Detectar Modelos Reales (models --detect)", [".agents/scripts/harness_cli.py", "models", "--detect"]),
+            _vs_task("IT Engine: Plan Ultra-Eco (eco --plan)", [".agents/scripts/harness_cli.py", "eco", "--plan"]),
+            _vs_task("IT Engine: Empresa TI (company show)", [".agents/scripts/harness_cli.py", "company", "show"]),
+            _vs_task("IT Engine: Squads Multi-Dept (squad list)", [".agents/scripts/harness_cli.py", "squad", "list"]),
         ],
     }
     (vscode_dir / "tasks.json").write_text(json.dumps(vscode_tasks, indent=2) + "\n", encoding="utf-8")

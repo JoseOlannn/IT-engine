@@ -85,10 +85,10 @@ def run_v6_checks(check: Callable[[str, bool, str], None]) -> None:
         g_meta_after = harness_meta.read_plugin_meta(fake_global)
         check(
             "v6.0.0 harness_meta SSOT & CLI drift --fix repairs stale plugin preserving disabled flag",
-            harness_meta.HARNESS_VERSION == "7.0.0"
+            harness_meta.HARNESS_VERSION == "7.1.0"
             and p_dr1.returncode == 1 and dr1.get("drift_count", 0) >= 1
             and p_dr2.returncode == 0 and dr2.get("ok") is True
-            and g_meta_after["version"] == "7.0.0" and g_meta_after["disabled"] is True,
+            and g_meta_after["version"] == "7.1.0" and g_meta_after["disabled"] is True,
             f"rc1={p_dr1.returncode} rc2={p_dr2.returncode} after={g_meta_after}",
         )
 
@@ -156,9 +156,9 @@ def run_v6_checks(check: Callable[[str, bool, str], None]) -> None:
         ho_sc = mres.get(6, {}).get("result", {}).get("structuredContent", {})
         cp_sc = mres.get(7, {}).get("result", {}).get("structuredContent", {})
         check(
-            "v6.0.0 MCP Control Center exposes 19 tools (incl. squads, runtimes & Office Control), runs actions & blocks traversal",
-            len(tnames) == 19
-            and {"office_token_audit", "office_generate_handoff", "office_test_guard", "office_read_artifact", "office_copy_text", "office_switch_project", "office_export_report", "office_run_audit", "office_set_mode", "office_select_workspace", "office_set_hook_profile", "office_checkpoint", "office_manage_instincts", "office_detect_runtimes", "office_run_squad"} <= tnames
+            "v6.0.0 MCP Control Center exposes 20 tools (incl. company, squads, runtimes & Office Control), runs actions & blocks traversal",
+            len(tnames) == 20
+            and {"office_token_audit", "office_generate_handoff", "office_test_guard", "office_read_artifact", "office_copy_text", "office_switch_project", "office_export_report", "office_run_audit", "office_set_mode", "office_select_workspace", "office_set_hook_profile", "office_checkpoint", "office_manage_instincts", "office_detect_runtimes", "office_run_squad", "office_set_company"} <= tnames
             and int(ta_sc.get("total_tokens_per_turn", 0)) > 0
             and gd_sc.get("decision") == "deny"
             and ar_ok.get("ok") is True and "project:" in ar_ok.get("content", "") and str(ar_ok.get("file_uri", "")).startswith("file://")
@@ -1047,7 +1047,7 @@ runChecks().catch(err => { console.error(err); process.exit(1); });
         and t1f_row.get("gemini4") == "Gemini Helium"
         and norm_hel[0] == "Gemini Helium" and norm_orch[0] == "Orchestrator (Neon)"
         and leg_bkt == "Gemini Helium [flash]"
-        and len(tools660) == 19 and mcp_desc_bytes < 950
+        and len(tools660) == 20 and mcp_desc_bytes < 1020
         and p_nano.returncode == 0 and nano_sk <= 3 and nano_ag <= 3 and nano_agents_b <= 700
         and res_empty != (ROOT / "harness" / "state").resolve()
         and res_case == ws_case
@@ -1091,6 +1091,47 @@ runChecks().catch(err => { console.error(err); process.exit(1); });
         and (ROOT / "harness" / "workflows" / "company_incident_squad.py").is_file()
         and len(office_files) == 19 and max_lines < 220 and em_cnt632 == 0,
         f"roles={len(role_files)} short={short_r} over_desc={over_desc} prop={prop_ok} inc={inc_ok} maxL={max_lines}",
+    )
+
+    # 19. v7.1.0 4/4 squad workflows (7 total), office_set_company, squad:<file>.md read/guard, ship CLI, 24 tasks & banner
+    wf_list = sorted(p.name for p in (ROOT / "harness" / "workflows").glob("*.py"))
+    banner_71 = (ROOT / "assets" / "banner.svg").read_text(encoding="utf-8")
+    vs_71 = json.loads((ROOT / ".vscode" / "tasks.json").read_text(encoding="utf-8")).get("tasks", [])
+    wiz_71 = subprocess.run([sys.executable, str(cli), "wizard", "--show-menu"], capture_output=True, text=True, timeout=15)
+    with tempfile.TemporaryDirectory() as tmp71:
+        t71 = Path(tmp71)
+        ws71 = t71 / "ship_repo"
+        ws71.mkdir()
+        pd71 = t71 / "pd71"
+        old_pd71 = os.environ.get("PLUGIN_DATA")
+        os.environ["PLUGIN_DATA"] = str(pd71)
+        try:
+            r_co = _oms660.handle_tool_call("office_set_company", {"name": "NovaTI", "stack": "Go,React", "workspace_path": str(ws71)})
+            r_sq = _oms660.handle_tool_call("office_run_squad", {"squad": "proposal", "target": "acme", "apply": True, "workspace_path": str(ws71)})
+            rd_ok = _oms660.read_whitelisted_artifact(ws71, "squad:PROPOSAL-acme.md")
+            rd_bad = _oms660.read_whitelisted_artifact(ws71, "squad:../secret.md")
+            p_ship = subprocess.run([sys.executable, str(cli), "ship", str(ws71), "--profile", "auto", "--company", "--json"], capture_output=True, text=True, timeout=45)
+        finally:
+            if old_pd71 is None:
+                os.environ.pop("PLUGIN_DATA", None)
+            else:
+                os.environ["PLUGIN_DATA"] = old_pd71
+        ship_j = json.loads(p_ship.stdout) if p_ship.returncode == 0 and p_ship.stdout.strip() else {}
+        brand_copied = (ws71 / "harness" / "company" / "BRAND-CONTEXT.md").is_file()
+        prof_auto_ok = (ws71 / ".harness-profile.json").is_file()
+
+    check(
+        "v7.1.0 7 workflows, office_set_company (20 MCP), squad artifact viewer/guard, ship CLI, 24 tasks & banner",
+        len(wf_list) >= 7
+        and "company_launch_squad.py" in wf_list and "company_audit_client_squad.py" in wf_list
+        and r_co.get("isError") is False and r_sq.get("isError") is False
+        and rd_ok.get("ok") is True and rd_bad.get("ok") is False
+        and p_ship.returncode == 0 and ship_j.get("ok") is True and brand_copied and prof_auto_ok
+        and len(vs_71) >= 24 and all(t.get("command") == "python3" and (t.get("windows") or {}).get("command") == "python" for t in vs_71)
+        and "RELEASE v7.1.0" in banner_71
+        and all(k in wiz_71.stdout for k in ("[7]", "[8]", "[9]"))
+        and len(office_files) == 19 and max_lines < 220 and em_cnt632 == 0,
+        f"wfs={len(wf_list)} co={r_co.get('isError')} rd={rd_ok.get('ok')}/{rd_bad.get('ok')} ship={p_ship.returncode} vs={len(vs_71)}",
     )
 
 

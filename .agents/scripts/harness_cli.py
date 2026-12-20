@@ -218,6 +218,72 @@ def cmd_eco(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_ship(args: argparse.Namespace) -> int:
+    """1-command onboarding: install harness (--profile auto), optional BRAND-CONTEXT, git hook & register Office workspace."""
+    import shutil as _shutil
+    from routing_engine import register_active_workspace  # noqa: E402
+
+    src_ws, harness_root = find_roots(args.workspace)
+    target = Path(args.target).resolve()
+    target.mkdir(parents=True, exist_ok=True)
+    installer = SCRIPT_DIR / "install_antigravity.py"
+    if not installer.is_file():
+        installer = harness_root / "scripts" / "install_antigravity.py"
+    p_in = subprocess.run(
+        [sys.executable, str(installer), "--into", str(target), "--profile", args.profile],
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    copied_brand = False
+    if args.company:
+        src_brand = src_ws / "harness" / "company" / "BRAND-CONTEXT.md"
+        dst_brand = target / "harness" / "company" / "BRAND-CONTEXT.md"
+        if src_brand.is_file():
+            dst_brand.parent.mkdir(parents=True, exist_ok=True)
+            _shutil.copy2(src_brand, dst_brand)
+            copied_brand = True
+
+    hooks_ok = False
+    if (target / ".git").exists():
+        try:
+            hooks_ok = cmd_install_git_hooks(argparse.Namespace(workspace=str(target))) == 0
+        except Exception:
+            hooks_ok = False
+
+    registered = False
+    try:
+        register_active_workspace(target, set_active=True)
+        registered = True
+    except Exception:
+        registered = False
+
+    rep = {
+        "ok": p_in.returncode == 0,
+        "target": str(target),
+        "profile": args.profile,
+        "brand_copied": copied_brand,
+        "git_hooks_installed": hooks_ok,
+        "office_registered": registered,
+        "stderr": (p_in.stderr or "")[-300:],
+    }
+    if args.json:
+        print(json.dumps(rep, indent=2, ensure_ascii=False))
+        return 0 if rep["ok"] else 1
+    print(ui.kv_box(
+        f"IT Engine Lab v{HARNESS_VERSION} — Ship Complete",
+        [
+            ("TARGET", str(target)),
+            ("PROFILE", args.profile),
+            ("BRAND-CONTEXT", "copiado" if copied_brand else "omitido/no solicitado"),
+            ("PRE-COMMIT", "instalado" if hooks_ok else "omitido (sin .git)"),
+            ("OFFICE LIVE", "registrado" if registered else "sin cambios"),
+        ],
+        accent="ok" if rep["ok"] else "err",
+    ))
+    return 0 if rep["ok"] else 1
+
+
 def cmd_company(args: argparse.Namespace) -> int:
     from harness_company import read_company_context, write_company_context  # noqa: E402
 
@@ -1110,6 +1176,17 @@ def cmd_office(args: argparse.Namespace) -> int:
                     )
                     self._send_json(200 if rep.get("ok") else 400, rep)
                     return
+                if req_path == "/api/company":
+                    from harness_company import write_company_context  # noqa: E402
+
+                    rep = write_company_context(
+                        req_ws,
+                        name=str(body.get("name") or ""),
+                        stack=str(body.get("stack") or ""),
+                        value_prop=str(body.get("value_prop") or ""),
+                    )
+                    self._send_json(200 if rep.get("ok") else 400, rep)
+                    return
                 if req_path == "/api/hook-profile":
                     rep = set_hook_profile(req_ws, str(body.get("profile") or "standard"))
                     self._send_json(200 if rep.get("ok") else 400, rep)
@@ -1187,6 +1264,9 @@ def cmd_wizard(args: argparse.Namespace) -> int:
                 (ui.gold("[4]"), "Ver salud del harness y reporte FinOps Gemini 4"),
                 (ui.gold("[5]"), "Ver frases listas para copiar y pegar en el chat"),
                 (ui.gold("[6]"), "Diagnóstico completo (gate check + budget FinOps + mapa de código)"),
+                (ui.gold("[7]"), "Configurar Empresa TI (BRAND-CONTEXT.md -> company init)"),
+                (ui.gold("[8]"), "Lanzar Squad multi-departamento (proposal|launch|incident|audit-client)"),
+                (ui.gold("[9]"), "Detectar modelos reales (agy models) y plan de ahorro Ultra-Eco"),
                 (ui.dim("[0]"), "Salir"),
             ],
             accent="gold",
@@ -1196,7 +1276,7 @@ def cmd_wizard(args: argparse.Namespace) -> int:
         return 0
 
     try:
-        choice = input("Elige una opción (0-6): ").strip()
+        choice = input("Elige una opción (0-9): ").strip()
     except EOFError:
         return 0
 
@@ -1237,6 +1317,17 @@ def cmd_wizard(args: argparse.Namespace) -> int:
         cmd_gate(argparse.Namespace(workspace=str(project_root), gate="all", strict=False, json=False))
         cmd_budget(argparse.Namespace(workspace=str(project_root), json=False))
         return cmd_map(argparse.Namespace(workspace=str(project_root), out=None))
+    if choice == "7":
+        cname = input("Nombre de tu empresa TI: ").strip() or "Mi Empresa TI"
+        cstack = input("Stack aprobado (ej. Python,React,Postgres): ").strip()
+        return cmd_company(argparse.Namespace(co_cmd="init", name=cname, value_prop="", tone="", icp="", pricing="", jurisdiction="", stack=cstack, workspace=str(project_root), json=False))
+    if choice == "8":
+        sq = input("Squad (proposal|launch|incident|audit-client): ").strip() or "proposal"
+        tgt = input("Cliente/proyecto/incidente: ").strip() or "demo"
+        return cmd_squad(argparse.Namespace(sq_cmd="run", squad_id=sq, target=tgt, apply=True, workspace=str(project_root), json=False))
+    if choice == "9":
+        cmd_models(argparse.Namespace(detect=True, sync_detected=False, apply=False, workspace=str(project_root), json=False))
+        return cmd_eco(argparse.Namespace(detect=True, plan=True, profile_auto=False, pause_duplicate=False, apply=False, workspace=str(project_root), json=False))
     return 0
 
 
@@ -1874,6 +1965,14 @@ def main(argv: list[str] | None = None) -> int:
     p_sq.add_argument("--workspace", help="Workspace directory")
     p_sq.add_argument("--json", action="store_true", help="Emit JSON output")
     p_sq.set_defaults(func=cmd_squad)
+
+    p_sh = sub.add_parser("ship", help="1-command onboarding: install harness, optional company context, git hooks & Office register")
+    p_sh.add_argument("target", help="Target repository directory")
+    p_sh.add_argument("--profile", default="auto", choices=["auto", "nano", "lean", "tech", "business", "enterprise"])
+    p_sh.add_argument("--company", action="store_true", help="Copy BRAND-CONTEXT.md into target repository")
+    p_sh.add_argument("--workspace", help="Source workspace directory")
+    p_sh.add_argument("--json", action="store_true", help="Emit JSON output")
+    p_sh.set_defaults(func=cmd_ship)
 
     ns = parser.parse_args(filtered_argv)
     return int(ns.func(ns))

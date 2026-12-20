@@ -2,6 +2,12 @@
 
 All notable changes to **IT Engine Lab** are documented in this file.
 
+## [7.1.0] - 2026-12-20
+### Added & Improved
+- **4/4 Squad Workflows (`scripts/workflows_src/company_launch_squad.py`, `company_audit_client_squad.py`)**: Completed native `run_workflow` coverage for all 4 IT company squads (`7` workflows verified by AST in `run_evals_offline.py`).
+- **CEO Office Company Form & Squad Deliverables Viewer (`20` MCP tools, `office_set_company`, `POST /api/company`, `squad:<file>.md`)**: Edit `BRAND-CONTEXT.md` directly inside the Virtual Office, preview generated squad reports with strict traversal protection, and monitor active deliverables (`19` files `<220L`, `0` emojis).
+- **1-Command `it-engine ship`, Expanded Wizard, 24 VS Code Tasks & `banner.svg` v7.1.0**: Added `it-engine ship <repo> [--profile auto|nano|lean|tech|business|enterprise] [--company]`, wizard options `[7]`–`[9]`, 4 new dual `python3`/`python` VS Code tasks (`models --detect`, `eco --plan`, `company show`, `squad list`), and updated `assets/banner.svg` to `RELEASE v7.1.0`.
+
 ## [7.0.0] - 2026-12-20
 ### Added & Fixed
 - **IT Company OS (`scripts/harness_company.py`, `extra_pack_v4.py`, `enterprise_pack_v5.py`, `harness/workflows/company_*.py`)**: Upgraded all 20 short `role-*` skills into full executable playbooks (`Entrada mínima`, `Entregable estándar`, `Checklist`, `Handoff`, zero extra tokens/turn), added `it-engine company init|show` (`BRAND-CONTEXT.md`), 4 multi-department squads (`proposal`, `launch`, `incident`, `audit-client`) with `it-engine squad list|run --apply`, and 2 native `run_workflow` scripts (`company_proposal_squad.py`, `company_incident_squad.py`).

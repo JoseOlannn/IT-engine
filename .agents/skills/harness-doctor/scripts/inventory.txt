@@ -31,6 +31,8 @@ harness/workflows/phase6_review_committee.py
 harness/workflows/behavioural_evals.py
 harness/workflows/company_proposal_squad.py
 harness/workflows/company_incident_squad.py
+harness/workflows/company_launch_squad.py
+harness/workflows/company_audit_client_squad.py
 .agents/rules/ci-cd.md
 .agents/rules/docker.md
 .agents/rules/go.md

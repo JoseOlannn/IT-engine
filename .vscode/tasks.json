@@ -266,6 +266,62 @@
         "list"
       ],
       "problemMatcher": []
+    },
+    {
+      "label": "IT Engine: Detectar Modelos Reales (models --detect)",
+      "type": "shell",
+      "command": "python3",
+      "windows": {
+        "command": "python"
+      },
+      "args": [
+        ".agents/scripts/harness_cli.py",
+        "models",
+        "--detect"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "IT Engine: Plan Ultra-Eco (eco --plan)",
+      "type": "shell",
+      "command": "python3",
+      "windows": {
+        "command": "python"
+      },
+      "args": [
+        ".agents/scripts/harness_cli.py",
+        "eco",
+        "--plan"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "IT Engine: Empresa TI (company show)",
+      "type": "shell",
+      "command": "python3",
+      "windows": {
+        "command": "python"
+      },
+      "args": [
+        ".agents/scripts/harness_cli.py",
+        "company",
+        "show"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "IT Engine: Squads Multi-Dept (squad list)",
+      "type": "shell",
+      "command": "python3",
+      "windows": {
+        "command": "python"
+      },
+      "args": [
+        ".agents/scripts/harness_cli.py",
+        "squad",
+        "list"
+      ],
+      "problemMatcher": []
     }
   ]
 }

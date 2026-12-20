@@ -1,12 +1,12 @@
 <div align="center">
 
 <a href="https://github.com/JoseOlannn/IT-engine">
-  <img src="assets/banner.svg" alt="IT Engine Lab v7.0.0 — Warm Editorial Craft Studio" width="100%" />
+  <img src="assets/banner.svg" alt="IT Engine Lab v7.1.0 — Warm Editorial Craft Studio" width="100%" />
 </a>
 
 <br /><br />
 
-[![Release](https://img.shields.io/badge/version-v7.0.0-5A9446?style=for-the-badge)](https://github.com/JoseOlannn/IT-engine)
+[![Release](https://img.shields.io/badge/version-v7.1.0-5A9446?style=for-the-badge)](https://github.com/JoseOlannn/IT-engine)
 [![CI](https://img.shields.io/github/actions/workflow/status/JoseOlannn/IT-engine/ci.yml?branch=main&style=for-the-badge&label=CI)](https://github.com/JoseOlannn/IT-engine/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-18181b?style=for-the-badge)](LICENSE)
 [![Python 3.11+ Stdlib](https://img.shields.io/badge/python-3.11%2B%20stdlib-334155?style=for-the-badge)](#requisitos-e-instalación)
@@ -347,7 +347,8 @@ python scripts/harness_cli.py install-git-hooks                    # Instalar pr
 2. **Añadir un rol o skill nuevo:** crea `.agents/skills/<nombre>/SKILL.md` (o registra en `scripts/extra_pack_v4.py`), añádelo al roster de `scripts/office_data.py` + `assets/office/js/roster.js` + `assets/office/js/config.js`, y ejecuta `python scripts/install_antigravity.py --test` para comprobar paridad 1-a-1 y distancia `>= 1.1`.
 3. **Añadir reglas a `scripts/routing_engine.py`:** todas las interfaces (`agy_hooks_src.py`, `harness_cli.py`, `office_data.py`) heredan automáticamente cualquier ajuste al estar centralizado.
 
-### Changelog Resumido (`v4.1` → `v7.0`, detalle completo en [`CHANGELOG.md`](CHANGELOG.md))
+### Changelog Resumido (`v4.1` → `v7.1`, detalle completo en [`CHANGELOG.md`](CHANGELOG.md))
+- **`v7.1.0` (Full IT Company OS · 4/4 Workflows, CEO Form, `ship` & 24 Tasks)**: workflows nativos completos (`company_launch_squad.py`, `company_audit_client_squad.py` -> **`7` workflows AST**), **20 tools MCP** (`office_set_company` + visor seguro `squad:<archivo>.md` y `POST /api/company`), formulario de empresa y lista clicable de entregables en Oficina Virtual, comando 1-clic **`it-engine ship <repo>`**, wizard `[7..9]`, **24 tareas VS Code** duales `python3`/`python` y portada `assets/banner.svg` `RELEASE v7.1.0`.
 - **`v7.0.0` (IT Company OS & CI Fix)**: los **33 `role-*`** enriquecidos como playbooks ejecutables (`Entrada mínima`, `Entregable estándar`, `Checklist`, `Handoff`, **0 tokens extra/turno**), onboarding empresarial `it-engine company init|show` ([`scripts/harness_company.py`](scripts/harness_company.py)), **4 Squads multi-departamento** (`proposal`, `launch`, `incident`, `audit-client`) + 2 workflows `run_workflow`, **certificación `33/33` roles** en `run_evals_offline.py` (`11/11`), panel **CEO · Squads Empresa TI** en Oficina Virtual (**19 tools MCP** incl. `office_run_squad`) y fix de CI en `ubuntu-latest` + `windows-latest`.
 - **`v6.6.0` (Dynamic `agy models`, `Gemini Helium`, Nano Zero-Noise & Multi-Project Sync)**: detección automática en vivo de modelos reales vía `agy models` (`Helium`, `Hydrogen`, `Neon`, `Carbon`, `Orchestrator`, `Claude 5.5` — caché 5 min en [`scripts/runtime_detector.py`](scripts/runtime_detector.py)), upgrade `T1_fast` **`Gemini 4 Argon -> Gemini Helium`** con alias retrocompatible, perfil **`--profile nano`** (`3` skills, `3` subagentes, `AGENTS.md <= 700B` ≈ `~340 tok/turno`), **Hooks Cero-Ruido** por defecto (`IT_ENGINE_LAB_VERBOSE_HOOKS=1` opt-in), **dieta de schemas MCP** (~55% menos bytes en 18 tools), `it-engine eco --plan` copy-ready, fix multi-proyecto en [`scripts/office_data.py`](scripts/office_data.py) (`normcase` Windows + aislamiento sin fuga de estado + indicador `live_active`), y UI Oficina sin recortes (`#topbar`/`.ins-head`/`.card-row`).
 - **`v6.5.0` (Real Antigravity/Runtime Telemetry, Ultra-Eco v2 & Auto-Profile)**: detector puro stdlib [`scripts/runtime_detector.py`](scripts/runtime_detector.py) (`transcript.jsonl` + CLIs/IDEs locales `agy`, VS Code, Cursor, Gemini CLI, Claude Code, Codex, Ollama + `.harness-models.json` overrides), compresor universal `exec-test` (ANSI/`\r`/dedup `xN` + `npm install`/`uv sync`/`docker build`/`terraform plan`), umbral real de `/compact` (`IT_ENGINE_LAB_COMPACT_TOKENS=120000`), guardia de lectura sin rango `>45KB`, compactación de 17 subagentes (`<=95` chars), `--profile auto`, comandos `it-engine models --detect/--sync-detected` e `it-engine eco`, y **18 tools MCP** (`office_detect_runtimes` + `GET /api/runtimes` + tarjeta **Modelo Real y Cache** en Oficina Virtual).

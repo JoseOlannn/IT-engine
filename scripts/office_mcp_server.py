@@ -188,23 +188,31 @@ def run_office_guard_test(project_root: Path, harness_root: Path, command: str) 
 
 def read_whitelisted_artifact(project_root: Path, name: str, max_chars: int = 12000) -> dict[str, Any]:
     clean = str(name or "").strip()
-    if "/" in clean or "\\" in clean or ".." in clean or clean not in ALLOWED_ARTIFACTS:
-        return {"ok": False, "name": clean, "error": f"Artifact not in read-only whitelist: {clean}"}
-    kind, fname = ALLOWED_ARTIFACTS[clean]
-    if kind == "spec":
-        from office_data import parse_progress  # noqa: E402
+    if clean.startswith("squad:"):
+        import re as _re
 
-        prog, _ = parse_progress(project_root / "harness" / "state" / "PROGRESS.md")
-        slug = str(prog.get("slug") or prog.get("project") or "none").strip()
-        if not slug or slug == "none":
-            return {"ok": False, "name": clean, "error": "No active project slug in PROGRESS.md"}
-        target = project_root / "harness" / "specs" / "projects" / slug / fname
-    elif kind == "state":
-        target = project_root / "harness" / "state" / fname
-    elif kind == "feedback":
-        target = project_root / "harness" / "feedback" / fname
+        sq_name = clean[6:].strip()
+        if not sq_name or "/" in sq_name or "\\" in sq_name or ".." in sq_name or not _re.match(r"^[A-Za-z0-9._-]+\.md$", sq_name):
+            return {"ok": False, "name": clean, "error": f"Invalid squad artifact: {clean}"}
+        target = project_root / "harness" / "specs" / "squads" / sq_name
+    elif "/" in clean or "\\" in clean or ".." in clean or clean not in ALLOWED_ARTIFACTS:
+        return {"ok": False, "name": clean, "error": f"Artifact not in read-only whitelist: {clean}"}
     else:
-        target = project_root / "harness" / "company" / fname
+        kind, fname = ALLOWED_ARTIFACTS[clean]
+        if kind == "spec":
+            from office_data import parse_progress  # noqa: E402
+
+            prog, _ = parse_progress(project_root / "harness" / "state" / "PROGRESS.md")
+            slug = str(prog.get("slug") or prog.get("project") or "none").strip()
+            if not slug or slug == "none":
+                return {"ok": False, "name": clean, "error": "No active project slug in PROGRESS.md"}
+            target = project_root / "harness" / "specs" / "projects" / slug / fname
+        elif kind == "state":
+            target = project_root / "harness" / "state" / fname
+        elif kind == "feedback":
+            target = project_root / "harness" / "feedback" / fname
+        else:
+            target = project_root / "harness" / "company" / fname
 
     try:
         resolved = target.resolve()
@@ -503,6 +511,22 @@ def tools_definition() -> list[dict[str, Any]]:
             },
             "_meta": {"ui": {"visibility": ["model", "app"]}},
         },
+        {
+            "name": "office_set_company",
+            "title": "Set Company Context",
+            "description": "Set BRAND-CONTEXT.md name/stack/value_prop.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "name": {"type": "string"},
+                    "stack": {"type": "string"},
+                    "value_prop": {"type": "string"},
+                    "workspace_path": {"type": "string"},
+                },
+                "required": ["name"],
+            },
+            "_meta": {"ui": {"visibility": ["model", "app"]}},
+        },
     ]
 
 
@@ -715,6 +739,18 @@ def handle_tool_call(name: str, args: dict[str, Any]) -> dict[str, Any]:
             apply=bool(args.get("apply", True)),
         )
         txt = f"Squad {rep.get('squad')}: {rep.get('deliverable_rel')}" if rep.get("ok") else str(rep.get("error"))
+        return {"isError": not rep.get("ok"), "content": [{"type": "text", "text": txt}], "structuredContent": rep}
+
+    if name == "office_set_company":
+        from harness_company import write_company_context  # noqa: E402
+
+        rep = write_company_context(
+            project_root,
+            name=str(args.get("name") or ""),
+            stack=str(args.get("stack") or ""),
+            value_prop=str(args.get("value_prop") or ""),
+        )
+        txt = f"Company saved: {args.get('name')}" if rep.get("ok") else str(rep.get("error"))
         return {"isError": not rep.get("ok"), "content": [{"type": "text", "text": txt}], "structuredContent": rep}
 
     return {

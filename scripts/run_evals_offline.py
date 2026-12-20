@@ -143,7 +143,7 @@ def main() -> int:
     # 7. Parallel workflow scripts parse cleanly (with top-level await support)
     wf_dir = ROOT / "scripts" / "workflows_src"
     wf_files = sorted(wf_dir.glob("*.py")) if wf_dir.is_dir() else []
-    wf_ok = len(wf_files) >= 5
+    wf_ok = len(wf_files) >= 7
     for wf in wf_files:
         try:
             compile(wf.read_text(encoding="utf-8"), str(wf), "exec", flags=ast.PyCF_ONLY_AST | ast.PyCF_ALLOW_TOP_LEVEL_AWAIT)

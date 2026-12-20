@@ -323,7 +323,7 @@ def read_disk_harness_version(harness_root: Path) -> str:
                     return m.group(1).strip()
             except Exception:
                 continue
-    return "7.0.0"
+    return "7.1.0"
 
 
 def _write_json_atomic(path: Path, payload: Any) -> None:

@@ -138,13 +138,31 @@ function dispatchCompanySquad(squadId) {
   }).catch(() => _ctrlMsg("sqHtml", "squad-out", '<div class="action-out err">Error lanzando squad.</div>'));
 }
 
+function saveOfficeCompany() {
+  const nEl = document.getElementById("co-name-in"), sEl = document.getElementById("co-stack-in");
+  const name = (nEl ? nEl.value : "").trim(), stack = (sEl ? sEl.value : "").trim();
+  if (!name || typeof _officeApiCall !== "function") { _ctrlMsg("coHtml", "co-out", '<div class="action-out err">Escribe nombre de empresa.</div>'); return; }
+  _officeApiCall("POST", "/api/company", "office_set_company", { name, stack }).then(res => {
+    if (res && res.ok) {
+      STATE.company = Object.assign({}, STATE.company || {}, { configured: true, name, stack });
+      _ctrlMsg("coHtml", "co-out", '<div class="action-out ok">Guardada <b>' + escHtml(name) + '</b></div>');
+      if (typeof renderDrawer === "function") renderDrawer();
+      if (typeof pollLiveStateNow === "function") setTimeout(pollLiveStateNow, 150);
+    } else _ctrlMsg("coHtml", "co-out", '<div class="action-out err">' + escHtml((res && (res.error || res.mcp_error)) || "Error guardando empresa") + '</div>');
+  }).catch(() => _ctrlMsg("coHtml", "co-out", '<div class="action-out err">Error guardando empresa.</div>'));
+}
+
 function renderCompanySquadsHtml() {
   const co = (STATE && STATE.company) || {};
-  const label = co.configured && co.name ? co.name : "Sin configurar (it-engine company init)";
+  const label = co.configured && co.name ? co.name : "Sin configurar";
   const sqBtns = [["proposal", "Propuesta"], ["launch", "Lanzamiento"], ["incident", "Incidente"], ["audit-client", "Auditoria"]].map(([id, lbl]) =>
     `<button class="tb-btn" onclick="dispatchCompanySquad('${id}')">${lbl}</button>`
   ).join("");
   const sqOut = (typeof _UI_CACHE !== "undefined" && _UI_CACHE.sqHtml) || "";
+  const coOut = (typeof _UI_CACHE !== "undefined" && _UI_CACHE.coHtml) || "";
+  const delivs = Array.isArray(co.deliverables) ? co.deliverables.slice(0, 4).map(d =>
+    `<div style="display:flex;justify-content:space-between;font-size:10px;padding:2px 0;border-top:1px solid #EFE9DC;cursor:pointer;" onclick="previewOfficeArtifact('${escHtml(d.artifact)}')"><span>${escHtml(d.name)}</span><span>Leer</span></div>`
+  ).join("") : "";
   const depts = Array.isArray(co.dept_health) ? co.dept_health.filter(d => d.total > 0).map(d => `<span class="chip">${escHtml(String(d.label || d.id).slice(0, 14))} ${d.active}/${d.total}</span>`).join(" ") : "";
-  return `<div class="card"><div class="card-title">CEO · Squads Empresa TI</div><div style="font-size:10px;color:#6F5A45;margin-bottom:4px;">Empresa: <b>${escHtml(label)}</b></div><input id="squad-target-in" class="input-sm" style="padding:3px 6px;font-size:10px;margin-bottom:5px;" placeholder="cliente/proyecto/incidente (ej. acme)" /><div class="action-row">${sqBtns}</div><div id="squad-out">${sqOut}</div>${depts ? `<div style="display:flex;flex-wrap:wrap;gap:3px;margin-top:6px;">${depts}</div>` : ""}</div>`;
+  return `<div class="card"><div class="card-title">CEO · Squads Empresa TI</div><div style="font-size:10px;color:#6F5A45;margin-bottom:4px;">Empresa: <b>${escHtml(label)}</b></div><div style="display:flex;gap:4px;margin-bottom:4px;"><input id="co-name-in" class="input-sm" style="padding:3px 6px;font-size:10px;" placeholder="Tu empresa TI" value="${escHtml(co.name || "")}" /><input id="co-stack-in" class="input-sm" style="padding:3px 6px;font-size:10px;" placeholder="Stack (ej. Python,React)" value="${escHtml(co.stack || "")}" /><button class="tb-btn" onclick="saveOfficeCompany()">OK</button></div><div id="co-out">${coOut}</div><input id="squad-target-in" class="input-sm" style="padding:3px 6px;font-size:10px;margin:4px 0 5px;" placeholder="cliente/proyecto/incidente (ej. acme)" /><div class="action-row">${sqBtns}</div><div id="squad-out">${sqOut}</div>${delivs ? `<div style="margin-top:5px;">${delivs}</div>` : ""}${depts ? `<div style="display:flex;flex-wrap:wrap;gap:3px;margin-top:6px;">${depts}</div>` : ""}</div>`;
 }
