@@ -286,7 +286,7 @@ def generate_handoff_snapshot(
 
     content = "\n".join(lines[:35]) + "\n"
     dest.parent.mkdir(parents=True, exist_ok=True)
-    dest.write_text(content, encoding="utf-8")
+    dest.write_text(content, encoding="utf-8", newline="\n")
     n_bytes = len(content.encode("utf-8"))
     return {
         "ok": True,
@@ -300,7 +300,7 @@ def generate_handoff_snapshot(
 # Reference per-turn USD estimates by Gemini 4 effort tier (illustrative FinOps comparison vs all-Carbon)
 _TIER_REF_USD: dict[str, float] = {
     "T0": 0.0012,       # Gemini 4 Hydrogen (flash_lite)
-    "T1_fast": 0.0035,  # Gemini 4 Argon (flash)
+    "T1_fast": 0.0035,  # Gemini Helium (flash)
     "T1": 0.0055,       # Gemini 4 Neon (flash)
     "T2": 0.0240,       # Gemini 4 Carbon (pro)
     "T3": 0.0360,       # Gemini 4 Carbon (+ /boost)

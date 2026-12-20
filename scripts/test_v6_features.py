@@ -85,10 +85,10 @@ def run_v6_checks(check: Callable[[str, bool, str], None]) -> None:
         g_meta_after = harness_meta.read_plugin_meta(fake_global)
         check(
             "v6.0.0 harness_meta SSOT & CLI drift --fix repairs stale plugin preserving disabled flag",
-            harness_meta.HARNESS_VERSION == "7.1.0"
+            harness_meta.HARNESS_VERSION == "7.2.0"
             and p_dr1.returncode == 1 and dr1.get("drift_count", 0) >= 1
             and p_dr2.returncode == 0 and dr2.get("ok") is True
-            and g_meta_after["version"] == "7.1.0" and g_meta_after["disabled"] is True,
+            and g_meta_after["version"] == "7.2.0" and g_meta_after["disabled"] is True,
             f"rc1={p_dr1.returncode} rc2={p_dr2.returncode} after={g_meta_after}",
         )
 
@@ -369,7 +369,7 @@ async function runChecks() {
   cycleTheme(); results.themeDay = CURRENT_THEME === "day";
 
   // 2. Focus & Auto-follow & Cam
-  toggleFocusMode(); results.focusOff = FOCUS_MODE === false && els["btn-focus"].textContent === "Todos (51)";
+  toggleFocusMode(); results.focusOff = FOCUS_MODE === false && els["btn-focus"].textContent === "Todos (56)";
   toggleFocusMode(); results.focusOn = FOCUS_MODE === true && els["btn-focus"].textContent === "Enfoque";
   toggleAutoFollow(); results.followOff = AUTO_FOLLOW === false;
   rotateCam(1); zoomCam(4); results.camMoved = CAM.targetAngle > 0 && CAM.targetZoom > 25;
@@ -1081,10 +1081,10 @@ runChecks().catch(err => { console.error(err); process.exit(1); });
         inc_ok = (ws70 / "harness" / "specs" / "squads" / "INCIDENT-sev2-demo.md").is_file()
 
     check(
-        "v7.0.0 IT Company OS: 33 deep playbooks (<=88c descs), company init, 4 squads, workflows & CEO MCP tool",
-        len(role_files) == 33 and not short_r and not over_desc
+        "v7.0.0 IT Company OS: 38 deep playbooks (<=88c descs), company init, 6 squads, workflows & CEO MCP tool",
+        len(role_files) == 38 and not short_r and not over_desc
         and p_ci.returncode == 0 and cs_j.get("configured") is True and cs_j.get("name") == "Apex TI"
-        and len(sl_j.get("squads") or []) == 4
+        and len(sl_j.get("squads") or []) == 6
         and sr_j.get("ok") is True and prop_ok
         and mcp_sq.get("isError") is False and inc_ok
         and (ROOT / "harness" / "workflows" / "company_proposal_squad.py").is_file()
@@ -1128,10 +1128,66 @@ runChecks().catch(err => { console.error(err); process.exit(1); });
         and rd_ok.get("ok") is True and rd_bad.get("ok") is False
         and p_ship.returncode == 0 and ship_j.get("ok") is True and brand_copied and prof_auto_ok
         and len(vs_71) >= 24 and all(t.get("command") == "python3" and (t.get("windows") or {}).get("command") == "python" for t in vs_71)
-        and "RELEASE v7.1.0" in banner_71
+        and "RELEASE v7.2.0" in banner_71
         and all(k in wiz_71.stdout for k in ("[7]", "[8]", "[9]"))
         and len(office_files) == 19 and max_lines < 220 and em_cnt632 == 0,
         f"wfs={len(wf_list)} co={r_co.get('isError')} rd={rd_ok.get('ok')}/{rd_bad.get('ok')} ship={p_ship.returncode} vs={len(vs_71)}",
+    )
+
+    # 20. v7.2.0 38 roles / 56 specialists, 6 squads (rfp, redteam), 9 workflows, HTML/PDF export, doctor --deep & zero Argon refs
+    from harness_company import export_deliverable_html, list_squads  # noqa: E402
+    from office_roster import STAFF_DEFS as _SD72  # noqa: E402
+
+    new_v72_roles = (
+        "role-cto-advisor",
+        "role-presales-solutions",
+        "role-scrum-delivery",
+        "role-pentester-redteam",
+        "role-mlops-platform",
+    )
+    roles_v72_ok = all((ROOT / ".agents" / "skills" / r / "SKILL.md").is_file() for r in new_v72_roles)
+    sq_ids72 = {s["id"] for s in list_squads()}
+    cfg72 = (ROOT / "assets" / "office" / "js" / "config.js").read_text(encoding="utf-8")
+    rst72 = (ROOT / "assets" / "office" / "js" / "roster.js").read_text(encoding="utf-8")
+    st72_js = (ROOT / "assets" / "office" / "js" / "state.js").read_text(encoding="utf-8")
+    seats_ok72 = len(_SD72) == 56 and all(f'"{s["id"]}":' in cfg72 and f'id:"{s["id"]}"' in rst72 for s in _SD72)
+    with tempfile.TemporaryDirectory() as tmp72:
+        ws72 = Path(tmp72) / "exp_repo"
+        ws72.mkdir()
+        subprocess.run([sys.executable, str(cli), "company", "init", "--name", "Apex PDF Co", "--stack", "Python", "--workspace", str(ws72)], capture_output=True, text=True, timeout=15)
+        subprocess.run([sys.executable, str(cli), "squad", "run", "rfp", "acme-rfp", "--apply", "--workspace", str(ws72)], capture_output=True, text=True, timeout=15)
+        md_rfp = ws72 / "harness" / "specs" / "squads" / "RFP-acme-rfp.md"
+        p_exp = subprocess.run([sys.executable, str(cli), "squad", "export", str(md_rfp), "--workspace", str(ws72), "--json"], capture_output=True, text=True, timeout=15)
+        exp_j = json.loads(p_exp.stdout) if p_exp.returncode == 0 and p_exp.stdout.strip() else {}
+        html_out = Path(exp_j.get("output") or "")
+        html_txt = html_out.read_text(encoding="utf-8") if html_out.is_file() else ""
+        exp_ok = p_exp.returncode == 0 and "@media print" in html_txt and "Apex PDF Co" in html_txt
+        exp_bad = export_deliverable_html(ws72, ws72 / "missing.md").get("ok") is False
+
+    argon_scan_files = list((ROOT / "docs").glob("*.md")) + [
+        ROOT / "plugin" / "it-engine-lab" / "README.md",
+        ROOT / ".agents" / "skills" / "route" / "SKILL.md",
+    ]
+    argon_stale = [
+        f"{p.name}:{i}"
+        for p in argon_scan_files if p.is_file()
+        for i, ln in enumerate(p.read_text(encoding="utf-8", errors="replace").splitlines(), 1)
+        if "Gemini 4 Argon" in ln
+    ]
+    p_doc72 = subprocess.run([sys.executable, str(cli), "doctor", "--deep", "--json"], capture_output=True, text=True, timeout=45)
+    doc72_j = json.loads(p_doc72.stdout) if p_doc72.stdout.strip() else {}
+
+    check(
+        "v7.2.0 38 roles (56 staff), 6 squads (rfp/redteam), 9 workflows, HTML/PDF export, doctor --deep & 0 stale Argon",
+        roles_v72_ok and seats_ok72
+        and {"rfp", "redteam"}.issubset(sq_ids72) and len(sq_ids72) == 6
+        and "company_rfp_squad.py" in wf_list and "company_redteam_squad.py" in wf_list and len(wf_list) >= 9
+        and '["rfp", "RFP"]' in st72_js and '["redteam", "Red Team"]' in st72_js
+        and exp_ok and exp_bad
+        and not argon_stale
+        and p_doc72.returncode == 0 and doc72_j.get("ok") is True
+        and len(office_files) == 19 and max_lines < 220 and em_cnt632 == 0,
+        f"roles_ok={roles_v72_ok} seats={seats_ok72} wfs={len(wf_list)} exp={exp_ok} argon={argon_stale[:3]} doc={doc72_j.get('ok')} checks={doc72_j.get('checks')}",
     )
 
 

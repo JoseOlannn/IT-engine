@@ -9,7 +9,7 @@ planning time, plus fixed defaults per sub-agent and a deterministic escalation 
 | Tier | Alias | Default effort | Use for | Never for |
 |---|---|---|---|---|
 | T0 | `Gemini 4 Hydrogen` (slot `flash_lite`) | low–medium | boilerplate, formatting, classification, doc assembly from evidence, log triage, retro notes | design, security, anything irreversible |
-| T1 | `Gemini 4 Neon`/`Argon` (slot `flash`) | medium | standard implementation, tests, scripts, IaC modules, pipelines, refactors with tests, credential checks | planning of critical projects |
+| T1 | `Gemini 4 Neon`/`Helium` (slot `flash`) | medium | standard implementation, tests, scripts, IaC modules, pipelines, refactors with tests, credential checks | planning of critical projects |
 | T2 | `Gemini 4 Carbon` (slot `pro`) | medium–high | framing, validation, planning, architecture, security review, root-cause debugging, critical infra changes, migrations | bulk mechanical work |
 | T3 | `Gemini 4 Carbon` T3 (slot `pro`) | high | long autonomous multi-repo work, large migrations run end-to-end, when explicitly enabled by the user | default work; cost opt-in only |
 

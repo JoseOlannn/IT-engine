@@ -6,7 +6,7 @@ Claude Code, Codex, or CI pipelines using pure Python 3 stdlib.
 
 Subcommands:
   wizard                          Interactive beginner-friendly Spanish menu
-  models                          Show Gemini 4 hierarchy (Hydrogen/Argon/Neon/Carbon) & multi-runtime table
+  models                          Show Gemini 4 hierarchy (Hydrogen/Helium/Neon/Carbon) & multi-runtime table
   route [description]             Resolve deterministic model tier & runtime alias from routing.yaml
   guard "<command>"               Evaluate a shell command against 108 policy rules & secrets hygiene
   status                          Show current workspace project phase, gates, metrics & unverified state
@@ -167,7 +167,7 @@ def cmd_models(args: argparse.Namespace) -> int:
     if getattr(args, "json", False):
         print(json.dumps({"tiers": eff_table, "staff_count": len(STAFF_DEFS)}, indent=2, ensure_ascii=False))
         return 0
-    print(ui.header(f"IT Engine Lab v{HARNESS_VERSION} — Niveles y Esfuerzos Gemini 4", "Escala adaptativa Bajo -> Muy Alto · 51 Especialistas", "GEMINI 4", "info"))
+    print(ui.header(f"IT Engine Lab v{HARNESS_VERSION} — Niveles y Esfuerzos Gemini 4", "Escala adaptativa Bajo -> Muy Alto · 56 Especialistas", "GEMINI 4", "info"))
     t_rows = [
         [ui.bold(r["tier"] + ("*" if r.get("overridden") else "")), r["gemini4"], f"{r['effort']} ({r['effort_es']})", r["agy_slot"], r["gemini_cli"], r["claude_cli"], r["codex_cli"], r["workload"]]
         for r in eff_table
@@ -328,7 +328,7 @@ def cmd_company(args: argparse.Namespace) -> int:
 
 
 def cmd_squad(args: argparse.Namespace) -> int:
-    from harness_company import list_squads, run_squad  # noqa: E402
+    from harness_company import export_deliverable_html, list_squads, run_squad  # noqa: E402
 
     project_root, _ = find_roots(args.workspace)
     if args.sq_cmd == "list":
@@ -340,6 +340,25 @@ def cmd_squad(args: argparse.Namespace) -> int:
             ["ID", "Squad", "Roles", "Cadena"],
             [[r["id"], r["title"], str(r["role_count"]), " -> ".join(r["roles"])] for r in rows],
             title=f"IT Company Squads ({len(rows)})",
+        ))
+        return 0
+    if args.sq_cmd == "export":
+        rep = export_deliverable_html(project_root, args.squad_id, out_path=getattr(args, "out", None) or None)
+        if args.json:
+            print(json.dumps(rep, indent=2, ensure_ascii=False))
+            return 0 if rep.get("ok") else 1
+        if not rep.get("ok"):
+            print(f"ERROR: {rep.get('error')}", file=sys.stderr)
+            return 1
+        print(ui.kv_box(
+            f"Export HTML/PDF Ready · {rep['title']}",
+            [
+                ("EMPRESA", rep["company"]),
+                ("FUENTE", rep["source"]),
+                ("SALIDA", f"{rep['output']} ({rep['bytes']} B)"),
+                ("PDF", "Abre en navegador -> Ctrl+P -> Guardar como PDF"),
+            ],
+            accent="ok",
         ))
         return 0
     rep = run_squad(project_root, args.squad_id, target=args.target, apply=bool(args.apply))
@@ -359,6 +378,131 @@ def cmd_squad(args: argparse.Namespace) -> int:
         accent="ok",
     ))
     return 0
+
+
+def cmd_doctor(args: argparse.Namespace) -> int:
+    from harness_company import read_company_context  # noqa: E402
+
+    project_root, harness_root = find_roots(args.workspace)
+    checks: list[dict[str, Any]] = []
+
+    val_rep = run_office_doctor(project_root, harness_root)
+    val_ok = bool(val_rep.get("ok"))
+    checks.append({
+        "id": "validate",
+        "label": "validate.py integrity",
+        "ok": val_ok,
+        "detail": f"rc={val_rep.get('returncode')} · {str(val_rep.get('summary') or '').strip()[:120]}",
+    })
+
+    drift_rep = check_sync_drift(harness_root)
+    drift_ok = int(drift_rep.get("drift_count", 0)) == 0
+    checks.append({
+        "id": "drift",
+        "label": "Workspace <-> Plugin sync drift",
+        "ok": drift_ok,
+        "detail": f"drift={drift_rep.get('drift_count', 0)} · global=v{drift_rep.get('global_plugin_version') or 'n/a'}",
+    })
+
+    co = read_company_context(project_root)
+    checks.append({
+        "id": "company",
+        "label": "BRAND-CONTEXT.md company profile",
+        "ok": True,
+        "warn": not bool(co.get("configured")),
+        "detail": f"configured={bool(co.get('configured'))} name={co.get('name') or '(pendiente)'}",
+    })
+
+    tok_rep = audit_token_footprint(project_root, harness_root)
+    heavy_plugins = [
+        p["name"] for p in (tok_rep.get("plugins") or [])
+        if p.get("enabled", True) and p.get("name") != "it-engine-lab" and int(p.get("tokens", 0)) >= 800
+    ]
+    checks.append({
+        "id": "plugins",
+        "label": "Heavy external plugins",
+        "ok": True,
+        "warn": bool(heavy_plugins),
+        "detail": ", ".join(heavy_plugins) if heavy_plugins else "none active (eco clean)",
+    })
+
+    if getattr(args, "deep", False):
+        crlf_files: list[str] = []
+        if (harness_root / ".git").exists():
+            try:
+                gp = subprocess.run(
+                    ["git", "-C", str(harness_root), "ls-files", "--eol"],
+                    capture_output=True, text=True, timeout=10,
+                )
+                if gp.returncode == 0:
+                    for ln in gp.stdout.splitlines():
+                        if "w/crlf" in ln and "\t" in ln:
+                            fpath = ln.split("\t", 1)[1].strip()
+                            if not fpath.lower().endswith((".cmd", ".bat")):
+                                crlf_files.append(fpath)
+            except Exception:
+                pass
+        checks.append({
+            "id": "eol_lf",
+            "label": "LF line endings (non-.cmd/.bat)",
+            "ok": len(crlf_files) == 0,
+            "detail": f"crlf={len(crlf_files)}" + (f" sample={crlf_files[:3]}" if crlf_files else ""),
+        })
+
+        argon_hits: list[str] = []
+        scan_paths: list[Path] = []
+        docs_dir = harness_root / "docs"
+        if docs_dir.is_dir():
+            scan_paths.extend(sorted(docs_dir.glob("*.md")))
+        for extra_p in (
+            harness_root / "plugin" / "it-engine-lab" / "README.md",
+            harness_root / ".agents" / "skills" / "route" / "SKILL.md",
+        ):
+            if extra_p.is_file():
+                scan_paths.append(extra_p)
+        for sp in scan_paths:
+            for ln_no, ln in enumerate(sp.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
+                if "Gemini 4 Argon" in ln:
+                    argon_hits.append(f"{sp.relative_to(harness_root).as_posix()}:{ln_no}")
+        checks.append({
+            "id": "stale_argon",
+            "label": "Zero stale 'Gemini 4 Argon' refs",
+            "ok": len(argon_hits) == 0,
+            "detail": f"hits={len(argon_hits)}" + (f" sample={argon_hits[:3]}" if argon_hits else ""),
+        })
+
+        office_dir = harness_root / "assets" / "office"
+        office_files = sorted(p for p in office_dir.rglob("*") if p.is_file()) if office_dir.is_dir() else []
+        over_220 = []
+        emoji_hits = []
+        for fp in office_files:
+            lines = fp.read_text(encoding="utf-8", errors="replace").splitlines()
+            if len(lines) >= 220:
+                over_220.append(f"{fp.name}:{len(lines)}")
+            for ln_no, ln in enumerate(lines, 1):
+                if any(ord(c) >= 0x1F300 or (0x2600 <= ord(c) <= 0x27BF) or ord(c) == 0xFE0F for c in ln):
+                    emoji_hits.append(f"{fp.name}:{ln_no}")
+                    break
+        checks.append({
+            "id": "office_hygiene",
+            "label": "Office 19 files <220L & 0 emojis",
+            "ok": len(office_files) == 19 and not over_220 and not emoji_hits,
+            "detail": f"files={len(office_files)} over_220={over_220} emojis={emoji_hits}",
+        })
+
+    all_ok = all(bool(c.get("ok")) for c in checks)
+    payload = {"ok": all_ok, "deep": bool(getattr(args, "deep", False)), "version": HARNESS_VERSION, "checks": checks}
+    if getattr(args, "json", False):
+        print(json.dumps(payload, indent=2, ensure_ascii=False))
+        return 0 if all_ok else 1
+
+    rows = [
+        [ui.badge("PASS" if c["ok"] and not c.get("warn") else ("WARN" if c["ok"] else "FAIL"), "ok" if c["ok"] and not c.get("warn") else ("warn" if c["ok"] else "err")), c["label"], c["detail"]]
+        for c in checks
+    ]
+    print(ui.header(f"IT Engine Lab v{HARNESS_VERSION} — Doctor" + (" (--deep)" if payload["deep"] else ""), str(project_root), "PASS" if all_ok else "FAIL", "ok" if all_ok else "err"))
+    print(ui.table(["Estado", "Check", "Detalle"], rows))
+    return 0 if all_ok else 1
 
 
 def cmd_route(args: argparse.Namespace) -> int:
@@ -697,7 +841,7 @@ START_TEMPLATES: dict[str, dict[str, str]] = {
             "  - `accept`: `validate.py` sin fallos y sin riesgos abiertos\n"
             "  - `verify`: `python .agents/skills/harness-doctor/scripts/validate.py`\n"
             "\n- [ ] **T3** `S` — Modelar unit economics y presupuesto cloud/IA por usuario activo\n"
-            "  - `role`: `role-finance-bizops` | `tier`: `T1_fast (Gemini 4 Argon)`\n"
+            "  - `role`: `role-finance-bizops` | `tier`: `T1_fast (Gemini Helium)`\n"
             "  - `files`: `docs/finops/`\n"
             "  - `done`: Tabla de costos, margen bruto y alertas FinOps lista\n"
             "  - `accept`: Supuestos explícitos y métricas consistentes\n"
@@ -739,7 +883,7 @@ def cmd_start(args: argparse.Namespace) -> int:
             "## Enrutamiento Gemini 4 (`harness/models/routing.yaml`)\n"
             "- Orquestación / Spec / Seguridad: `Gemini 4 Carbon` (`T2`)\n"
             "- Implementación S/M y Tests: `Gemini 4 Neon` (`T1`)\n"
-            "- Inspección rápida / SQL / Research: `Gemini 4 Argon` (`T1_fast`)\n"
+            "- Inspección rápida / SQL / Research: `Gemini Helium` (`T1_fast`)\n"
             "- Docs / Runbooks / `/retro`: `Gemini 4 Hydrogen` (`T0`)\n"
         ),
         "tasks.md": (
@@ -827,7 +971,7 @@ def cmd_cost_report(args: argparse.Namespace) -> int:
     print(ui.header(f"IT Engine Lab FinOps Report", f"{st['workspace']} · Project: {pname} (Phase {st['project'].get('phase', 1)}/7)", f"-{usd.get('routing_saved_pct', 0)}% vs Carbon", "ok"))
     buckets = [
         ("Gemini 4 Hydrogen [flash_lite]", roster_mix.get("Gemini 4 Hydrogen", 0)),
-        ("Gemini 4 Argon [flash]", roster_mix.get("Gemini 4 Argon", 0)),
+        ("Gemini Helium [flash]", roster_mix.get("Gemini Helium", 0) + roster_mix.get("Gemini 4 Argon", 0)),
         ("Gemini 4 Neon [flash]", roster_mix.get("Gemini 4 Neon", 0)),
         ("Gemini 4 Carbon [pro]", roster_mix.get("Gemini 4 Carbon", 0)),
         ("Orquestador [inherit]", "-"),
@@ -944,7 +1088,7 @@ def cmd_health(args: argparse.Namespace) -> int:
     if payload["recent_routes"]:
         r_rows = [[ui.badge(rt["tier"], "info"), rt["effort"], rt["model"], rt["summary"]] for rt in payload["recent_routes"][:5]]
         print(ui.table(["Tier", "Esfuerzo", "Modelo", "Último Prompt"], r_rows, title="Cambios Recientes de Esfuerzo"))
-    s_keys = ("Gemini 4 Hydrogen [flash_lite]", "Gemini 4 Argon [flash]", "Gemini 4 Neon [flash]", "Gemini 4 Carbon [pro]", "Orquestador [inherit]")
+    s_keys = ("Gemini 4 Hydrogen [flash_lite]", "Gemini Helium [flash]", "Gemini 4 Neon [flash]", "Gemini 4 Carbon [pro]", "Orquestador [inherit]")
     tot_s = max(1, sum(int(runs.get(k, 0)) for k in s_keys))
     print(ui.table(["Slot Gemini 4", "Uso", "Eventos"], [[k, ui.bar(int(runs.get(k, 0)), tot_s, 14, "info"), str(runs.get(k, 0))] for k in s_keys], right_cols={2}))
     if drift_info["drift_count"] > 0:
@@ -1957,14 +2101,21 @@ def main(argv: list[str] | None = None) -> int:
     p_co.add_argument("--json", action="store_true", help="Emit JSON output")
     p_co.set_defaults(func=cmd_company)
 
-    p_sq = sub.add_parser("squad", help="List or launch multi-department IT company squads")
-    p_sq.add_argument("sq_cmd", choices=["list", "run"])
-    p_sq.add_argument("squad_id", nargs="?", default="proposal", help="proposal|launch|incident|audit-client")
+    p_sq = sub.add_parser("squad", help="List, launch or export multi-department IT company squads")
+    p_sq.add_argument("sq_cmd", choices=["list", "run", "export"])
+    p_sq.add_argument("squad_id", nargs="?", default="proposal", help="proposal|launch|incident|audit-client|rfp|redteam (or md file for export)")
     p_sq.add_argument("target", nargs="?", default="demo", help="Client/project/incident slug")
+    p_sq.add_argument("--out", default="", help="Output HTML path (for export)")
     p_sq.add_argument("--apply", action="store_true", help="Write squad markdown deliverable under harness/specs/squads/")
     p_sq.add_argument("--workspace", help="Workspace directory")
     p_sq.add_argument("--json", action="store_true", help="Emit JSON output")
     p_sq.set_defaults(func=cmd_squad)
+
+    p_doc = sub.add_parser("doctor", help="Deep diagnostic check: validate.py, drift, EOL, stale refs & Office hygiene")
+    p_doc.add_argument("--deep", action="store_true", help="Run deep LF, stale-Argon and Office hygiene checks")
+    p_doc.add_argument("--workspace", help="Workspace directory")
+    p_doc.add_argument("--json", action="store_true", help="Emit JSON output")
+    p_doc.set_defaults(func=cmd_doctor)
 
     p_sh = sub.add_parser("ship", help="1-command onboarding: install harness, optional company context, git hooks & Office register")
     p_sh.add_argument("target", help="Target repository directory")

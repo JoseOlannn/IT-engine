@@ -2,6 +2,12 @@
 
 All notable changes to **IT Engine Lab** are documented in this file.
 
+## [7.2.0] - 2026-12-20
+### Added & Improved
+- **5 New Strategic IT Company Roles (`scripts/company_pack_v7.py`: `33 -> 38` Roles, `54 -> 59` Skills, `51 -> 56` Office Specialists)**: Added deep playbooks for `role-cto-advisor` (`T2 Carbon`), `role-presales-solutions` (`T1_fast Helium`), `role-scrum-delivery` (`T1 Neon`), `role-pentester-redteam` (`T2 Carbon`), and `role-mlops-platform` (`T1 Neon`) with 1-to-1 Office roster & chair-locked `SEAT_SPOTS` parity.
+- **2 New Squads (`rfp`, `redteam` -> 6 Total), 9 Workflows & Print/PDF HTML Exporter (`it-engine squad export`)**: Added `company_rfp_squad.py` and `company_redteam_squad.py`, pure-stdlib Warm Editorial HTML/PDF exporter (`export_deliverable_html()` with `BRAND-CONTEXT.md` branding & `@media print` CSS), and CEO Office `RFP` / `Red Team` buttons.
+- **Deep Diagnostic CLI (`it-engine doctor --deep`) & LF / `Gemini Helium` Hygiene**: Enforced `newline="\n"` in `build_antigravity_harness.py` and `install_antigravity.py`, renormalized tracked LF line endings, eliminated stale `Gemini 4 Argon` / `18 tools` / `v6.5` references across docs, skills, workflows and plugin README, and updated `assets/banner.svg` to `RELEASE v7.2.0`.
+
 ## [7.1.0] - 2026-12-20
 ### Added & Improved
 - **4/4 Squad Workflows (`scripts/workflows_src/company_launch_squad.py`, `company_audit_client_squad.py`)**: Completed native `run_workflow` coverage for all 4 IT company squads (`7` workflows verified by AST in `run_evals_offline.py`).

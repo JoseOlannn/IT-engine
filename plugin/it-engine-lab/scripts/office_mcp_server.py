@@ -498,7 +498,7 @@ def tools_definition() -> list[dict[str, Any]]:
         {
             "name": "office_run_squad",
             "title": "Run Company Squad",
-            "description": "Squad: proposal|launch|incident|audit-client.",
+            "description": "Squad: proposal|launch|incident|audit-client|rfp|redteam.",
             "inputSchema": {
                 "type": "object",
                 "properties": {

@@ -252,6 +252,16 @@ def infer_role_from_text(text: str) -> str:
         return "gtm-strategist"
     if any(tok in low for tok in ("business-analyst", "business case", "bpmn")):
         return "business-analyst"
+    if any(tok in low for tok in ("cto", "build-vs-buy", "vendor due diligence")):
+        return "role-cto-advisor"
+    if any(tok in low for tok in ("presales", "rfp", "rfi", "poc scope", "sow")):
+        return "role-presales-solutions"
+    if any(tok in low for tok in ("scrum", "sprint", "cycle time", "blocker", "delivery lead")):
+        return "role-scrum-delivery"
+    if any(tok in low for tok in ("pentest", "redteam", "red-team", "cvss", "prompt injection")):
+        return "role-pentester-redteam"
+    if any(tok in low for tok in ("mlops", "llmops", "model registry", "drift", "inference")):
+        return "role-mlops-platform"
     if any(tok in low for tok in ("finops", "budget", "cost", "token")):
         return "role-cloud-finops"
     if any(tok in low for tok in ("spec", "plan", "tasks")):

@@ -10,8 +10,8 @@ from pathlib import Path
 from typing import Any
 
 
-HARNESS_VERSION = "7.1.0"
-HARNESS_SHORT_VERSION = "7.1"
+HARNESS_VERSION = "7.2.0"
+HARNESS_SHORT_VERSION = "7.2"
 
 RUNTIME_SCRIPT_FILES: tuple[str, ...] = (
     "harness_meta.py",
@@ -42,6 +42,7 @@ ENTERPRISE_SKILL_NAMES: frozenset[str] = frozenset(
         "role-customer-success",
         "role-legal-compliance",
         "role-finance-bizops",
+        "role-presales-solutions",
     }
 )
 ENTERPRISE_AGENT_NAMES: frozenset[str] = frozenset({"gtm-strategist", "business-analyst"})

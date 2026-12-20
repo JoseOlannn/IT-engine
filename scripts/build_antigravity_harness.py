@@ -97,10 +97,10 @@ Orchestrator for **IT Engine Lab**. Pick the right role skill, subagent and chea
 ## Protocol (`/protocol` · 7 Gates)
 `1 Framing`->`2 Validation (critic PASS)`->`3 Structuring`->`4 Credentials`->`5 Dev`->`6 Test & Eval (no averaging: any FAIL blocks G6)`->`7 Finalization`. Quick tasks skip `/protocol` but keep all rules.
 
-- **Skills (54), Subagents (17) & Gemini 4 Tiers**
-- **33 `role-*`** (26 tech + 7 enterprise/GTM/legal/finance) + **21 cross-cutting** (`--profile tech|business|enterprise|lean|nano`).
+- **Skills (59), Subagents (17) & Gemini 4 Tiers**
+- **38 `role-*`** (30 tech + 8 enterprise/GTM/legal/finance) + **21 cross-cutting** (`--profile tech|business|enterprise|lean|nano`).
 - **Tiers**: `T0` Hydrogen (`flash_lite`: docs, copy, `/retro`) · `T1_fast` Helium (`flash`: research, FinOps, credentials) · `T1` Neon (`flash`: `S/M` code, tests, UX) · `T2` Carbon (`pro`: Orchestrator, G1–G3, `architect`, `critic`, security, `debugger`, `evaluator`) · `T3` Carbon+`/boost` (critical/`prod`/`IAM`/SEV1).
-- **CLI** (`python scripts/harness_cli.py` o `it-engine`): `wizard|ship|health|drift|company|squad|eco|models --detect|projects|token-audit|handoff|audit|mode|hook-profile|hookify|instinct|checkpoint|start|gate check|map|budget|report|replay|new-skill|new-agent|dedup|upgrade|route|guard|office --serve --open`.
+- **CLI** (`python scripts/harness_cli.py` o `it-engine`): `wizard|ship|doctor|health|drift|company|squad|eco|models --detect|projects|token-audit|handoff|audit|mode|hook-profile|hookify|instinct|checkpoint|start|gate check|map|budget|report|replay|new-skill|new-agent|dedup|upgrade|route|guard|office --serve --open`.
 """
 
 
@@ -283,7 +283,7 @@ HARNESS_DOCTOR_SKILL_MD = """---
 name: harness-doctor
 description: >-
   Self-check of the IT Engine Lab Antigravity installation — validates AGENTS.md,
-  CONSTITUTION.md, hooks.json, agy_hooks.py, 11 glob rules, 17 subagents, 54 skills,
+  CONSTITUTION.md, hooks.json, agy_hooks.py, 11 glob rules, 17 subagents, 59 skills,
   workflows, modular Virtual Office MCP App, 124 critical-actions regexes, and guardrail decisions.
 ---
 
@@ -309,7 +309,7 @@ VIRTUAL_OFFICE_SKILL_MD = """---
 name: virtual-office
 description: >-
   Open or render the IT Engine Lab Virtual Agent Office ("La Oficina Virtual de Agentes")
-  showing all 7 enterprise/engineering departments, 17 subagents, 33 specialist roles, 7-phase pipeline,
+  showing all 7 enterprise/engineering departments, 17 subagents, 38 specialist roles, 7-phase pipeline,
   live steps & model/effort telemetry, interactive control center, task board, and 124 security guardrails. Use whenever the user asks to see the agents,
   office view, dashboard, visual status, or invokes /virtual-office.
 ---
@@ -359,17 +359,17 @@ Port nativo multi-entorno del harness [IT Engine Lab](https://github.com/isaiale
 ## Modelos y Esfuerzos Gemini 4 (`harness/models/routing.yaml`)
 
 - **`T0` · Gemini 4 Hydrogen (`Bajo`)**: docs desde evidencia, runbooks, releases, `/retro`.
-- **`T1_fast` · Gemini 4 Argon (`Bajo-Medio`)**: investigación rápida, arquitectura read-only, credenciales, Cloud FinOps, SQL S.
-- **`T1` · Gemini 4 Neon (`Medio`)**: implementación S/M, tests, `refactorer`, mobile, observabilidad, accesibilidad, UX.
-- **`T2` · Gemini 4 Carbon (`Alto`)**: Orquestador, Fases 1–3, `architect`, seguridad API, `debugger`, `critic`, `evaluator`.
+- **`T1_fast` · Gemini Helium (`Bajo-Medio`)**: investigación rápida, arquitectura read-only, credenciales, Cloud FinOps, SQL S, Pre-Sales RFP.
+- **`T1` · Gemini 4 Neon (`Medio`)**: implementación S/M, tests, `refactorer`, mobile, observabilidad, accesibilidad, UX, Scrum Delivery, MLOps.
+- **`T2` · Gemini 4 Carbon (`Alto`)**: Orquestador, Fases 1–3, `architect`, `cto-advisor`, seguridad API/Red Team, `debugger`, `critic`, `evaluator`.
 - **`T3` · Gemini 4 Carbon (`Muy Alto · /boost`)**: incidentes críticos, producción/IAM o escalado profundo.
 
 ## Qué incluye
 
 - **Constitución (11 Artículos) + Router (`rules/AGENTS.md` + `GEMINI.md`)** y **11 Reglas con `trigger: glob`** (`--rules-into` / `--ide-into`).
-- **17 Subagentes (`agents/*.md`)**, **54 Skills (`skills/*/SKILL.md`)** y **Workflows Paralelos (`harness/workflows/*.py`)**.
-- **Puentes VS Code, Cursor y CLI (`scripts/harness_cli.py wizard | health | drift | projects | token-audit | handoff | audit | mode | instinct | checkpoint | replay | office --serve`)**.
-- **Oficina Virtual Architectural Studio (`IT Engine Office` MCP App)** con **51 especialistas**, Control Center interactivo (13 tools MCP, Audit /80, selector de modo y proyectos, Abrir IDE, exportar reporte, FinOps USD) y **124 guardrails**.
+- **17 Subagentes (`agents/*.md`)**, **59 Skills (`skills/*/SKILL.md` · 38 roles)** y **9 Workflows Paralelos (`harness/workflows/*.py`)**.
+- **Puentes VS Code, Cursor y CLI (`scripts/harness_cli.py wizard | ship | doctor --deep | company | squad export | health | drift | projects | token-audit | handoff | audit | mode | instinct | checkpoint | replay | office --serve`)**.
+- **Oficina Virtual Architectural Studio (`IT Engine Office` MCP App)** con **56 especialistas**, Control Center interactivo (20 tools MCP, 6 Squads CEO, Audit /80, selector de modo y proyectos, Abrir IDE, exportar reporte, FinOps USD) y **124 guardrails**.
 """
 
 
@@ -906,7 +906,7 @@ def convert_rule_file(src: Path, dst: Path) -> None:
         f"{body.rstrip()}\n"
     )
     dst.parent.mkdir(parents=True, exist_ok=True)
-    dst.write_text(out, encoding="utf-8")
+    dst.write_text(out, encoding="utf-8", newline="\n")
 
 
 def adapt_text_for_antigravity(text: str, is_skill: bool = False) -> str:
@@ -943,9 +943,9 @@ def adapt_text_for_antigravity(text: str, is_skill: bool = False) -> str:
         ("`/credentials`", "`/harness-credentials`"),
         ("/it-engine-lab:credentials", "/harness-credentials"),
         ("/it-engine-lab:", "/"),
-        ("(T0 haiku / T1 sonnet / T2 opus / T3 fable)", "(T0 Gemini 4 Hydrogen / T1_fast Argon / T1 Neon / T2-T3 Carbon)"),
+        ("(T0 haiku / T1 sonnet / T2 opus / T3 fable)", "(T0 Gemini 4 Hydrogen / T1_fast Helium / T1 Neon / T2-T3 Carbon)"),
         ("`haiku`", "`Gemini 4 Hydrogen` (slot `flash_lite`)"),
-        ("`sonnet`", "`Gemini 4 Neon`/`Argon` (slot `flash`)"),
+        ("`sonnet`", "`Gemini 4 Neon`/`Helium` (slot `flash`)"),
         ("`opus`", "`Gemini 4 Carbon` (slot `pro`)"),
         ("`fable`", "`Gemini 4 Carbon` T3 (slot `pro`)"),
         ("Opus tier", "`Gemini 4 Carbon` (T2) tier"),
@@ -1009,7 +1009,7 @@ def convert_agent_file(src: Path, dst: Path) -> None:
         f"{body.rstrip()}\n"
     )
     dst.parent.mkdir(parents=True, exist_ok=True)
-    dst.write_text(out, encoding="utf-8")
+    dst.write_text(out, encoding="utf-8", newline="\n")
 
 
 def convert_skill_dir(src_dir: Path, dst_dir: Path, target_name: str) -> None:
@@ -1022,8 +1022,8 @@ def convert_skill_dir(src_dir: Path, dst_dir: Path, target_name: str) -> None:
         if scripts_dir.exists():
             shutil.rmtree(scripts_dir)
         scripts_dir.mkdir(parents=True, exist_ok=True)
-        (scripts_dir / "validate.py").write_text(VALIDATE_PY, encoding="utf-8")
-        (dst_dir / "SKILL.md").write_text(HARNESS_DOCTOR_SKILL_MD, encoding="utf-8")
+        (scripts_dir / "validate.py").write_text(VALIDATE_PY, encoding="utf-8", newline="\n")
+        (dst_dir / "SKILL.md").write_text(HARNESS_DOCTOR_SKILL_MD, encoding="utf-8", newline="\n")
         return
 
     skill_md = dst_dir / "SKILL.md"
@@ -1071,13 +1071,13 @@ def convert_skill_dir(src_dir: Path, dst_dir: Path, target_name: str) -> None:
         f"description: {json.dumps(desc, ensure_ascii=False)}",
         "---",
     ]
-    skill_md.write_text("\n".join(fm_out) + "\n\n" + body.rstrip() + "\n", encoding="utf-8")
+    skill_md.write_text("\n".join(fm_out) + "\n\n" + body.rstrip() + "\n", encoding="utf-8", newline="\n")
 
     for ref_md in dst_dir.rglob("*.md"):
         if ref_md == skill_md:
             continue
         rtxt = ref_md.read_text(encoding="utf-8", errors="replace")
-        ref_md.write_text(adapt_text_for_antigravity(rtxt, is_skill=False), encoding="utf-8")
+        ref_md.write_text(adapt_text_for_antigravity(rtxt, is_skill=False), encoding="utf-8", newline="\n")
 
 
 def build_harness_tree(dst_harness: Path, preserve_user_state: bool = False) -> None:
@@ -1123,13 +1123,13 @@ def build_harness_tree(dst_harness: Path, preserve_user_state: bool = False) -> 
     crit_path = dst_harness / "restrictions" / "critical-actions.txt"
     crit_txt = crit_path.read_text(encoding="utf-8").rstrip()
     if "# ---- Windows & PowerShell" not in crit_txt:
-        crit_path.write_text(crit_txt + "\n" + WINDOWS_CRITICAL_RULES.lstrip("\n"), encoding="utf-8")
+        crit_path.write_text(crit_txt + "\n" + WINDOWS_CRITICAL_RULES.lstrip("\n"), encoding="utf-8", newline="\n")
     elif "# ---- Modern Cloud, SaaS & Supply-Chain" not in crit_txt:
         v6_block = WINDOWS_CRITICAL_RULES.split("# ---- Modern Cloud, SaaS & Supply-Chain", 1)[1]
-        crit_path.write_text(crit_txt + "\n\n# ---- Modern Cloud, SaaS & Supply-Chain" + v6_block, encoding="utf-8")
+        crit_path.write_text(crit_txt + "\n\n# ---- Modern Cloud, SaaS & Supply-Chain" + v6_block, encoding="utf-8", newline="\n")
     elif "# ---- Anti-Bypass Git (v6.2)" not in crit_txt:
         v62_block = WINDOWS_CRITICAL_RULES.split("# ---- Anti-Bypass Git (v6.2)", 1)[1]
-        crit_path.write_text(crit_txt + "\n\n# ---- Anti-Bypass Git (v6.2)" + v62_block, encoding="utf-8")
+        crit_path.write_text(crit_txt + "\n\n# ---- Anti-Bypass Git (v6.2)" + v62_block, encoding="utf-8", newline="\n")
 
     # Compact operational context profiles (v6.2: dev, review, research)
     ctx_dir = dst_harness / "contexts"
@@ -1137,18 +1137,21 @@ def build_harness_tree(dst_harness: Path, preserve_user_state: bool = False) -> 
     (ctx_dir / "dev.md").write_text(
         "# Mode: dev\n- Prioriza implementacion directa y commits atomicos.\n- Ejecuta pruebas reales tras cada cambio y evita relajar linters.\n",
         encoding="utf-8",
+        newline="\n",
     )
     (ctx_dir / "review.md").write_text(
         "# Mode: review\n- Lee a fondo y prioriza CRITICAL -> HIGH -> MEDIUM -> LOW con path:line.\n- Reporta evidencia verificada; no edites archivos salvo peticion.\n",
         encoding="utf-8",
+        newline="\n",
     )
     (ctx_dir / "research.md").write_text(
         "# Mode: research\n- Explora CODEBASE-MAP.md y docs antes de escribir codigo.\n- Documenta hallazgos y aclara ambiguedades primero.\n",
         encoding="utf-8",
+        newline="\n",
     )
 
     # Antigravity routing.yaml
-    (dst_harness / "models" / "routing.yaml").write_text(ANTIGRAVITY_ROUTING_YAML, encoding="utf-8")
+    (dst_harness / "models" / "routing.yaml").write_text(ANTIGRAVITY_ROUTING_YAML, encoding="utf-8", newline="\n")
 
     # Copy parallel workflow templates
     wf_src = WORKSPACE_ROOT / "scripts" / "workflows_src"
@@ -1161,10 +1164,10 @@ def build_harness_tree(dst_harness: Path, preserve_user_state: bool = False) -> 
         txt = adapt_text_for_antigravity(txt)
         if md.name == "MODEL-ROUTING.md":
             txt = (
-                txt.replace("`opusplan`", "`Gemini 4 Carbon` planning + `Gemini 4 Neon/Argon` execution")
+                txt.replace("`opusplan`", "`Gemini 4 Carbon` planning + `Gemini 4 Neon/Helium` execution")
                 .replace("CLAUDE_CODE_SUBAGENT_MODEL=flash", "Model slot on invoke_subagent or `harness_cli.py route --runtime <cli>`")
             )
-        md.write_text(txt, encoding="utf-8")
+        md.write_text(txt, encoding="utf-8", newline="\n")
 
     for fname in (".unverified", "audit.jsonl", "last-test-output.log", ".pending-lint-errors", "compact-snapshot.md"):
         p = dst_harness / "state" / fname
@@ -1198,8 +1201,13 @@ def build_templates(dst_templates: Path) -> None:
         txt = txt.replace("Claude Code pointer", "Antigravity pointer")
         txt = txt.replace("Claude cannot infer", "the agent cannot infer")
         txt = txt.replace(".claude/", ".agents/").replace("scripts/install.sh", "scripts/install_antigravity.py")
-        (scaff / "AGENTS.md").write_text(txt, encoding="utf-8")
+        (scaff / "AGENTS.md").write_text(txt, encoding="utf-8", newline="\n")
         old_claude.unlink()
+    for tf in dst_templates.rglob("*"):
+        if tf.is_file() and (tf.suffix.lower() in {".md", ".txt", ".yaml", ".yml", ".json", ".py", ".sh", ".example"} or tf.name in {".gitignore", ".env.example"}):
+            raw = tf.read_bytes()
+            if b"\r\n" in raw:
+                tf.write_bytes(raw.replace(b"\r\n", b"\n"))
 
 
 def sync_workspace_scripts_and_assets() -> None:
@@ -1229,11 +1237,11 @@ def sync_workspace_scripts_and_assets() -> None:
 def add_custom_skills(skills_dst: Path) -> None:
     vo_dir = skills_dst / "virtual-office"
     vo_dir.mkdir(parents=True, exist_ok=True)
-    (vo_dir / "SKILL.md").write_text(VIRTUAL_OFFICE_SKILL_MD, encoding="utf-8")
+    (vo_dir / "SKILL.md").write_text(VIRTUAL_OFFICE_SKILL_MD, encoding="utf-8", newline="\n")
 
     pw_dir = skills_dst / "parallel-workflows"
     pw_dir.mkdir(parents=True, exist_ok=True)
-    (pw_dir / "SKILL.md").write_text(PARALLEL_WORKFLOWS_SKILL_MD, encoding="utf-8")
+    (pw_dir / "SKILL.md").write_text(PARALLEL_WORKFLOWS_SKILL_MD, encoding="utf-8", newline="\n")
 
 
 def compact_skill_descriptions(skills_dst: Path, max_len: int = 85) -> tuple[int, int]:
@@ -1294,7 +1302,7 @@ def compact_skill_descriptions(skills_dst: Path, max_len: int = 85) -> tuple[int
             i += 1
 
         out = "\n".join(["---", *new_fm, "---"]) + "\n" + body.rstrip() + "\n"
-        skill_md.write_text(out, encoding="utf-8")
+        skill_md.write_text(out, encoding="utf-8", newline="\n")
     return before_bytes, after_bytes
 
 
@@ -1356,7 +1364,7 @@ def compact_agent_descriptions(agents_dst: Path, max_len: int = 75) -> tuple[int
             i += 1
 
         out = "\n".join(["---", *new_fm, "---"]) + "\n" + body.rstrip() + "\n"
-        agent_md.write_text(out, encoding="utf-8")
+        agent_md.write_text(out, encoding="utf-8", newline="\n")
     return before_bytes, after_bytes
 
 
@@ -1381,6 +1389,8 @@ def build_inventory_file() -> None:
         "harness/workflows/company_incident_squad.py",
         "harness/workflows/company_launch_squad.py",
         "harness/workflows/company_audit_client_squad.py",
+        "harness/workflows/company_rfp_squad.py",
+        "harness/workflows/company_redteam_squad.py",
     ]
     for rf in sorted((WORKSPACE_ROOT / ".agents" / "rules").glob("*.md")):
         entries.append(f".agents/rules/{rf.name}")
@@ -1402,9 +1412,9 @@ def build_inventory_file() -> None:
     )
 
     inv_text = "\n".join(entries) + "\n"
-    (WORKSPACE_ROOT / "scripts" / "inventory.txt").write_text(inv_text, encoding="utf-8")
+    (WORKSPACE_ROOT / "scripts" / "inventory.txt").write_text(inv_text, encoding="utf-8", newline="\n")
     (WORKSPACE_ROOT / ".agents" / "skills" / "harness-doctor" / "scripts" / "inventory.txt").write_text(
-        inv_text, encoding="utf-8"
+        inv_text, encoding="utf-8", newline="\n"
     )
 
 
@@ -1418,7 +1428,7 @@ def build_plugin_bundle() -> None:
         "name": "it-engine-lab",
         "displayName": "IT Engine Lab",
         "version": HARNESS_VERSION,
-        "description": f"Enterprise & engineering multi-runtime harness (v{HARNESS_VERSION} · 51 specialists, 54 skills, 17 subagents, 124 guardrails & 3D Control Center Office).",
+        "description": f"Enterprise & engineering multi-runtime harness (v{HARNESS_VERSION} · 56 specialists, 59 skills, 17 subagents, 124 guardrails & 3D Control Center Office).",
         "logo": "assets/logo.svg",
         "suggestedPrompts": [
             "Open the Virtual Agent Office with /virtual-office",
@@ -1432,8 +1442,8 @@ def build_plugin_bundle() -> None:
         "homepage": "https://github.com/JoseOlannn/IT-engine#readme",
         "repository": "https://github.com/JoseOlannn/IT-engine",
     }
-    (PLUGIN_DIR / "plugin.json").write_text(json.dumps(plugin_json, indent=2) + "\n", encoding="utf-8")
-    (PLUGIN_DIR / "README.md").write_text(PLUGIN_README_MD, encoding="utf-8")
+    (PLUGIN_DIR / "plugin.json").write_text(json.dumps(plugin_json, indent=2) + "\n", encoding="utf-8", newline="\n")
+    (PLUGIN_DIR / "README.md").write_text(PLUGIN_README_MD, encoding="utf-8", newline="\n")
 
     mcp_config = {
         "mcpServers": {
@@ -1447,7 +1457,7 @@ def build_plugin_bundle() -> None:
             }
         }
     }
-    (PLUGIN_DIR / "mcp_config.json").write_text(json.dumps(mcp_config, indent=2) + "\n", encoding="utf-8")
+    (PLUGIN_DIR / "mcp_config.json").write_text(json.dumps(mcp_config, indent=2) + "\n", encoding="utf-8", newline="\n")
 
     assets_dir = PLUGIN_DIR / "assets"
     assets_dir.mkdir(parents=True, exist_ok=True)
@@ -1480,9 +1490,9 @@ def build_multi_ide_bridges(root: Path) -> None:
     gemini_md = (
         f"# IT Engine Lab — Gemini CLI / Multi-IDE (v{HARNESS_VERSION})\n\n"
         "Sigue `CONSTITUTION.md` y `AGENTS.md` (`harness/models/routing.yaml`). Respuesta silenciosa: 3-6 líneas.\n"
-        "CLI (`python scripts/harness_cli.py` | `it-engine`): `wizard|health|drift|projects|token-audit|handoff|audit|mode|instinct|checkpoint|start|gate check|map|budget|report|replay|new-skill|new-agent|dedup|upgrade|route|guard|office --serve --open`\n"
+        "CLI (`python scripts/harness_cli.py` | `it-engine`): `wizard|ship|doctor|health|drift|projects|token-audit|handoff|audit|mode|instinct|checkpoint|start|gate check|map|budget|report|replay|new-skill|new-agent|dedup|upgrade|route|guard|office --serve --open`\n"
     )
-    (root / "GEMINI.md").write_text(gemini_md, encoding="utf-8")
+    (root / "GEMINI.md").write_text(gemini_md, encoding="utf-8", newline="\n")
 
     gemini_dir = root / ".gemini"
     gemini_dir.mkdir(parents=True, exist_ok=True)
@@ -1513,7 +1523,7 @@ def build_multi_ide_bridges(root: Path) -> None:
             ],
         },
     }
-    (gemini_dir / "settings.json").write_text(json.dumps(gemini_settings, indent=2) + "\n", encoding="utf-8")
+    (gemini_dir / "settings.json").write_text(json.dumps(gemini_settings, indent=2) + "\n", encoding="utf-8", newline="\n")
 
     vscode_dir = root / ".vscode"
     vscode_dir.mkdir(parents=True, exist_ok=True)
@@ -1526,7 +1536,7 @@ def build_multi_ide_bridges(root: Path) -> None:
             }
         }
     }
-    (vscode_dir / "mcp.json").write_text(json.dumps(vscode_mcp, indent=2) + "\n", encoding="utf-8")
+    (vscode_dir / "mcp.json").write_text(json.dumps(vscode_mcp, indent=2) + "\n", encoding="utf-8", newline="\n")
 
     def _vs_task(label: str, args_list: list[str], is_bg: bool = False) -> dict[str, Any]:
         t: dict[str, Any] = {
@@ -1570,7 +1580,7 @@ def build_multi_ide_bridges(root: Path) -> None:
             _vs_task("IT Engine: Squads Multi-Dept (squad list)", [".agents/scripts/harness_cli.py", "squad", "list"]),
         ],
     }
-    (vscode_dir / "tasks.json").write_text(json.dumps(vscode_tasks, indent=2) + "\n", encoding="utf-8")
+    (vscode_dir / "tasks.json").write_text(json.dumps(vscode_tasks, indent=2) + "\n", encoding="utf-8", newline="\n")
 
     gh_dir = root / ".github"
     gh_dir.mkdir(parents=True, exist_ok=True)
@@ -1582,7 +1592,7 @@ def build_multi_ide_bridges(root: Path) -> None:
         "- **Acciones críticas**: dry-run / plan / diff y confirmación explícita antes de `prod`, `iam`, `delete`, `destroy` o `force-push`.\n"
         "- **Modelos Gemini 4 (`harness/models/routing.yaml`)**: `Gemini 4 Hydrogen` (`T0`), `Gemini Helium` (`T1_fast`), `Gemini 4 Neon` (`T1`), `Gemini 4 Carbon` (`T2/T3`).\n"
     )
-    (gh_dir / "copilot-instructions.md").write_text(copilot_md, encoding="utf-8")
+    (gh_dir / "copilot-instructions.md").write_text(copilot_md, encoding="utf-8", newline="\n")
 
     instr_dir = gh_dir / "instructions"
     if instr_dir.exists():
@@ -1598,7 +1608,7 @@ def build_multi_ide_bridges(root: Path) -> None:
             }
         }
     }
-    (cursor_dir / "mcp.json").write_text(json.dumps(cursor_mcp, indent=2) + "\n", encoding="utf-8")
+    (cursor_dir / "mcp.json").write_text(json.dumps(cursor_mcp, indent=2) + "\n", encoding="utf-8", newline="\n")
     cursor_rules = cursor_dir / "rules"
     if cursor_rules.exists():
         shutil.rmtree(cursor_rules)
@@ -1614,14 +1624,14 @@ def build_multi_ide_bridges(root: Path) -> None:
         "- Nunca imprimas ni commits secretos; usa `python scripts/harness_cli.py install-git-hooks`.\n"
         "- Enruta tareas por tier Gemini 4: `Hydrogen` (`T0`), `Helium` (`T1_fast`), `Neon` (`T1`), `Carbon` (`T2/T3`).\n"
     )
-    (cursor_rules / "it-engine-core.mdc").write_text(cursor_core, encoding="utf-8")
+    (cursor_rules / "it-engine-core.mdc").write_text(cursor_core, encoding="utf-8", newline="\n")
     for rf in sorted((root / ".agents" / "rules").glob("*.md")):
         parsed = parse_rule_frontmatter_for_bridge(rf.read_text(encoding="utf-8"))
         if not parsed:
             continue
         globs, body = parsed
         instr_txt = f"---\napplyTo: \"{globs}\"\n---\n\n{body.strip()}\n"
-        (instr_dir / f"{rf.stem}.instructions.md").write_text(instr_txt, encoding="utf-8")
+        (instr_dir / f"{rf.stem}.instructions.md").write_text(instr_txt, encoding="utf-8", newline="\n")
         mdc_txt = (
             "---\n"
             f"description: IT Engine Lab rule ({rf.stem})\n"
@@ -1630,7 +1640,7 @@ def build_multi_ide_bridges(root: Path) -> None:
             "---\n\n"
             f"{body.strip()}\n"
         )
-        (cursor_rules / f"{rf.stem}.mdc").write_text(mdc_txt, encoding="utf-8")
+        (cursor_rules / f"{rf.stem}.mdc").write_text(mdc_txt, encoding="utf-8", newline="\n")
 
 
 def parse_rule_frontmatter_for_bridge(text: str) -> tuple[str, str] | None:
@@ -1654,7 +1664,7 @@ def main() -> int:
         raise SystemExit(f"Upstream clone not found at {UPSTREAM}")
 
     print("1/7 Writing AGENTS.md router & syncing hook/office/CLI scripts...")
-    (WORKSPACE_ROOT / "AGENTS.md").write_text(AGENTS_MD_ROUTER, encoding="utf-8")
+    (WORKSPACE_ROOT / "AGENTS.md").write_text(AGENTS_MD_ROUTER, encoding="utf-8", newline="\n")
     sync_workspace_scripts_and_assets()
 
     print("2/7 Building workspace harness/ tree + workflows (preserving active project state)...")
@@ -1690,9 +1700,11 @@ def main() -> int:
         _sys.path.insert(0, str(WORKSPACE_ROOT / "scripts"))
     from extra_pack_v4 import add_extra_v4_pack
     from enterprise_pack_v5 import add_enterprise_v5_pack
+    from company_pack_v7 import add_company_v7_pack
 
     add_extra_v4_pack(agents_dst, skills_dst)
     add_enterprise_v5_pack(agents_dst, skills_dst, WORKSPACE_ROOT / "harness" / "company")
+    add_company_v7_pack(skills_dst)
     before_b, after_b = compact_skill_descriptions(skills_dst)
     ab_before, ab_after = compact_agent_descriptions(agents_dst)
     print(f"   Compacted skill descriptions: {before_b}B -> {after_b}B | agents: {ab_before}B -> {ab_after}B")

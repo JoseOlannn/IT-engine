@@ -1,16 +1,16 @@
 <div align="center">
 
 <a href="https://github.com/JoseOlannn/IT-engine">
-  <img src="assets/banner.svg" alt="IT Engine Lab v7.1.0 — Warm Editorial Craft Studio" width="100%" />
+  <img src="assets/banner.svg" alt="IT Engine Lab v7.2.0 — Warm Editorial Craft Studio" width="100%" />
 </a>
 
 <br /><br />
 
-[![Release](https://img.shields.io/badge/version-v7.1.0-5A9446?style=for-the-badge)](https://github.com/JoseOlannn/IT-engine)
+[![Release](https://img.shields.io/badge/version-v7.2.0-5A9446?style=for-the-badge)](https://github.com/JoseOlannn/IT-engine)
 [![CI](https://img.shields.io/github/actions/workflow/status/JoseOlannn/IT-engine/ci.yml?branch=main&style=for-the-badge&label=CI)](https://github.com/JoseOlannn/IT-engine/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-18181b?style=for-the-badge)](LICENSE)
 [![Python 3.11+ Stdlib](https://img.shields.io/badge/python-3.11%2B%20stdlib-334155?style=for-the-badge)](#requisitos-e-instalación)
-[![Specialists](https://img.shields.io/badge/especialistas-51-0f766e?style=for-the-badge)](#equipos-y-51-especialistas)
+[![Specialists](https://img.shields.io/badge/especialistas-56-0f766e?style=for-the-badge)](#equipos-y-56-especialistas)
 [![Guardrails](https://img.shields.io/badge/guardrails-124-7f1d1d?style=for-the-badge)](#seguridad-constitución-y-ci)
 
 <p>
@@ -41,7 +41,7 @@
 4. [Requisitos e Instalación](#requisitos-e-instalación)
 5. [Protocolo de 7 Fases (`/protocol`)](#protocolo-de-7-fases-protocol)
 6. [Enrutamiento Adaptativo Gemini 4](#enrutamiento-adaptativo-gemini-4)
-7. [Equipos y 51 Especialistas](#equipos-y-51-especialistas)
+7. [Equipos y 56 Especialistas](#equipos-y-56-especialistas)
 8. [Oficina Virtual Architectural Studio](#oficina-virtual-architectural-studio)
 9. [Cómo Comprobar que Funciona y Cambia de Modelos](#cómo-comprobar-que-funciona-y-cambia-de-modelos)
 10. [Optimización de Tokens y Benchmark Real](#optimización-de-tokens-y-benchmark-real)

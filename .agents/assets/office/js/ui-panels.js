@@ -10,7 +10,7 @@ function cycleTheme() { const o = ["day", "sunset", "night"]; setTheme(o[(o.inde
 function toggleFocusMode() {
   FOCUS_MODE = !FOCUS_MODE;
   const b = document.getElementById("btn-focus");
-  if (b) { b.classList.toggle("active", FOCUS_MODE); b.setAttribute("aria-pressed", String(FOCUS_MODE)); b.textContent = FOCUS_MODE ? "Enfoque" : "Todos (51)"; }
+  if (b) { b.classList.toggle("active", FOCUS_MODE); b.setAttribute("aria-pressed", String(FOCUS_MODE)); b.textContent = FOCUS_MODE ? "Enfoque" : "Todos (56)"; }
 }
 function toggleAutoFollow() {
   AUTO_FOLLOW = !AUTO_FOLLOW;
@@ -147,7 +147,7 @@ function renderDrawer() {
         <div class="card-title">Salud, Modelos y Artefactos</div>
         <div style="font-size:11px;margin-bottom:5px;">Hooks: <b>${STATE.health?.hooks_alive ? "ACTIVO" : "EN ESPERA"}</b>${STATE.health?.stale_seconds != null ? (" (" + STATE.health.stale_seconds + "s)") : ""} · Subagentes reales: <b>${STATE.health?.real_subagent_runs || 0}</b></div>
         <div style="font-size:10px;color:#6F5A45;margin-bottom:5px;">Rutas T0/T1f/T1/T2/T3: <b>${(STATE.health?.route_counts?.T0 || 0)}/${(STATE.health?.route_counts?.T1_fast || 0)}/${(STATE.health?.route_counts?.T1 || 0)}/${(STATE.health?.route_counts?.T2 || 0)}/${(STATE.health?.route_counts?.T3 || 0)}</b></div>
-        <div style="font-size:11px;margin-bottom:6px;">Skills: <b>${m.skills_count || 54}</b> · Roles: <b>${m.roles_count || 33}</b> · Agentes: <b>${m.subagents_count || 17}</b> · Tareas: <b>${tasksDone}/${tasksTotal}</b> · Guardrails: <b>${m.policy_total || 124}</b></div>
+        <div style="font-size:11px;margin-bottom:6px;">Skills: <b>${m.skills_count || 59}</b> · Roles: <b>${m.roles_count || 38}</b> · Agentes: <b>${m.subagents_count || 17}</b> · Tareas: <b>${tasksDone}/${tasksTotal}</b> · Guardrails: <b>${m.policy_total || 124}</b></div>
         ${(STATE.artifacts || []).map(a => '<div style="display:flex;justify-content:space-between;padding:2px 0;font-size:11px;border-top:1px solid #EFE9DC;' + (a.exists ? 'cursor:pointer;' : '') + '"' + (a.exists ? (' onclick="previewOfficeArtifact(\'' + escHtml(a.name) + '\')" title="Clic para leer artefacto"') : '') + '><span>' + escHtml(a.name) + '</span><span>' + (a.exists ? 'Leer' : '--') + '</span></div>').join("")}
         <div id="artifact-preview-out">${(typeof _UI_CACHE !== "undefined" && _UI_CACHE.artifactHtml) || ""}</div>
         <div class="action-row"><button class="tb-btn" onclick="runOfficeGateCheck()">Verificar G1-G7</button><button class="tb-btn" onclick="runOfficeDoctor()">Ejecutar Doctor</button><button class="tb-btn" onclick="previewOfficeArtifact('PROGRESS.md')">PROGRESS</button></div>

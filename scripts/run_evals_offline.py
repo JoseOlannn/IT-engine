@@ -143,7 +143,7 @@ def main() -> int:
     # 7. Parallel workflow scripts parse cleanly (with top-level await support)
     wf_dir = ROOT / "scripts" / "workflows_src"
     wf_files = sorted(wf_dir.glob("*.py")) if wf_dir.is_dir() else []
-    wf_ok = len(wf_files) >= 7
+    wf_ok = len(wf_files) >= 9
     for wf in wf_files:
         try:
             compile(wf.read_text(encoding="utf-8"), str(wf), "exec", flags=ast.PyCF_ONLY_AST | ast.PyCF_ALLOW_TOP_LEVEL_AWAIT)
@@ -168,7 +168,7 @@ def main() -> int:
     agent_mds = sorted(agents_dir.glob("*.md")) if agents_dir.is_dir() else []
     check(
         "skills-and-agents-discoverable",
-        len(skill_mds) >= 50 and len(agent_mds) >= 17 and not hidden,
+        len(skill_mds) >= 59 and len(agent_mds) >= 17 and not hidden,
         f"{len(skill_mds)} skills (0 hidden), {len(agent_mds)} subagents",
     )
 
@@ -234,7 +234,7 @@ def main() -> int:
         f"gates={len(g_rep.get('gates', []))}/7 map_lines={m_res.get('lines')} files={m_res.get('files_indexed')}",
     )
 
-    # 11. 33-Role certification + 51-specialist Office roster/seat parity
+    # 11. 38-Role certification + 56-specialist Office roster/seat parity
     from office_roster import STAFF_DEFS  # noqa: E402
 
     role_dirs = sorted(p for p in (ROOT / ".agents" / "skills").glob("role-*") if (p / "SKILL.md").is_file())
@@ -249,8 +249,8 @@ def main() -> int:
     valid_tiers = {"T0", "T1_fast", "T1", "T2", "T3"}
     bad_tiers = [s["id"] for s in STAFF_DEFS if s.get("tier") not in valid_tiers]
     check(
-        "roles-33-certification",
-        len(role_dirs) == 33 and not short_roles and not missing_handoff and len(STAFF_DEFS) == 51 and not missing_seats and not bad_tiers,
+        "roles-38-certification",
+        len(role_dirs) == 38 and not short_roles and not missing_handoff and len(STAFF_DEFS) == 56 and not missing_seats and not bad_tiers,
         f"roles={len(role_dirs)} short={short_roles} seats_missing={missing_seats} bad_tiers={bad_tiers}",
     )
 

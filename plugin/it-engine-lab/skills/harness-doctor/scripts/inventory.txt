@@ -33,6 +33,8 @@ harness/workflows/company_proposal_squad.py
 harness/workflows/company_incident_squad.py
 harness/workflows/company_launch_squad.py
 harness/workflows/company_audit_client_squad.py
+harness/workflows/company_rfp_squad.py
+harness/workflows/company_redteam_squad.py
 .agents/rules/ci-cd.md
 .agents/rules/docker.md
 .agents/rules/go.md
@@ -78,6 +80,7 @@ harness/workflows/company_audit_client_squad.py
 .agents/skills/role-backend-api/SKILL.md
 .agents/skills/role-cloud-finops/SKILL.md
 .agents/skills/role-copywriter-brand/SKILL.md
+.agents/skills/role-cto-advisor/SKILL.md
 .agents/skills/role-customer-success/SKILL.md
 .agents/skills/role-data-analyst/SKILL.md
 .agents/skills/role-data-engineer/SKILL.md
@@ -92,12 +95,16 @@ harness/workflows/company_audit_client_squad.py
 .agents/skills/role-incident-commander/SKILL.md
 .agents/skills/role-legal-compliance/SKILL.md
 .agents/skills/role-marketing-pm/SKILL.md
+.agents/skills/role-mlops-platform/SKILL.md
 .agents/skills/role-mobile/SKILL.md
 .agents/skills/role-observability/SKILL.md
+.agents/skills/role-pentester-redteam/SKILL.md
+.agents/skills/role-presales-solutions/SKILL.md
 .agents/skills/role-product-owner/SKILL.md
 .agents/skills/role-project-manager/SKILL.md
 .agents/skills/role-qa-automation/SKILL.md
 .agents/skills/role-sales-revops/SKILL.md
+.agents/skills/role-scrum-delivery/SKILL.md
 .agents/skills/role-software-engineer/SKILL.md
 .agents/skills/role-solutions-architect/SKILL.md
 .agents/skills/role-sre/SKILL.md

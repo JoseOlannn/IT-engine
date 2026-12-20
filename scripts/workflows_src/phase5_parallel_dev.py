@@ -14,10 +14,10 @@ import re
 from pathlib import Path
 
 
-# Maps routing.yaml tiers (Hydrogen / Argon / Neon / Carbon) to Antigravity run_workflow enum slots
+# Maps routing.yaml tiers (Hydrogen / Helium / Neon / Carbon) to Antigravity run_workflow enum slots
 TIER_TO_MODEL = {
     "T0": "flash_lite",       # Gemini 4 Hydrogen
-    "T1_fast": "flash",       # Gemini 4 Argon
+    "T1_fast": "flash",       # Gemini Helium
     "T1": "flash",            # Gemini 4 Neon
     "T2": "pro",              # Gemini 4 Carbon
     "T3": "pro",              # Gemini 4 Carbon (escalated/autonomous)

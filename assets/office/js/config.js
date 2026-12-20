@@ -39,18 +39,18 @@ function deskSlotX(x, w, n, i) {
 }
 
 const SEAT_SPOTS = {
-  "orquestador":{x:10.45,z:2.61}, "planner":{x:12.93,z:2.61}, "architect":{x:14.17,z:2.61}, "critic":{x:16.65,z:2.61}, "security-reviewer":{x:19.75,z:2.61},
+  "orquestador":{x:9.83,z:2.61}, "role-cto-advisor":{x:11.07,z:2.61}, "planner":{x:12.93,z:2.61}, "architect":{x:14.17,z:2.61}, "critic":{x:16.65,z:2.61}, "security-reviewer":{x:19.13,z:2.61}, "role-pentester-redteam":{x:20.37,z:2.61},
   "doc-writer":{x:13.75,z:8.21}, "release-manager":{x:15.15,z:8.21}, "retro":{x:16.55,z:8.21}, "credential-checker":{x:19.80,z:12.75},
   "researcher":{x:1.74,z:2.61}, "role-solutions-architect":{x:3.26,z:2.61}, "role-product-owner":{x:5.34,z:2.61}, "role-data-engineer":{x:6.86,z:2.61},
   "role-project-manager":{x:1.74,z:5.01}, "role-ux-ui":{x:3.26,z:5.01}, "role-frontend":{x:5.34,z:5.01}, "role-accessibility":{x:6.86,z:5.01},
-  "role-mobile":{x:4.35,z:7.51}, "role-data-analyst":{x:5.75,z:7.51}, "role-data-scientist":{x:7.15,z:7.51},
-  "role-ai-engineer":{x:1.65,z:11.06}, "role-automation":{x:3.35,z:11.06}, "role-dba":{x:5.35,z:11.06}, "role-cloud-finops":{x:7.05,z:11.06},
+  "role-mobile":{x:3.85,z:7.51}, "role-data-analyst":{x:5.05,z:7.51}, "role-data-scientist":{x:6.25,z:7.51}, "role-scrum-delivery":{x:7.45,z:7.51},
+  "role-ai-engineer":{x:1.35,z:11.06}, "role-automation":{x:2.55,z:11.06}, "role-mlops-platform":{x:3.75,z:11.06}, "role-dba":{x:5.35,z:11.06}, "role-cloud-finops":{x:7.05,z:11.06},
   "implementer":{x:9.88,z:10.75}, "refactorer":{x:11.23,z:10.75}, "tester":{x:12.98,z:10.75}, "evaluator":{x:14.33,z:10.75}, "role-qa-automation":{x:16.08,z:10.75}, "role-devsecops":{x:17.43,z:10.75},
   "role-software-engineer":{x:9.88,z:12.75}, "role-developer":{x:11.23,z:12.75}, "role-backend-api":{x:12.98,z:12.75}, "role-api-security":{x:14.33,z:12.75}, "role-devops":{x:16.08,z:12.75}, "role-sre":{x:17.43,z:12.75},
   "debugger":{x:9.94,z:14.75}, "performance-profiler":{x:11.46,z:14.75}, "role-observability":{x:13.54,z:14.75}, "role-incident-commander":{x:15.06,z:14.75},
   "role-sysops":{x:19.23,z:14.75}, "role-sysadmin":{x:20.58,z:14.75},
   "role-marketing-pm":{x:1.35,z:13.43}, "role-growth-seo":{x:2.65,z:13.43}, "role-copywriter-brand":{x:3.95,z:13.43}, "role-sales-revops":{x:5.65,z:13.43}, "role-customer-success":{x:7.05,z:13.43},
-  "gtm-strategist":{x:1.65,z:15.03}, "business-analyst":{x:3.35,z:15.03}, "role-legal-compliance":{x:5.35,z:15.03}, "role-finance-bizops":{x:7.05,z:15.03}
+  "gtm-strategist":{x:1.35,z:15.03}, "business-analyst":{x:2.55,z:15.03}, "role-presales-solutions":{x:3.75,z:15.03}, "role-legal-compliance":{x:5.35,z:15.03}, "role-finance-bizops":{x:7.05,z:15.03}
 };
 
 const ROOM_VIEWS = {

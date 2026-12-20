@@ -125,15 +125,13 @@ function buildWorldDrawList(drawList, t, theme) {
   [[1.1,1.65],[4.7,1.65],[1.1,4.05],[4.7,4.05]].forEach((pos, idx) => {
     drawDeskStation(drawList, pos[0], pos[1], 2.8, 0.72, "#FFFDF8", "#D6CCB8", [idx % 2 === 0 ? "arch" : "etl", idx % 2 === 0 ? "ui" : "kpi"], t, theme, idx === 2);
   });
-  drawDeskStation(drawList, 3.8, 6.55, 3.9, 0.72, "#FFFDF8", "#D6CCB8", ["ui", "kpi", "ml"], t, theme, false);
-  [[1.0,10.1],[4.7,10.1]].forEach((pos, idx) => {
-    drawDeskStation(drawList, pos[0], pos[1], 3.0, 0.72, "#FFFDF8", "#C7B89E", [idx === 0 ? "ml" : "db", idx === 0 ? "cicd" : "finops"], t, theme, idx === 0);
-  });
+  drawDeskStation(drawList, 3.3, 6.55, 4.7, 0.72, "#FFFDF8", "#D6CCB8", ["ui", "kpi", "ml", "kanban"], t, theme, false);
+  drawDeskStation(drawList, 0.8, 10.1, 3.5, 0.72, "#FFFDF8", "#C7B89E", ["ml", "cicd", "metrics"], t, theme, true);
+  drawDeskStation(drawList, 4.7, 10.1, 3.0, 0.72, "#FFFDF8", "#C7B89E", ["db", "finops"], t, theme, false);
   drawDeskStation(drawList, 0.8, 12.55, 3.7, 0.64, "#FFFDF8", "#DFC9A6", ["kpi", "web", "docs"], t, theme, true);
   drawDeskStation(drawList, 5.05, 12.55, 2.6, 0.64, "#FFFDF8", "#DFC9A6", ["kpi", "finops"], t, theme, false);
-  [[1.0,14.15],[4.7,14.15]].forEach((pos, idx) => {
-    drawDeskStation(drawList, pos[0], pos[1], 3.0, 0.64, "#FFFDF8", "#DFC9A6", [idx === 0 ? "web" : "docs", idx === 0 ? "kpi" : "finops"], t, theme, idx === 0);
-  });
+  drawDeskStation(drawList, 0.8, 14.15, 3.5, 0.64, "#FFFDF8", "#DFC9A6", ["web", "docs", "kpi"], t, theme, true);
+  drawDeskStation(drawList, 4.7, 14.15, 3.0, 0.64, "#FFFDF8", "#DFC9A6", ["kpi", "finops"], t, theme, false);
 
   pushFloorPoly(13.2, 5.05, 16.4, 6.25, 0.005, "rgba(59,40,24,0.12)", null);
   pushPrism(drawList, 13.4, 0, 5.15, 2.8, 0.45, 1.0, "#9a6b3f", "#78512d", "#5c3c20", "rgba(59,40,24,0.22)");

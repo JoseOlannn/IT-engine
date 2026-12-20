@@ -80,6 +80,7 @@ def apply_profile_filter(target: Path, profile: str) -> None:
             )
             + "\n",
             encoding="utf-8",
+            newline="\n",
         )
     custom = load_custom_profile(target)
     if custom is not None:
@@ -124,7 +125,7 @@ def apply_profile_filter(target: Path, profile: str) -> None:
                 "11.Transparencia.\n"
                 "CLI: `it-engine health|eco|models --detect|gate check|office --serve --open`.\n"
             )
-            (target / "AGENTS.md").write_text(nano_agents_md, encoding="utf-8")
+            (target / "AGENTS.md").write_text(nano_agents_md, encoding="utf-8", newline="\n")
     if profile in ("enterprise", "business"):
         brand_src = ROOT / "harness" / "company" / "BRAND-CONTEXT.md"
         if not brand_src.is_file() and IS_PLUGIN_CTX:
@@ -135,7 +136,7 @@ def apply_profile_filter(target: Path, profile: str) -> None:
             shutil.copy2(brand_src, brand_dst)
     hdir = target / "harness"
     hdir.mkdir(parents=True, exist_ok=True)
-    (hdir / ".install-profile").write_text(f"{profile}\n", encoding="utf-8")
+    (hdir / ".install-profile").write_text(f"{profile}\n", encoding="utf-8", newline="\n")
 
 
 def cmd_preflight() -> int:
@@ -413,10 +414,10 @@ def cmd_into(target_str: str, profile: str = "enterprise", no_duplicate: bool = 
     shutil.copy2(ROOT / "harness" / "feedback" / "RETRO-TEMPLATE.md", target / "harness" / "feedback" / "RETRO-TEMPLATE.md")
     lessons_dst = target / "harness" / "feedback" / "LESSONS.md"
     if not lessons_dst.is_file():
-        lessons_dst.write_text("# Lessons (append-only)\n\n", encoding="utf-8")
+        lessons_dst.write_text("# Lessons (append-only)\n\n", encoding="utf-8", newline="\n")
 
     (target / "harness" / "state").mkdir(parents=True, exist_ok=True)
-    (target / "harness" / ".install-mode").write_text("embedded\n", encoding="utf-8")
+    (target / "harness" / ".install-mode").write_text("embedded\n", encoding="utf-8", newline="\n")
     shutil.copy2(ROOT / "harness" / "README.md", target / "harness" / "README.md")
     prog_dst = target / "harness" / "state" / "PROGRESS.md"
     if not prog_dst.is_file():
@@ -435,9 +436,10 @@ def cmd_into(target_str: str, profile: str = "enterprise", no_duplicate: bool = 
             "## Log\n\n"
             f"- {today_s}: IT Engine Lab instalado en `{target.name}`.\n",
             encoding="utf-8",
+            newline="\n",
         )
     if not (target / "harness" / "state" / "DECISIONS.md").is_file():
-        (target / "harness" / "state" / "DECISIONS.md").write_text("# Decisions (ADR-lite log)\n", encoding="utf-8")
+        (target / "harness" / "state" / "DECISIONS.md").write_text("# Decisions (ADR-lite log)\n", encoding="utf-8", newline="\n")
 
     # CONSTITUTION.md & AGENTS.md
     const_dst = target / "CONSTITUTION.md"
@@ -461,7 +463,7 @@ def cmd_into(target_str: str, profile: str = "enterprise", no_duplicate: bool = 
         for rel_d in (target / ".agents" / "skills", target / ".agents" / "agents"):
             if rel_d.is_dir():
                 shutil.rmtree(rel_d)
-        (target / "harness" / ".install-mode").write_text("plugin-dedup\n", encoding="utf-8")
+        (target / "harness" / ".install-mode").write_text("plugin-dedup\n", encoding="utf-8", newline="\n")
         print("  --no-duplicate: global plugin detected; omitted local .agents/skills and .agents/agents.")
     ensure_gitignore_lines(target)
     if backups:
@@ -540,17 +542,18 @@ def cmd_repair(from_git: bool, run_tests: bool) -> int:
             f"updated: {today}\n---\n\n# Progress\n\n## Log\n\n"
             f"- {today} · harness · state recreated by install_antigravity.py --repair. No active project.\n",
             encoding="utf-8",
+            newline="\n",
         )
         print("WARN recreated missing harness/state/PROGRESS.md")
 
     dec = state_dir / "DECISIONS.md"
     if not dec.is_file() or dec.stat().st_size == 0:
-        dec.write_text("# Decisions (ADR-lite log)\n\n", encoding="utf-8")
+        dec.write_text("# Decisions (ADR-lite log)\n\n", encoding="utf-8", newline="\n")
         print("WARN recreated missing harness/state/DECISIONS.md")
 
     lessons = ROOT / "harness" / "feedback" / "LESSONS.md"
     if not lessons.is_file():
-        lessons.write_text("# Lessons (append-only)\n\n", encoding="utf-8")
+        lessons.write_text("# Lessons (append-only)\n\n", encoding="utf-8", newline="\n")
 
     val_script = ROOT / ".agents" / "skills" / "harness-doctor" / "scripts" / "validate.py"
     vrc = subprocess.run([sys.executable, str(val_script), str(ROOT)]).returncode
@@ -575,7 +578,7 @@ def cmd_scaffold(dir_str: str, slug: str) -> int:
         p = target / fname
         if p.is_file():
             txt = p.read_text(encoding="utf-8").replace("<slug>", slug).replace("<project-name>", slug)
-            p.write_text(txt, encoding="utf-8")
+            p.write_text(txt, encoding="utf-8", newline="\n")
     (ROOT / "harness" / "specs" / "projects" / slug).mkdir(parents=True, exist_ok=True)
     print(f"Scaffolded project '{slug}' at {target}")
     return 0
@@ -602,7 +605,7 @@ def cmd_toggle_plugin(disabled: bool) -> int:
             data["disabled"] = True
         else:
             data.pop("disabled", None)
-        pjson.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+        pjson.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8", newline="\n")
     except Exception as exc:
         print(f"ERROR: failed updating {pjson}: {exc}", file=sys.stderr)
         return 1
@@ -627,7 +630,7 @@ def cmd_install_cli(cli_dir: str | None = None) -> int:
         try:
             bin_dir.mkdir(parents=True, exist_ok=True)
             probe = bin_dir / ".it_engine_write_probe"
-            probe.write_text("ok", encoding="utf-8")
+            probe.write_text("ok", encoding="utf-8", newline="\n")
             probe.unlink(missing_ok=True)
         except Exception:
             bin_dir = Path.home() / "AppData" / "Local" / "Programs" / "it-engine-lab" / "bin"

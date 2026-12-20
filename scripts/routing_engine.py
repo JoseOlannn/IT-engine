@@ -103,7 +103,7 @@ CRITICAL_TOUCHES: list[str] = [
 
 HELIUM_AGENTS = {
     "researcher", "credential-checker", "role-data-analyst", "role-sysadmin", "role-cloud-finops",
-    "role-sales-revops", "role-finance-bizops",
+    "role-sales-revops", "role-finance-bizops", "role-presales-solutions",
 }
 ARGON_AGENTS = HELIUM_AGENTS  # legacy alias
 HYDROGEN_AGENTS = {"doc-writer", "retro", "release-manager", "role-copywriter-brand", "role-customer-success"}
@@ -112,6 +112,7 @@ CARBON_AGENTS = {
     "gtm-strategist", "role-solutions-architect", "role-project-manager", "role-software-engineer",
     "role-devsecops", "role-sre", "role-ai-engineer", "role-product-owner",
     "role-incident-commander", "role-api-security", "role-legal-compliance",
+    "role-cto-advisor", "role-pentester-redteam",
 }
 
 CRITICAL_ESCALATE_RE = re.compile(

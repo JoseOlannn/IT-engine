@@ -691,21 +691,21 @@ def main() -> int:
     missing_state_ids = sorted(expected_v42_ids - state_staff_ids)
     ws_metrics = ws_state.get("metrics") or {}
     all_personalities_ok = (
-        len(office_data.STAFF_DEFS) == 51
-        and len(ws_state.get("staff", [])) == 51
+        len(office_data.STAFF_DEFS) == 56
+        and len(ws_state.get("staff", [])) == 56
         and not missing_def_ids
         and not missing_state_ids
         and ws_metrics.get("subagents_count") == 17
-        and ws_metrics.get("skills_count", 0) >= 50
-        and ws_metrics.get("roles_count") == 33
-        and ws_metrics.get("staff_count") == 51
+        and ws_metrics.get("skills_count", 0) >= 59
+        and ws_metrics.get("roles_count") == 38
+        and ws_metrics.get("staff_count") == 56
         and all(
             s.get("accessory") and s.get("screen") and isinstance(s.get("quips"), list) and len(s["quips"]) >= 2
             for s in office_data.STAFF_DEFS
         )
     )
     check(
-        "All 51 STAFF_DEFS + collect_office_state metrics (17 subagents, >=50 skills, 33 roles, 51 staff) & v4.2/v5 specialists present",
+        "All 56 STAFF_DEFS + collect_office_state metrics (17 subagents, >=59 skills, 38 roles, 56 staff) & v4.2/v5/v7 specialists present",
         all_personalities_ok,
         f"defs={len(office_data.STAFF_DEFS)} state_staff={len(ws_state.get('staff', []))} "
         f"metrics={ws_metrics} missing_def={missing_def_ids} missing_state={missing_state_ids}",
@@ -817,8 +817,8 @@ def main() -> int:
             if dist < 1.1:
                 close_pairs.append(f"{id1}<->{id2}:{dist:.3f}")
     check(
-        "All 51 SEAT_SPOTS in assets/office/js/config.js have pairwise Euclidean distance >= 1.1",
-        len(seat_coords) == 51 and not close_pairs,
+        "All 56 SEAT_SPOTS in assets/office/js/config.js have pairwise Euclidean distance >= 1.1",
+        len(seat_coords) == 56 and not close_pairs,
         f"count={len(seat_coords)} close_pairs={close_pairs[:10]}",
     )
 
@@ -846,8 +846,8 @@ def main() -> int:
             if sd.get(fld) != jd.get(fld):
                 parity_diffs.append(f"{sid}.{fld}:{sd.get(fld)}!={jd.get(fld)}")
     check(
-        "STAFF_DEFS in office_data.py matches DEFAULT_STAFF in roster.js 1-to-1 across all 51 specialists",
-        len(js_staff) == 51 and len(getattr(office_data, "STAFF_DEFS", [])) == 51 and not parity_diffs,
+        "STAFF_DEFS in office_data.py matches DEFAULT_STAFF in roster.js 1-to-1 across all 56 specialists",
+        len(js_staff) == 56 and len(getattr(office_data, "STAFF_DEFS", [])) == 56 and not parity_diffs,
         f"js={len(js_staff)} diffs={parity_diffs[:8]}",
     )
 
@@ -1759,10 +1759,10 @@ def main() -> int:
     patio_seats = [(sid, sx, sz) for sid, sx, sz in seat_coords if 9.0 <= sx <= 12.4 and 5.0 <= sz <= 8.6]
     oob_seats = [(sid, sx, sz) for sid, sx, sz in seat_coords if not (0.4 <= sx <= 21.6 and 0.4 <= sz <= 15.5)]
     check(
-        "v4.5.0 floor-plan anti-overlap: 26 desks + furniture + 51 SEAT_SPOTS stay inside bounds and clear Patio Jardin",
+        "v4.5.0 floor-plan anti-overlap: 26 desks + furniture + 56 SEAT_SPOTS stay inside bounds and clear Patio Jardin",
         len(desk_rects) == 26
         and len(furniture_rects) >= 8
-        and len(seat_coords) == 51
+        and len(seat_coords) == 56
         and not patio_overlaps
         and not patio_seats
         and not oob_desks
@@ -2216,9 +2216,9 @@ def main() -> int:
     check(
         "v5.0.0 install_antigravity --into --profile tech|business|enterprise scopes skills, agents & BRAND-CONTEXT",
         all(rc == 0 for rc in prof_rcs.values())
-        and prof_results["tech"][0] == 47 and prof_results["tech"][1] == 15 and not prof_results["tech"][2]
-        and prof_results["business"][0] == 21 and prof_results["business"][1] == 7 and prof_results["business"][2]
-        and prof_results["enterprise"][0] == 54 and prof_results["enterprise"][1] == 17 and prof_results["enterprise"][2],
+        and prof_results["tech"][0] == 51 and prof_results["tech"][1] == 15 and not prof_results["tech"][2]
+        and prof_results["business"][0] == 22 and prof_results["business"][1] == 7 and prof_results["business"][2]
+        and prof_results["enterprise"][0] == 59 and prof_results["enterprise"][1] == 17 and prof_results["enterprise"][2],
         f"rcs={prof_rcs} counts={prof_results}",
     )
 
@@ -2226,9 +2226,9 @@ def main() -> int:
     ui_panels_js = (office_dir / "js" / "ui-panels.js").read_text(encoding="utf-8") if (office_dir / "js" / "ui-panels.js").is_file() else ""
     ins_html = (office_dir / "components" / "inspector.html").read_text(encoding="utf-8") if (office_dir / "components" / "inspector.html").is_file() else ""
     check(
-        "v5.0.0 Virtual Office maps business-hub AUTO_FOLLOW and shows Todos (51) / Equipo (51)",
-        'rm === "business-hub" ? "business"' in life_js and "Todos (51)" in ui_panels_js and "Equipo (51)" in ins_html,
-        f"life={'business-hub' in life_js} panels={'Todos (51)' in ui_panels_js} ins={'Equipo (51)' in ins_html}",
+        "v5.0.0 Virtual Office maps business-hub AUTO_FOLLOW and shows Todos (56) / Equipo (56)",
+        'rm === "business-hub" ? "business"' in life_js and "Todos (56)" in ui_panels_js and "Equipo (56)" in ins_html,
+        f"life={'business-hub' in life_js} panels={'Todos (56)' in ui_panels_js} ins={'Equipo (56)' in ins_html}",
     )
 
     with tempfile.TemporaryDirectory() as tmp_ent_extra:

@@ -74,7 +74,7 @@ function initMcpBridge() {
     method: "ui/initialize",
     params: {
       protocolVersion: "2026-01-26",
-      appInfo: { name: "IT Engine Office", version: "7.1.0" },
+      appInfo: { name: "IT Engine Office", version: "7.2.0" },
       appCapabilities: {}
     }
   });
