@@ -218,6 +218,83 @@ def cmd_eco(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_company(args: argparse.Namespace) -> int:
+    from harness_company import read_company_context, write_company_context  # noqa: E402
+
+    project_root, _ = find_roots(args.workspace)
+    if args.co_cmd == "init":
+        rep = write_company_context(
+            project_root,
+            name=args.name,
+            value_prop=args.value_prop,
+            tone=args.tone,
+            icp=args.icp,
+            pricing=args.pricing,
+            jurisdiction=args.jurisdiction,
+            stack=args.stack,
+        )
+        if args.json:
+            print(json.dumps(rep, indent=2, ensure_ascii=False))
+            return 0 if rep.get("ok") else 1
+        if not rep.get("ok"):
+            print(f"ERROR: {rep.get('error')}", file=sys.stderr)
+            return 1
+        print(ui.header(f"IT Engine Lab v{HARNESS_VERSION} — Empresa Configurada", rep["path"], "COMPANY OK", "ok"))
+        return 0
+    info = read_company_context(project_root)
+    if args.json:
+        print(json.dumps(info, indent=2, ensure_ascii=False))
+        return 0
+    print(ui.kv_box(
+        "Contexto Empresarial (BRAND-CONTEXT.md)",
+        [
+            ("CONFIGURADA", "SI" if info["configured"] else "NO (usa: it-engine company init --name ...)"),
+            ("EMPRESA", info["name"] or "-"),
+            ("PROPUESTA", info["value_prop"] or "-"),
+            ("ICP", info["icp"] or "-"),
+            ("PRICING", info["pricing"] or "-"),
+            ("STACK", info["stack"] or "-"),
+            ("LEGAL", info["jurisdiction"] or "-"),
+        ],
+        accent="ok" if info["configured"] else "warn",
+    ))
+    return 0
+
+
+def cmd_squad(args: argparse.Namespace) -> int:
+    from harness_company import list_squads, run_squad  # noqa: E402
+
+    project_root, _ = find_roots(args.workspace)
+    if args.sq_cmd == "list":
+        rows = list_squads()
+        if args.json:
+            print(json.dumps({"squads": rows}, indent=2, ensure_ascii=False))
+            return 0
+        print(ui.table(
+            ["ID", "Squad", "Roles", "Cadena"],
+            [[r["id"], r["title"], str(r["role_count"]), " -> ".join(r["roles"])] for r in rows],
+            title=f"IT Company Squads ({len(rows)})",
+        ))
+        return 0
+    rep = run_squad(project_root, args.squad_id, target=args.target, apply=bool(args.apply))
+    if args.json:
+        print(json.dumps(rep, indent=2, ensure_ascii=False))
+        return 0 if rep.get("ok") else 1
+    if not rep.get("ok"):
+        print(f"ERROR: {rep.get('error')}", file=sys.stderr)
+        return 1
+    print(ui.kv_box(
+        f"Squad · {rep['title']} ({rep['slug']})",
+        [
+            ("ROLES", " -> ".join(rep["roles"])),
+            ("ENTREGABLE", rep["deliverable_rel"] + (" [ESCRITO]" if rep["written"] else " [DRY-RUN]")),
+            ("PROMPT", rep["prompt"]),
+        ],
+        accent="ok",
+    ))
+    return 0
+
+
 def cmd_route(args: argparse.Namespace) -> int:
     desc = " ".join(args.description or []).strip()
     tier, rule_id, reason = classify_work(desc, args.type, args.size, args.phase, args.criticality)
@@ -1022,6 +1099,17 @@ def cmd_office(args: argparse.Namespace) -> int:
                     rep = set_work_mode(req_ws, str(body.get("mode") or "auto"))
                     self._send_json(200 if rep.get("ok") else 400, rep)
                     return
+                if req_path == "/api/squad":
+                    from harness_company import run_squad  # noqa: E402
+
+                    rep = run_squad(
+                        req_ws,
+                        str(body.get("squad") or "proposal"),
+                        str(body.get("target") or "demo"),
+                        apply=bool(body.get("apply", True)),
+                    )
+                    self._send_json(200 if rep.get("ok") else 400, rep)
+                    return
                 if req_path == "/api/hook-profile":
                     rep = set_hook_profile(req_ws, str(body.get("profile") or "standard"))
                     self._send_json(200 if rep.get("ok") else 400, rep)
@@ -1764,6 +1852,28 @@ def main(argv: list[str] | None = None) -> int:
     p_cp.add_argument("--workspace", help="Workspace directory")
     p_cp.add_argument("--json", action="store_true", help="Emit JSON output")
     p_cp.set_defaults(func=cmd_checkpoint)
+
+    p_co = sub.add_parser("company", help="Show or initialize IT company BRAND-CONTEXT.md")
+    p_co.add_argument("co_cmd", choices=["show", "init"])
+    p_co.add_argument("--name", default="", help="Company commercial name (for init)")
+    p_co.add_argument("--value-prop", dest="value_prop", default="", help="One-line value proposition")
+    p_co.add_argument("--tone", default="", help="Brand tone of voice")
+    p_co.add_argument("--icp", default="", help="Ideal customer profile")
+    p_co.add_argument("--pricing", default="", help="Pricing tiers")
+    p_co.add_argument("--jurisdiction", default="", help="Privacy/legal jurisdiction")
+    p_co.add_argument("--stack", default="", help="Approved tech stack")
+    p_co.add_argument("--workspace", help="Workspace directory")
+    p_co.add_argument("--json", action="store_true", help="Emit JSON output")
+    p_co.set_defaults(func=cmd_company)
+
+    p_sq = sub.add_parser("squad", help="List or launch multi-department IT company squads")
+    p_sq.add_argument("sq_cmd", choices=["list", "run"])
+    p_sq.add_argument("squad_id", nargs="?", default="proposal", help="proposal|launch|incident|audit-client")
+    p_sq.add_argument("target", nargs="?", default="demo", help="Client/project/incident slug")
+    p_sq.add_argument("--apply", action="store_true", help="Write squad markdown deliverable under harness/specs/squads/")
+    p_sq.add_argument("--workspace", help="Workspace directory")
+    p_sq.add_argument("--json", action="store_true", help="Emit JSON output")
+    p_sq.set_defaults(func=cmd_squad)
 
     ns = parser.parse_args(filtered_argv)
     return int(ns.func(ns))

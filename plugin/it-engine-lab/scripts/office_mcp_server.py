@@ -487,6 +487,22 @@ def tools_definition() -> list[dict[str, Any]]:
             "inputSchema": {"type": "object", "properties": {"include_ollama": {"type": "boolean"}}},
             "_meta": {"ui": {"visibility": ["model", "app"]}},
         },
+        {
+            "name": "office_run_squad",
+            "title": "Run Company Squad",
+            "description": "Squad: proposal|launch|incident|audit-client.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "squad": {"type": "string"},
+                    "target": {"type": "string"},
+                    "apply": {"type": "boolean"},
+                    "workspace_path": {"type": "string"},
+                },
+                "required": ["squad"],
+            },
+            "_meta": {"ui": {"visibility": ["model", "app"]}},
+        },
     ]
 
 
@@ -688,6 +704,18 @@ def handle_tool_call(name: str, args: dict[str, Any]) -> dict[str, Any]:
             f"Cache hit: {live.get('cache_hit_pct', 0)}%"
         )
         return {"isError": False, "content": [{"type": "text", "text": txt}], "structuredContent": rep}
+
+    if name == "office_run_squad":
+        from harness_company import run_squad  # noqa: E402
+
+        rep = run_squad(
+            project_root,
+            str(args.get("squad") or "proposal"),
+            str(args.get("target") or "demo"),
+            apply=bool(args.get("apply", True)),
+        )
+        txt = f"Squad {rep.get('squad')}: {rep.get('deliverable_rel')}" if rep.get("ok") else str(rep.get("error"))
+        return {"isError": not rep.get("ok"), "content": [{"type": "text", "text": txt}], "structuredContent": rep}
 
     return {
         "isError": True,

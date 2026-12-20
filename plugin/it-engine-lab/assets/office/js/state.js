@@ -123,3 +123,28 @@ function renderControlExtrasHtml(ctrl) {
     `<div style="margin-top:6px;padding-top:6px;border-top:1px solid #EFE9DC;"><div style="font-size:10px;color:#6F5A45;margin-bottom:3px;">Checkpoints Git (${cps.length}):</div><div class="action-row"><button class="tb-btn" onclick="runOfficeCheckpoint('create')">Crear CP</button><button class="tb-btn" onclick="runOfficeCheckpoint('verify')">Verificar ultimo</button></div><div id="cp-status-out">${cpOut}</div></div>` +
     `<div style="margin-top:6px;padding-top:6px;border-top:1px solid #EFE9DC;"><div style="font-size:10px;color:#6F5A45;margin-bottom:3px;">Instintos (${ctrl.instincts_count || 0}):</div>${instRows}<div style="display:flex;gap:4px;margin-top:4px;"><input id="inst-id-in" class="input-sm" style="max-width:95px;padding:3px 6px;font-size:10px;" placeholder="id-regla" /><input id="inst-rule-in" class="input-sm" style="padding:3px 6px;font-size:10px;" placeholder="regla corta..." /><button class="tb-btn" onclick="addQuickInstinct()">+</button></div><div id="inst-status-out">${iOut}</div></div>`;
 }
+
+function dispatchCompanySquad(squadId) {
+  _ctrlMsg("sqHtml", "squad-out", '<div class="action-out">Preparando squad ' + escHtml(squadId) + '...</div>');
+  if (typeof _officeApiCall !== "function") return;
+  const tgtEl = document.getElementById("squad-target-in");
+  const target = (tgtEl ? tgtEl.value : "").trim() || "demo";
+  _officeApiCall("POST", "/api/squad", "office_run_squad", { squad: squadId, target, apply: true }).then(res => {
+    if (res && res.ok) {
+      const pTxt = String(res.prompt || "");
+      _ctrlMsg("sqHtml", "squad-out", '<div class="action-out ok">Escrito <b>' + escHtml(res.deliverable_rel || "") + '</b><div style="margin-top:3px;font-size:9.5px;">' + escHtml(pTxt) + '</div></div>');
+      if (typeof _copyTextFallback === "function") _copyTextFallback(pTxt);
+    } else _ctrlMsg("sqHtml", "squad-out", '<div class="action-out err">' + escHtml((res && (res.error || res.mcp_error)) || "Requiere --serve o MCP v7.0") + '</div>');
+  }).catch(() => _ctrlMsg("sqHtml", "squad-out", '<div class="action-out err">Error lanzando squad.</div>'));
+}
+
+function renderCompanySquadsHtml() {
+  const co = (STATE && STATE.company) || {};
+  const label = co.configured && co.name ? co.name : "Sin configurar (it-engine company init)";
+  const sqBtns = [["proposal", "Propuesta"], ["launch", "Lanzamiento"], ["incident", "Incidente"], ["audit-client", "Auditoria"]].map(([id, lbl]) =>
+    `<button class="tb-btn" onclick="dispatchCompanySquad('${id}')">${lbl}</button>`
+  ).join("");
+  const sqOut = (typeof _UI_CACHE !== "undefined" && _UI_CACHE.sqHtml) || "";
+  const depts = Array.isArray(co.dept_health) ? co.dept_health.filter(d => d.total > 0).map(d => `<span class="chip">${escHtml(String(d.label || d.id).slice(0, 14))} ${d.active}/${d.total}</span>`).join(" ") : "";
+  return `<div class="card"><div class="card-title">CEO · Squads Empresa TI</div><div style="font-size:10px;color:#6F5A45;margin-bottom:4px;">Empresa: <b>${escHtml(label)}</b></div><input id="squad-target-in" class="input-sm" style="padding:3px 6px;font-size:10px;margin-bottom:5px;" placeholder="cliente/proyecto/incidente (ej. acme)" /><div class="action-row">${sqBtns}</div><div id="squad-out">${sqOut}</div>${depts ? `<div style="display:flex;flex-wrap:wrap;gap:3px;margin-top:6px;">${depts}</div>` : ""}</div>`;
+}

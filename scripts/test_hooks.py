@@ -558,7 +558,7 @@ def main() -> int:
     tools_list = mcp_resps.get(2, {}).get("result", {}).get("tools", [])
     check(
         "MCP tools/list exposes open_virtual_office with aux_pane + global entrypoints",
-        len(tools_list) == 18 and any(t["name"] == "open_virtual_office" and len((t.get("_meta", {}).get("com.google.antigravity/ui", {}).get("entrypoints") or [])) == 2 for t in tools_list),
+        len(tools_list) == 19 and any(t["name"] == "open_virtual_office" and len((t.get("_meta", {}).get("com.google.antigravity/ui", {}).get("entrypoints") or [])) == 2 for t in tools_list),
         f"tools={[t.get('name') for t in tools_list]}",
     )
     open_res = mcp_resps.get(4, {}).get("result", {})
@@ -1472,7 +1472,7 @@ def main() -> int:
     )
     check(
         "harness_cli wizard --show-menu outputs Spanish interactive guide",
-        p_wiz.returncode == 0 and ("IT Engine Lab v6." in p_wiz.stdout or "IT Engine Lab v5." in p_wiz.stdout) and "[5]" in p_wiz.stdout,
+        p_wiz.returncode == 0 and ("IT Engine Lab v7." in p_wiz.stdout or "IT Engine Lab v6." in p_wiz.stdout or "IT Engine Lab v5." in p_wiz.stdout) and "[5]" in p_wiz.stdout,
         p_wiz.stderr.strip(),
     )
 

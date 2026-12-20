@@ -29,6 +29,9 @@ jobs:
       - name: Run harness self-check
         run: python scripts/install_antigravity.py --check
 
+      - name: Install git pre-commit secret guard
+        run: python scripts/harness_cli.py install-git-hooks
+
       - name: Run full hook & studio unit test suite
         run: python scripts/install_antigravity.py --test
 

@@ -2,6 +2,12 @@
 
 All notable changes to **IT Engine Lab** are documented in this file.
 
+## [7.0.0] - 2026-12-20
+### Added & Fixed
+- **IT Company OS (`scripts/harness_company.py`, `extra_pack_v4.py`, `enterprise_pack_v5.py`, `harness/workflows/company_*.py`)**: Upgraded all 20 short `role-*` skills into full executable playbooks (`Entrada mínima`, `Entregable estándar`, `Checklist`, `Handoff`, zero extra tokens/turn), added `it-engine company init|show` (`BRAND-CONTEXT.md`), 4 multi-department squads (`proposal`, `launch`, `incident`, `audit-client`) with `it-engine squad list|run --apply`, and 2 native `run_workflow` scripts (`company_proposal_squad.py`, `company_incident_squad.py`).
+- **33-Role Certification & CEO Virtual Office (`run_evals_offline.py`, `office_mcp_server.py`, `office_data.py`, `state.js`, `ui-panels.js`)**: Added Eval #11 (`roles-33-certification`: 33/33 playbooks + 51/51 seat/roster parity), 19th MCP tool `office_run_squad`, `POST /api/squad`, `company` dept health summary, and 1-click **CEO · Squads Empresa TI** launcher card in the `En Vivo` tab (19 files `<220L`, 0 emojis).
+- **CI Cross-OS Fixes (`.github/workflows/ci.yml`, `scripts/test_v6_features.py`)**: Installed git pre-commit hook on CI, fixed Linux case-sensitive `normcase` assertion in check #17, and relaxed `v6.3.0` audit check to `"/80"` + `"Grade A"` for clean checkouts without untracked local `audit.jsonl`.
+
 ## [6.6.0] - 2026-12-20
 ### Added & Fixed
 - **Dynamic `agy models` Catalog & `Gemini Helium` (`scripts/runtime_detector.py`, `routing_engine.py`, `office_roster.py`, `routing.yaml`)**: Auto-discovers available account models via `agy models` (5-min cache) including `Gemini Helium`, `Hydrogen`, `Neon`, `Carbon`, `Orchestrator`, and `Claude 5.5`; upgrades `T1_fast` from `Gemini 4 Argon` to `Gemini Helium` while keeping legacy `"argon"` log alias.

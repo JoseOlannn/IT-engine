@@ -154,7 +154,7 @@ function renderDrawer() {
         <div id="gate-check-out" style="margin-top:5px;display:flex;flex-wrap:wrap;gap:4px;font-size:10px;">${(typeof _UI_CACHE !== "undefined" && _UI_CACHE.gatesHtml) || ""}</div>
         <div id="doctor-check-out" style="margin-top:4px;font-size:10px;">${(typeof _UI_CACHE !== "undefined" && _UI_CACHE.doctorHtml) || ""}</div>
         <div style="margin-top:6px;padding-top:6px;border-top:1px solid #D6CCB8;font-size:10px;color:#6F5A45;display:flex;gap:8px;flex-wrap:wrap;"><span><i class="leg-dot" style="background:#4A7C3A;"></i>Activo</span><span><i class="leg-dot" style="background:#3E7EC7;"></i>Handoff</span><span><i class="leg-dot" style="background:#B4690E;"></i>Pausa</span><span>Teclas: 1-7 · Espacio · F · /</span></div>
-      </div>`;
+      </div>${typeof renderCompanySquadsHtml === "function" ? renderCompanySquadsHtml() : ""}`;
     return;
   }
 

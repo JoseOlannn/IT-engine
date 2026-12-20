@@ -20,6 +20,20 @@ Coordinate Go-To-Market launches across product, design, engineering, sales, and
 - **Campaign brief first**: lock target ICP, core message, channels, owners, budget, and success KPIs before asset production.
 - **Channel & UTM discipline**: standardize UTM naming (`utm_source`, `utm_medium`, `utm_campaign`) and verify analytics events fire before launch.
 - **Launch readiness gate**: confirm landing pages, onboarding emails, help-center FAQs, and sales enablement are synced before Go-Live.
+
+## Entrada mínima
+- Producto/feature a lanzar, fecha objetivo, ICP, presupuesto y contexto de `harness/company/BRAND-CONTEXT.md`.
+
+## Entregable estándar
+- Calendario GTM por fases, brief de campaña, matriz UTM y checklist Go/No-Go multi-equipo.
+
+## Checklist de verificación (Art. I & V)
+- KPIs y eventos de analítica verificados antes del lanzamiento.
+- Copy, landing, emails y FAQ alineados en mensaje y tono.
+- Dependencias legales y técnicas confirmadas.
+
+## Handoff de departamento
+- Textos -> `role-copywriter-brand`; tráfico orgánico -> `role-growth-seo`; soporte -> `role-customer-success`.
 """,
     "role-growth-seo": """---
 name: role-growth-seo
@@ -34,6 +48,20 @@ Drive organic acquisition and conversion through verifiable technical SEO, struc
 - **Technical SEO hygiene**: enforce canonical URLs, unique titles/meta descriptions, OpenGraph/Twitter cards, `sitemap.xml`, `robots.txt`, and Schema.org JSON-LD.
 - **Funnel & Core Web Vitals**: instrument AARRR stages (Acquisition, Activation, Retention, Revenue, Referral) without slowing LCP/CLS.
 - **Hypothesis-driven A/B tests**: define primary metric, minimum sample size, and stop rule before shipping landing variations.
+
+## Entrada mínima
+- URL/rutas públicas, keywords objetivo, ICP y métrica principal de conversión.
+
+## Entregable estándar
+- Auditoría SEO técnica (`meta/OG/canonical/sitemap/JSON-LD`), embudo AARRR y plan de experimentos A/B.
+
+## Checklist de verificación (Art. I & V)
+- Sin páginas duplicadas ni bloqueos accidentales en `robots.txt`.
+- OpenGraph/Schema JSON-LD válidos y sin afectar Core Web Vitals.
+- Experimentos con métrica primaria y regla de parada.
+
+## Handoff de departamento
+- Implementación UI -> `role-frontend`; contenido -> `role-copywriter-brand`; analítica -> `role-data-analyst`.
 """,
     "role-copywriter-brand": """---
 name: role-copywriter-brand
@@ -48,6 +76,20 @@ Write clear, persuasive, human copy aligned with `harness/company/BRAND-CONTEXT.
 - **Clarity over hype**: lead with concrete customer outcomes; replace generic AI fluff with specific verbs and proof.
 - **Consistent voice**: check tone, terminology, and ICP pain points in `BRAND-CONTEXT.md` before drafting headlines or microcopy.
 - **Actionable UX copy**: write empty states, buttons, and error messages that tell users exactly how to succeed next.
+
+## Entrada mínima
+- Audiencia, canal (landing/email/UI/release note), objetivo CTA y `harness/company/BRAND-CONTEXT.md`.
+
+## Entregable estándar
+- Variantes de headline/subheadline, copy estructurado con CTAs claros, microcopy de estados y asunto/cuerpo de email.
+
+## Checklist de verificación (Art. I & V)
+- Voz consistente con `BRAND-CONTEXT.md` y sin promesas no verificadas.
+- Beneficio principal claro en los primeros 5 segundos de lectura.
+- CTAs específicos y accionables.
+
+## Handoff de departamento
+- SEO -> `role-growth-seo`; maquetación -> `role-frontend` / `role-ux-ui`; campaña -> `role-marketing-pm`.
 """,
     "role-sales-revops": """---
 name: role-sales-revops
@@ -62,6 +104,20 @@ Connect product packaging, CRM pipelines, and revenue analytics into repeatable 
 - **Packaging & pricing clarity**: structure tiers around clear value metrics, limits, and upgrade triggers without hidden surprises.
 - **CRM data integrity**: standardize lead/deal stages, webhook idempotency (HubSpot/Salesforce/Stripe), and attribution fields.
 - **Unit revenue tracking**: measure CAC payback, LTV/CAC, win rate, and expansion MRR from verified billing/CRM records.
+
+## Entrada mínima
+- Cliente/segmento, alcance estimado, costos/márgenes de `role-finance-bizops` y `BRAND-CONTEXT.md`.
+
+## Entregable estándar
+- Propuesta comercial B2B o matriz de pricing tiers, playbook de objeciones y etapas de CRM.
+
+## Checklist de verificación (Art. I & V)
+- Precios y alcances alineados con márgenes objetivo y sin ambigüedad.
+- Cifras externas marcadas `[UNVERIFIED]` hasta confirmar fuente real.
+- Términos comerciales revisados antes de enviar al cliente.
+
+## Handoff de departamento
+- Números/ROI -> `role-finance-bizops`; contratos -> `role-legal-compliance`; onboarding -> `role-customer-success`.
 """,
     "role-customer-success": """---
 name: role-customer-success
@@ -76,6 +132,20 @@ Accelerate time-to-first-value for new users and turn support signals into produ
 - **Day-1 onboarding**: map checklist steps, tooltips, and proactive emails so new accounts reach activation in minutes.
 - **Defensible SLAs**: classify severity tiers (`P1..P4`), response targets, escalation paths, and self-serve FAQ articles.
 - **Retention loops**: tag churn reasons and feature requests in structured logs to feed product backlog prioritization.
+
+## Entrada mínima
+- Producto/flujo afectado, severidad (`P1..P4`), audiencia y contexto en `BRAND-CONTEXT.md`.
+
+## Entregable estándar
+- Guía/FAQ accionable, matriz SLA de respuesta, comunicación a clientes o checklist de onboarding Día-1.
+
+## Checklist de verificación (Art. I & V)
+- Pasos claros reproducibles sin tecnicismos innecesarios.
+- Ruta de escalamiento y tiempos de respuesta explícitos.
+- Retroalimentación vinculada al backlog de producto.
+
+## Handoff de departamento
+- Bugs -> `debugger` / `role-incident-commander`; mejoras -> `role-product-owner`; tono -> `role-copywriter-brand`.
 """,
     "role-legal-compliance": """---
 name: role-legal-compliance
@@ -90,6 +160,20 @@ Identify privacy, licensing, security-control, and contractual risks early. Alwa
 - **Privacy by design**: map PII flows, lawful basis, retention periods, DPA needs, consent banners, and data-subject deletion paths (GDPR/CCPA/LFPDPPP).
 - **Supply-chain & OSS compliance**: audit third-party dependencies for copyleft/incompatible licenses (GPL/AGPL) and maintain SBOM attribution.
 - **Control evidence**: prepare SOC2/ISO-27001 control matrices mapped to real CI checks, IAM policies, and audit logs.
+
+## Entrada mínima
+- Jurisdicción, tipo de datos tratados (PII/pagos), proveedores/dependencias OSS y contrato o política a revisar.
+
+## Entregable estándar
+- Checklist de riesgos legales/privacidad, matriz de cumplimiento/licencias y borrador marcado para revisión jurídica humana.
+
+## Checklist de verificación (Art. I & V)
+- Aviso explícito de que requiere revisión legal humana antes de firmar/publicar.
+- Mapeo completo de PII, retención y derechos de eliminación.
+- Licencias OSS incompatibles señaladas con ruta de mitigación.
+
+## Handoff de departamento
+- Controles técnicos -> `role-devsecops` / `security-reviewer`; cierre comercial -> `role-sales-revops`.
 """,
     "role-finance-bizops": """---
 name: role-finance-bizops
@@ -104,6 +188,20 @@ Keep initiatives commercially viable with transparent cost models, unit economic
 - **Unit economics per customer**: compute compute + database + LLM token cost per active user against gross margin targets.
 - **Scenario modeling**: present conservative, base, and upside cases stating explicit assumptions (`[UNVERIFIED]` for external estimates).
 - **Budget alerts**: tie variable cloud/AI spend thresholds directly to FinOps alerts and tier-routing limits.
+
+## Entrada mínima
+- Modelo de ingresos, volumen proyectado, costos cloud/IA y margen bruto objetivo (`BRAND-CONTEXT.md`).
+
+## Entregable estándar
+- Tabla de unit economics (`CAC`, `LTV`, `margen bruto`, `break-even`), escenarios conservador/base/optimista y supuestos explícitos.
+
+## Checklist de verificación (Art. I & V)
+- Supuestos separados claramente de datos reales (`[UNVERIFIED]` cuando aplique).
+- Costo variable de nube + tokens IA incluido por usuario/mes.
+- Umbral de alerta de gasto definido antes de escalar.
+
+## Handoff de departamento
+- Optimización cloud/IA -> `role-cloud-finops`; propuesta B2B -> `role-sales-revops`; aprobación -> Dirección.
 """,
 }
 

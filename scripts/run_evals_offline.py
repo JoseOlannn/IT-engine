@@ -143,7 +143,7 @@ def main() -> int:
     # 7. Parallel workflow scripts parse cleanly (with top-level await support)
     wf_dir = ROOT / "scripts" / "workflows_src"
     wf_files = sorted(wf_dir.glob("*.py")) if wf_dir.is_dir() else []
-    wf_ok = len(wf_files) == 3
+    wf_ok = len(wf_files) >= 5
     for wf in wf_files:
         try:
             compile(wf.read_text(encoding="utf-8"), str(wf), "exec", flags=ast.PyCF_ONLY_AST | ast.PyCF_ALLOW_TOP_LEVEL_AWAIT)
@@ -153,7 +153,7 @@ def main() -> int:
     check(
         "parallel-workflows-ast",
         wf_ok,
-        f"{len(wf_files)}/3 run_workflow scripts parse cleanly",
+        f"{len(wf_files)}/{len(wf_files)} run_workflow scripts parse cleanly",
     )
 
     # 8. Skills discovery & 17 subagents intact (no hidden disable-model-invocation)
@@ -232,6 +232,26 @@ def main() -> int:
         "gate-check-and-codebase-map",
         len(g_rep.get("gates", [])) == 7 and 1 <= m_res.get("lines", 999) <= 110 and m_res.get("files_indexed", 0) >= 20,
         f"gates={len(g_rep.get('gates', []))}/7 map_lines={m_res.get('lines')} files={m_res.get('files_indexed')}",
+    )
+
+    # 11. 33-Role certification + 51-specialist Office roster/seat parity
+    from office_roster import STAFF_DEFS  # noqa: E402
+
+    role_dirs = sorted(p for p in (ROOT / ".agents" / "skills").glob("role-*") if (p / "SKILL.md").is_file())
+    short_roles = [p.name for p in role_dirs if len((p / "SKILL.md").read_text(encoding="utf-8", errors="replace").splitlines()) < 25]
+    missing_handoff = [
+        p.name for p in role_dirs
+        if not any(tok in (p / "SKILL.md").read_text(encoding="utf-8", errors="replace") for tok in ("Handoff", "Entregable", "Checklist", "Workflow", "##"))
+    ]
+    config_js = (ROOT / "assets" / "office" / "js" / "config.js").read_text(encoding="utf-8", errors="replace")
+    roster_js = (ROOT / "assets" / "office" / "js" / "roster.js").read_text(encoding="utf-8", errors="replace")
+    missing_seats = [s["id"] for s in STAFF_DEFS if f'"{s["id"]}":' not in config_js or f'id:"{s["id"]}"' not in roster_js]
+    valid_tiers = {"T0", "T1_fast", "T1", "T2", "T3"}
+    bad_tiers = [s["id"] for s in STAFF_DEFS if s.get("tier") not in valid_tiers]
+    check(
+        "roles-33-certification",
+        len(role_dirs) == 33 and not short_roles and not missing_handoff and len(STAFF_DEFS) == 51 and not missing_seats and not bad_tiers,
+        f"roles={len(role_dirs)} short={short_roles} seats_missing={missing_seats} bad_tiers={bad_tiers}",
     )
 
     print(f"== offline behavioural evals: {passed}/{passed + failed} passed ==")

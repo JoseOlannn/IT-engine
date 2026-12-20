@@ -16,6 +16,7 @@ CONSTITUTION.md
 .agents/scripts/render_office_snapshot.py
 .agents/scripts/harness_gates.py
 .agents/scripts/harness_scaffold.py
+.agents/scripts/harness_company.py
 .agents/scripts/harness_eco.py
 .agents/scripts/harness_cli.py
 .agents/assets/office/index.html
@@ -28,6 +29,8 @@ harness/restrictions/critical-actions.txt
 harness/workflows/phase5_parallel_dev.py
 harness/workflows/phase6_review_committee.py
 harness/workflows/behavioural_evals.py
+harness/workflows/company_proposal_squad.py
+harness/workflows/company_incident_squad.py
 .agents/rules/ci-cd.md
 .agents/rules/docker.md
 .agents/rules/go.md

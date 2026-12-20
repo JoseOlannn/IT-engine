@@ -100,7 +100,7 @@ Orchestrator for **IT Engine Lab**. Pick the right role skill, subagent and chea
 - **Skills (54), Subagents (17) & Gemini 4 Tiers**
 - **33 `role-*`** (26 tech + 7 enterprise/GTM/legal/finance) + **21 cross-cutting** (`--profile tech|business|enterprise|lean|nano`).
 - **Tiers**: `T0` Hydrogen (`flash_lite`: docs, copy, `/retro`) · `T1_fast` Helium (`flash`: research, FinOps, credentials) · `T1` Neon (`flash`: `S/M` code, tests, UX) · `T2` Carbon (`pro`: Orchestrator, G1–G3, `architect`, `critic`, security, `debugger`, `evaluator`) · `T3` Carbon+`/boost` (critical/`prod`/`IAM`/SEV1).
-- **CLI** (`python scripts/harness_cli.py` o `it-engine`): `wizard|health|drift|projects|token-audit|handoff|audit|mode|hook-profile|hookify|instinct|checkpoint|start|gate check|map|budget|report|replay|new-skill|new-agent|dedup|upgrade|route|guard|office --serve --open`.
+- **CLI** (`python scripts/harness_cli.py` o `it-engine`): `wizard|health|drift|company|squad|eco|models --detect|projects|token-audit|handoff|audit|mode|hook-profile|hookify|instinct|checkpoint|start|gate check|map|budget|report|replay|new-skill|new-agent|dedup|upgrade|route|guard|office --serve --open`.
 """
 
 
@@ -1377,6 +1377,8 @@ def build_inventory_file() -> None:
         "harness/workflows/phase5_parallel_dev.py",
         "harness/workflows/phase6_review_committee.py",
         "harness/workflows/behavioural_evals.py",
+        "harness/workflows/company_proposal_squad.py",
+        "harness/workflows/company_incident_squad.py",
     ]
     for rf in sorted((WORKSPACE_ROOT / ".agents" / "rules").glob("*.md")):
         entries.append(f".agents/rules/{rf.name}")

@@ -1,4 +1,4 @@
-# Oficina Virtual — Architectural Studio Control Center (`v6.6.0 Enterprise`)
+# Oficina Virtual — Architectural Studio Control Center (`v7.0.0 Enterprise`)
 
 Visualiza en tiempo real a los **51 especialistas del equipo** en **7 departamentos** (incluyendo el ala **Growth, Marketing y Negocio**), su colaboración física autónoma y los niveles de esfuerzo de Gemini 4.
 
@@ -22,7 +22,7 @@ Puedes utilizar la Oficina Virtual de 3 formas distintas según tus necesidades:
 
 ---
 
-## Características de Architectural Studio Control Center (`v6.6`)
+## Características de Architectural Studio Control Center (`v7.0`)
 
 1. **Estética Warm Editorial Craft (`Lumire`) 100% Unificada (19 módulos `< 220` líneas bajo `assets/office/` + `assets/logo.svg` + `assets/banner.svg`):** Pabellón simétrico con columnas esquineras, ventanas Norte + Oeste, paleta crema editorial (`#F6F4EE` / `#FFFDF8`), tinta espresso (`#3B2818`), verde botánico (`#5A9446`), azul cerúleo (`#5B9CE6`) y acento dorado (`#F6CE55`), y **cero emojis** en toda la interfaz.
 2. **Pantallas, Monitores y TV en 3D Real (`renderer-details.js` · `drawProjectedScreen3D` / `drawWallTv3D`):** Proyección afín (`ctx.transform`) acoplada físicamente a cada monitor y al televisor de sala de juntas con *back-face culling* 360°, peanas 3D y contenido animado sin desplazamientos al rotar la cámara.

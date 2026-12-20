@@ -1,4 +1,4 @@
-# Arquitectura, Multi-IDE y Cómo Extender el Harness (`v6.6.0 Enterprise · Linux/Windows/macOS`)
+# Arquitectura, Multi-IDE y Cómo Extender el Harness (`v7.0.0 Enterprise · Linux/Windows/macOS`)
 
 ## Estructura del Repositorio y Componentes Clave
 

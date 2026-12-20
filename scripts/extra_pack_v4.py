@@ -23,6 +23,20 @@ Design deterministic, fast-failing automated tests that prove real user journeys
 - **Test pyramid**: fast unit tests at the base, contract/API integration tests in the middle, focused critical-path E2E (Playwright/Cypress) at the top.
 - **Anti-flake discipline**: wait on explicit DOM/network state instead of fixed sleeps; isolate database/test state per worker.
 - **Evidence before PASS**: capture failure traces, screenshots, or exact command output; never relax assertions to force green builds.
+
+## Entrada mínima
+- User journeys o criterios `Given / When / Then`, entorno destino y rutas críticas a cubrir.
+
+## Entregable estándar
+- Plan de pruebas (`unit | integration | E2E`), casos deterministas, comando reproducible y tabla `PASS / FAIL`.
+
+## Checklist de verificación (Art. I & V)
+- Sin sleeps fijos ni estado compartido entre workers.
+- Cobertura de caminos felices y casos negativos (`401/403/400/timeout`).
+- Salida real ejecutada adjunta antes de marcar `PASS`.
+
+## Handoff de departamento
+- Errores encontrados -> `debugger` / `role-developer`; listo para release -> `release-manager` / `evaluator`.
 """,
     "role-backend-api": """---
 name: role-backend-api
@@ -37,6 +51,20 @@ Build resilient, well-contracted APIs with explicit error envelopes, strict inpu
 - **Contract-first**: define OpenAPI/GraphQL/protobuf schemas, status codes, and structured error formats (`code`, `message`, `request_id`).
 - **Safety & reliability**: validate all boundaries, enforce authz per resource, use idempotency keys for mutations, and set bounded timeouts/retries on downstream calls.
 - **Observability**: propagate correlation IDs, log structured JSON without secrets/PII, and expose `/healthz` + `/readyz`.
+
+## Entrada mínima
+- Contrato funcional, modelo de datos, autenticación/roles y SLA de latencia esperado.
+
+## Entregable estándar
+- Especificación OpenAPI/esquema, endpoints con validación estricta, envelope de errores y pruebas de integración.
+
+## Checklist de verificación (Art. I & V)
+- Validación de entrada, paginación acotada y timeouts en llamadas externas.
+- Sin secretos ni PII en logs o respuestas de error.
+- Tests de contrato e idempotencia en verde.
+
+## Handoff de departamento
+- Seguridad -> `role-api-security`; consultas/índices -> `role-dba`; integración UI -> `role-frontend`.
 """,
     "role-frontend": """---
 name: role-frontend
@@ -51,6 +79,20 @@ Ship fast, accessible, type-safe web interfaces cleanly separated from business 
 - **State hygiene**: separate server cache (TanStack Query/SWR) from local UI state; model explicit loading, empty, error, and optimistic states.
 - **Performance & a11y**: minimize bundle weight, avoid layout shifts (CLS), ensure semantic landmarks, keyboard navigation, and WCAG AA contrast.
 - **Verification**: check TypeScript types, build cleanly, and test interactive flows in a real browser.
+
+## Entrada mínima
+- Contratos de API, flujos UX/wireframes, breakpoints objetivo y tokens de diseño (`BRAND-CONTEXT.md`).
+
+## Entregable estándar
+- Componentes tipados con estados `loading/empty/error/success`, build limpio y verificación responsive.
+
+## Checklist de verificación (Art. I & V)
+- Type-check y build sin errores ni `any` innecesarios.
+- Cero overflow horizontal en desktop y móvil (`<=780px`).
+- Navegación por teclado y etiquetas accesibles comprobadas.
+
+## Handoff de departamento
+- Auditoría a11y -> `role-accessibility`; pruebas E2E -> `role-qa-automation`; SEO -> `role-growth-seo`.
 """,
     "role-ai-engineer": """---
 name: role-ai-engineer
@@ -63,8 +105,22 @@ Design measurable AI features with offline evaluation sets, strict schema valida
 
 ## Core Practices
 - **Evals first**: maintain a labeled golden dataset with deterministic checks before tuning prompts or models.
-- **Context & FinOps**: keep system prompts concise, route simple tasks to faster/lighter tiers (Hydrogen/Argon) and complex reasoning to Carbon, and cache static context.
+- **Context & FinOps**: keep system prompts concise, route simple tasks to faster/lighter tiers (Hydrogen/Helium) and complex reasoning to Carbon, and cache static context.
 - **Safety**: sanitize retrieved/user text against prompt injection, validate tool outputs against schemas, and never leak PII/secrets into prompts.
+
+## Entrada mínima
+- Caso de uso, criterios de exactitud, presupuesto de latencia/costo por turno y política de datos/PII.
+
+## Entregable estándar
+- Prompt/esquema JSON estructurado, estrategia de ruteo por tier (`Hydrogen/Helium/Neon/Carbon`) y suite de evals offline.
+
+## Checklist de verificación (Art. I & V)
+- Salida validada contra esquema JSON estricto con manejo de fallos.
+- Sin secretos/PII enviados al modelo y defensa ante prompt injection.
+- Medición real de tokens, cache hit % y tasa de acierto en golden set.
+
+## Handoff de departamento
+- Costo por usuario -> `role-cloud-finops` / `role-finance-bizops`; trazas -> `role-observability`; QA -> `evaluator`.
 """,
     "role-automation": """---
 name: role-automation
@@ -79,6 +135,20 @@ Automate repetitive workflows cleanly with idempotency, retries, and clear failu
 - **Webhook & retry safety**: verify webhook signatures (HMAC), handle duplicate deliveries idempotently, and add jittered backoff + dead-letter queues.
 - **Least privilege**: store API keys in secret managers or env vars outside workflow definitions; scope tokens read-only whenever possible.
 - **Traceability**: emit run summaries and alert humans only on actionable failures.
+
+## Entrada mínima
+- Disparador (webhook/cron/evento), sistemas origen/destino, política de reintentos y canal de alertas.
+
+## Entregable estándar
+- Flujo declarativo documentado, manejo de errores/DLQ, mapeo de credenciales por nombre (Art. IV) y prueba dry-run.
+
+## Checklist de verificación (Art. I & V)
+- Firma HMAC e idempotencia ante eventos duplicados.
+- Cero tokens o URLs secretas incrustadas en el flujo.
+- Alerta verificada en caso de fallo repetido.
+
+## Handoff de departamento
+- Seguridad de webhooks -> `role-api-security`; monitoreo -> `role-observability`; pipelines -> `role-devops`.
 """,
     "role-dba": """---
 name: role-dba
@@ -93,6 +163,20 @@ Keep schemas clean, migrations reversible, and queries fast under real productio
 - **Safe migrations**: use the `expand -> backfill -> contract` pattern; never drop columns or rewrite large tables inside a single blocking lock (`CREATE INDEX CONCURRENTLY`).
 - **Evidence-driven tuning**: inspect `EXPLAIN (ANALYZE, BUFFERS)` before adding indexes; watch for N+1 queries and unbounded `SELECT *`.
 - **Resilience**: verify PITR/backups with periodic restore drills and enforce least-privilege roles.
+
+## Entrada mínima
+- Motor/versión de BD, esquema actual, volumen estimado y consultas lentas con plan `EXPLAIN`.
+
+## Entregable estándar
+- Migración reversible (`up`/`down`), estrategia de índices justificada, plan de backfill y checklist de rollback.
+
+## Checklist de verificación (Art. I & V)
+- Sin locks largos ni drops destructivos sin confirmación humana (Art. III).
+- Políticas RLS/permisos mínimo privilegio verificadas.
+- Evidencia de mejora antes/después con `EXPLAIN ANALYZE`.
+
+## Handoff de departamento
+- Integración ORM/API -> `role-backend-api`; costo storage -> `role-cloud-finops`; backups -> `role-sre`.
 """,
     "role-product-owner": """---
 name: role-product-owner
@@ -107,6 +191,20 @@ Translate business goals into sharp, prioritized slices that engineering can bui
 - **Outcome over output**: tie every story to a user problem, success metric, and explicit non-goals.
 - **Testable acceptance**: write concrete `Given / When / Then` scenarios that feed directly into `spec.md` and Phase 6 evaluation.
 - **MVP discipline**: slice vertically so early releases deliver end-to-end value fast.
+
+## Entrada mínima
+- Problema del cliente, objetivo de negocio, restricciones de tiempo y contexto en `BRAND-CONTEXT.md`.
+
+## Entregable estándar
+- Historias priorizadas (`MoSCoW/RICE`), criterios `Given / When / Then`, métrica de éxito y lista de `Non-goals`.
+
+## Checklist de verificación (Art. I & V)
+- Cero ambigüedades sin marcar `[NEEDS CLARIFICATION]`.
+- Cada historia tiene métrica medible y criterio verificable.
+- Alcance MVP cabe en entregas incrementales.
+
+## Handoff de departamento
+- Diseño -> `role-ux-ui`; planificación técnica -> `planner` / `architect`; lanzamiento -> `role-marketing-pm`.
 """,
     "quickstart": """---
 name: quickstart
@@ -140,10 +238,24 @@ Build responsive, offline-resilient mobile apps with predictable lifecycle manag
 - **Lifecycle & state**: survive backgrounding, process death, and configuration changes without losing user state.
 - **Performance**: avoid main-thread jank, paginate lists lazily, compress media assets, and measure cold startup time.
 - **Security & release**: store tokens only in Keystore/Keychain (never AsyncStorage/SharedPrefs), pin sensitive APIs, and verify release signing configs without secrets in git.
+
+## Entrada mínima
+- Plataforma (`Android/iOS/Flutter/RN`), flujo offline requerido, APIs consumidas y versión mínima de OS.
+
+## Entregable estándar
+- Pantallas con manejo de ciclo de vida, persistencia segura, estados offline/error y checklist de build release.
+
+## Checklist de verificación (Art. I & V)
+- Tokens solo en Keystore/Keychain; cero secretos en el repositorio.
+- Sin bloqueos del hilo principal ni pérdida de estado al rotar/suspender.
+- Compilación y pruebas en dispositivo/emulador verificadas.
+
+## Handoff de departamento
+- UX/a11y -> `role-ux-ui` / `role-accessibility`; QA -> `role-qa-automation`; publicación -> `release-manager`.
 """,
     "role-cloud-finops": """---
 name: role-cloud-finops
-description: "Cloud & AI FinOps role — AWS/Azure/GCP cost optimization, budgets, idle resource cleanup, Kubernetes rightsizing, and Gemini 4 token tiering (Hydrogen/Argon/Neon/Carbon)."
+description: "Cloud & AI FinOps role — AWS/Azure/GCP cost optimization, budgets, idle resource cleanup, Kubernetes rightsizing, and Gemini 4 token tiering (Hydrogen/Helium/Neon/Carbon)."
 ---
 
 # Cloud & AI FinOps Specialist
@@ -153,7 +265,21 @@ Measure spend against business outcomes, eliminate idle compute/storage waste, a
 ## Core Practices
 - **Unit economics**: track cost per request, tenant, or pipeline run; tag every cloud resource (`env`, `owner`, `service`, `cost_center`).
 - **Right-sizing & commitments**: inspect 14-day p95 CPU/memory before sizing nodes; move steady baselines to Savings Plans/Reserved Instances and batch jobs to Spot.
-- **Model efficiency**: route summaries/docs to `Hydrogen (Bajo)`, quick reads to `Argon (Bajo-Medio)`, builds to `Neon (Medio)`, and critical/architecture only to `Carbon (Alto/Muy Alto)`.
+- **Model efficiency**: route summaries/docs to `Hydrogen (Bajo)`, quick reads to `Helium (Bajo-Medio)`, builds to `Neon (Medio)`, and critical/architecture only to `Carbon (Alto/Muy Alto)`.
+
+## Entrada mínima
+- Inventario de recursos/uso cloud o salida de `it-engine token-audit` / `it-engine eco --plan`.
+
+## Entregable estándar
+- Tabla de costos/desperdicios detectados, plan de ahorro priorizado por impacto y riesgo, y alertas de presupuesto.
+
+## Checklist de verificación (Art. I & V)
+- Recursos con etiquetas de dueño/entorno; cambios de prod en dry-run (Art. III).
+- Estimaciones externas marcadas `[UNVERIFIED]` hasta confirmar factura.
+- Ahorro neto estimado antes vs. después documentado.
+
+## Handoff de departamento
+- Modelo financiero -> `role-finance-bizops`; ejecución IaC -> `role-devops` / `role-sysops`.
 """,
     "role-observability": """---
 name: role-observability
@@ -168,6 +294,20 @@ Make production failures self-explanatory in minutes with correlated traces, log
 - **Correlation first**: propagate W3C `traceparent` and `request_id` across HTTP, queues, and workers; log structured JSON with redaction of PII/secrets.
 - **Actionable signals**: alert on user-facing symptoms and SLO error-budget burn rates, never noisy raw CPU thresholds.
 - **Low-cardinality metrics**: keep labels bounded (`route`, `status_class`, `service`), avoiding unbounded user IDs in Prometheus series.
+
+## Entrada mínima
+- Servicios críticos, SLOs esperados, stack de telemetría (OTel/Prometheus/Logs) y flujos de negocio clave.
+
+## Entregable estándar
+- Instrumentación de trazas/métricas RED, reglas de alerta por burn-rate y dashboard operativo mínimo.
+
+## Checklist de verificación (Art. I & V)
+- `traceparent`/`request_id` propagado de extremo a extremo.
+- Redacción de secretos y PII verificada en logs JSON.
+- Alertas con runbook enlazado y cardinalidad acotada.
+
+## Handoff de departamento
+- Respuesta a caídas -> `role-incident-commander` / `role-sre`; costos de ingesta -> `role-cloud-finops`.
 """,
     "role-accessibility": """---
 name: role-accessibility
@@ -182,6 +322,20 @@ Ensure every interface works seamlessly with keyboards, screen readers, zoom, an
 - **Semantic HTML first**: use native `<button>`, `<nav>`, `<main>`, `<label>` before reaching for `role=` attributes.
 - **Keyboard & focus**: guarantee visible focus rings, logical tab order, Escape dismissal on overlays, and focus restoration on modal close.
 - **Contrast & motion**: enforce `>= 4.5:1` text contrast (`3:1` large/UI), honor `prefers-reduced-motion`, and pair status colors with clear labels.
+
+## Entrada mínima
+- Pantallas/componentes a auditar, flujos interactivos y paleta de colores vigente.
+
+## Entregable estándar
+- Auditoría WCAG 2.2 AA (`PASS/FAIL` por criterio), lista de correcciones priorizadas (`P1..P3`) y parches semánticos.
+
+## Checklist de verificación (Art. I & V)
+- Recorrido completo con teclado (`Tab`, `Shift+Tab`, `Enter`, `Escape`).
+- Contraste `>=4.5:1` texto normal y `focus-visible` claro.
+- Respeto a `prefers-reduced-motion` y estados anunciados vía ARIA.
+
+## Handoff de departamento
+- Ajustes CSS/UI -> `role-frontend` / `role-ux-ui`; regresión automática -> `role-qa-automation`.
 """,
     "role-incident-commander": """---
 name: role-incident-commander
@@ -196,6 +350,20 @@ Restore service health fast under pressure through calm coordination, evidence-b
 - **Mitigate before debugging**: prioritize rollback, feature-flag disable, or traffic shift to stop user impact before root-cause forensics.
 - **Single source of truth**: keep a timestamped incident timeline (symptoms, hypotheses tested, actions taken, owners).
 - **Blameless follow-through**: convert every root cause into concrete guardrails, runbook updates, and automated regression checks.
+
+## Entrada mínima
+- Severidad (`SEV1..SEV3`), impacto en usuarios, última versión desplegada y métricas/logs activos.
+
+## Entregable estándar
+- Línea de tiempo del incidente, acción de mitigación/rollback verificada, comunicación a stakeholders y postmortem blameless.
+
+## Checklist de verificación (Art. I & V)
+- Contención ejecutada con confirmación humana en prod (Art. III).
+- Causa raíz confirmada con evidencia real (logs/trazas).
+- Acciones preventivas asignadas a tareas con dueño.
+
+## Handoff de departamento
+- Comunicación externa -> `role-customer-success`; causa raíz -> `debugger`; lecciones -> `retro`.
 """,
     "role-api-security": """---
 name: role-api-security
@@ -210,6 +378,20 @@ Harden APIs at every boundary against authorization bypasses, injection, abuse, 
 - **Object-level authz (anti-BOLA)**: verify tenant/owner ownership on every ID lookup; never trust client-supplied user/tenant IDs inside payloads.
 - **Token & parser hygiene**: pin JWT algorithms (reject `none`/confusion), enforce short TTLs + audience/issuer checks, validate schemas strictly, and strip unknown fields.
 - **Abuse controls**: enforce per-identity rate limits, SSRF allowlists on outbound URL fetches, and negative integration tests for 401/403 paths.
+
+## Entrada mínima
+- Superficie de endpoints, esquema de autenticación/autorización y flujo de datos sensibles/PII.
+
+## Entregable estándar
+- Matriz OWASP API Top 10 con hallazgos (`SEVERITY`, `path:line`, `fix`), parches mínimos y tests negativos `401/403`.
+
+## Checklist de verificación (Art. I & V)
+- Anti-BOLA/IDOR verificado en rutas con ID de recurso.
+- Sin secretos hardcodeados ni bypass de firma/JWT.
+- Pruebas negativas de autorización ejecutadas y en verde.
+
+## Handoff de departamento
+- Cumplimiento/privacidad -> `role-legal-compliance`; remediación -> `role-backend-api`; auditoría final -> `security-reviewer`.
 """,
     "verification-loop": """---
 name: verification-loop

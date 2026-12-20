@@ -85,10 +85,10 @@ def run_v6_checks(check: Callable[[str, bool, str], None]) -> None:
         g_meta_after = harness_meta.read_plugin_meta(fake_global)
         check(
             "v6.0.0 harness_meta SSOT & CLI drift --fix repairs stale plugin preserving disabled flag",
-            harness_meta.HARNESS_VERSION == "6.6.0"
+            harness_meta.HARNESS_VERSION == "7.0.0"
             and p_dr1.returncode == 1 and dr1.get("drift_count", 0) >= 1
             and p_dr2.returncode == 0 and dr2.get("ok") is True
-            and g_meta_after["version"] == "6.6.0" and g_meta_after["disabled"] is True,
+            and g_meta_after["version"] == "7.0.0" and g_meta_after["disabled"] is True,
             f"rc1={p_dr1.returncode} rc2={p_dr2.returncode} after={g_meta_after}",
         )
 
@@ -156,9 +156,9 @@ def run_v6_checks(check: Callable[[str, bool, str], None]) -> None:
         ho_sc = mres.get(6, {}).get("result", {}).get("structuredContent", {})
         cp_sc = mres.get(7, {}).get("result", {}).get("structuredContent", {})
         check(
-            "v6.0.0 MCP Control Center exposes 18 tools (incl. Office Control v6.4, workspace/mode/audit & runtimes), runs actions & blocks traversal",
-            len(tnames) == 18
-            and {"office_token_audit", "office_generate_handoff", "office_test_guard", "office_read_artifact", "office_copy_text", "office_switch_project", "office_export_report", "office_run_audit", "office_set_mode", "office_select_workspace", "office_set_hook_profile", "office_checkpoint", "office_manage_instincts", "office_detect_runtimes"} <= tnames
+            "v6.0.0 MCP Control Center exposes 19 tools (incl. squads, runtimes & Office Control), runs actions & blocks traversal",
+            len(tnames) == 19
+            and {"office_token_audit", "office_generate_handoff", "office_test_guard", "office_read_artifact", "office_copy_text", "office_switch_project", "office_export_report", "office_run_audit", "office_set_mode", "office_select_workspace", "office_set_hook_profile", "office_checkpoint", "office_manage_instincts", "office_detect_runtimes", "office_run_squad"} <= tnames
             and int(ta_sc.get("total_tokens_per_turn", 0)) > 0
             and gd_sc.get("decision") == "deny"
             and ar_ok.get("ok") is True and "project:" in ar_ok.get("content", "") and str(ar_ok.get("file_uri", "")).startswith("file://")
@@ -632,7 +632,7 @@ runChecks().catch(err => { console.error(err); process.exit(1); });
     rw_txt = (ROOT / "assets" / "office" / "js" / "renderer-world.js").read_text(encoding="utf-8")
     check(
         "v6.3.0 colorized CLI (harness_ui --color/--no-color), 3D screens/TV (ctx.transform), symmetrical pavilion, animated props & selector/select fix",
-        p_nocol.returncode == 0 and "\x1b[" not in p_nocol.stdout and "80/80" in p_nocol.stdout
+        p_nocol.returncode == 0 and "\x1b[" not in p_nocol.stdout and "/80" in p_nocol.stdout and "Grade A" in p_nocol.stdout
         and p_col.returncode == 0 and "\x1b[" in p_col.stdout and "IT Engine Lab Status" in harness_ui.strip_ansi(p_col.stdout)
         and "drawProjectedScreen3D" in rd_txt and "ctx.transform(" in rd_txt and "drawWallTv3D" in rd_txt and "drawWestWindow" in rd_txt
         and '"SELECT"' in mb_txt and "_SELECT_HOLD_UNTIL" in mb_txt
@@ -1029,7 +1029,7 @@ runChecks().catch(err => { console.error(err); process.exit(1); });
             # Case-insensitive fallback via workspace.json
             ws_case = iso_pd / "state" / "legacy_case_12345678"
             ws_case.mkdir(parents=True, exist_ok=True)
-            (ws_case / "workspace.json").write_text(json.dumps({"workspace": str(ws_foreign.resolve()).upper()}), encoding="utf-8")
+            (ws_case / "workspace.json").write_text(json.dumps({"workspace": str(ws_foreign.resolve()).upper() if os.name == "nt" else str(ws_foreign.resolve())}), encoding="utf-8")
             (ws_case / "live-activity.json").write_text(json.dumps({"status": "running"}), encoding="utf-8")
             res_case = _od660.resolve_state_dir(ws_foreign, ROOT)
         finally:
@@ -1047,13 +1047,50 @@ runChecks().catch(err => { console.error(err); process.exit(1); });
         and t1f_row.get("gemini4") == "Gemini Helium"
         and norm_hel[0] == "Gemini Helium" and norm_orch[0] == "Orchestrator (Neon)"
         and leg_bkt == "Gemini Helium [flash]"
-        and len(tools660) == 18 and mcp_desc_bytes < 900
+        and len(tools660) == 19 and mcp_desc_bytes < 950
         and p_nano.returncode == 0 and nano_sk <= 3 and nano_ag <= 3 and nano_agents_b <= 700
         and res_empty != (ROOT / "harness" / "state").resolve()
         and res_case == ws_case
         and "overflow-x: hidden" not in base_css_660.split("#topbar", 1)[1].split("}", 1)[0]
         and len(office_files) == 19 and max_lines < 220 and em_cnt632 == 0,
         f"fams={cat660.get('families')} t1f={t1f_row.get('gemini4')} mcp_b={mcp_desc_bytes} nano={nano_sk}/{nano_ag}/{nano_agents_b}B case={res_case.name}",
+    )
+
+    # 18. v7.0.0 IT Company OS: 33 deep roles (0 extra description bytes), company init/show, 4 squads & MCP tool
+    role_files = sorted((ROOT / ".agents" / "skills").glob("role-*/SKILL.md"))
+    short_r = [rf.parent.name for rf in role_files if len(rf.read_text(encoding="utf-8").splitlines()) < 25]
+    over_desc = []
+    for rf in role_files:
+        for ln in rf.read_text(encoding="utf-8").splitlines()[:10]:
+            if ln.startswith("description:"):
+                dv = ln.split(":", 1)[1].strip().strip('"').strip("'")
+                if len(dv) > 88:
+                    over_desc.append((rf.parent.name, len(dv)))
+    with tempfile.TemporaryDirectory() as tmp70:
+        ws70 = Path(tmp70) / "co_repo"
+        ws70.mkdir()
+        p_ci = subprocess.run([sys.executable, str(cli), "company", "init", "--name", "Apex TI", "--stack", "Python,React", "--workspace", str(ws70), "--json"], capture_output=True, text=True, timeout=15)
+        p_cs = subprocess.run([sys.executable, str(cli), "company", "show", "--workspace", str(ws70), "--json"], capture_output=True, text=True, timeout=15)
+        p_sl = subprocess.run([sys.executable, str(cli), "squad", "list", "--workspace", str(ws70), "--json"], capture_output=True, text=True, timeout=15)
+        p_sr = subprocess.run([sys.executable, str(cli), "squad", "run", "proposal", "acme", "--apply", "--workspace", str(ws70), "--json"], capture_output=True, text=True, timeout=15)
+        cs_j = json.loads(p_cs.stdout) if p_cs.returncode == 0 and p_cs.stdout.strip() else {}
+        sl_j = json.loads(p_sl.stdout) if p_sl.returncode == 0 and p_sl.stdout.strip() else {}
+        sr_j = json.loads(p_sr.stdout) if p_sr.returncode == 0 and p_sr.stdout.strip() else {}
+        prop_ok = (ws70 / "harness" / "specs" / "squads" / "PROPOSAL-acme.md").is_file()
+        mcp_sq = _oms660.handle_tool_call("office_run_squad", {"squad": "incident", "target": "sev2-demo", "apply": True, "workspace_path": str(ws70)})
+        inc_ok = (ws70 / "harness" / "specs" / "squads" / "INCIDENT-sev2-demo.md").is_file()
+
+    check(
+        "v7.0.0 IT Company OS: 33 deep playbooks (<=88c descs), company init, 4 squads, workflows & CEO MCP tool",
+        len(role_files) == 33 and not short_r and not over_desc
+        and p_ci.returncode == 0 and cs_j.get("configured") is True and cs_j.get("name") == "Apex TI"
+        and len(sl_j.get("squads") or []) == 4
+        and sr_j.get("ok") is True and prop_ok
+        and mcp_sq.get("isError") is False and inc_ok
+        and (ROOT / "harness" / "workflows" / "company_proposal_squad.py").is_file()
+        and (ROOT / "harness" / "workflows" / "company_incident_squad.py").is_file()
+        and len(office_files) == 19 and max_lines < 220 and em_cnt632 == 0,
+        f"roles={len(role_files)} short={short_r} over_desc={over_desc} prop={prop_ok} inc={inc_ok} maxL={max_lines}",
     )
 
 

@@ -806,8 +806,32 @@ def collect_office_state(project_root: Path, harness_root: Path) -> dict[str, An
             }
         )
 
+    company_info: dict[str, Any] = {"configured": False, "name": "", "squads": [], "dept_health": []}
+    try:
+        from harness_company import list_squads, read_company_context  # noqa: E402
+
+        co = read_company_context(project_root)
+        dept_health = [
+            {
+                "id": d.get("id", ""),
+                "label": d.get("label", d.get("name", "")),
+                "total": sum(1 for s in STAFF_DEFS if s.get("room") == d.get("id")),
+                "active": sum(1 for s in STAFF_DEFS if s.get("room") == d.get("id") and agent_counts.get(s["id"], 0) > 0),
+            }
+            for d in DEPARTMENTS
+        ]
+        company_info = {
+            "configured": bool(co.get("configured")),
+            "name": str(co.get("name") or ""),
+            "squads": list_squads(),
+            "dept_health": dept_health,
+        }
+    except Exception:
+        pass
+
     return {
         "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "company": company_info,
         "server_version": HARNESS_VERSION,
         "disk_version": read_disk_harness_version(harness_root),
         "workspace": str(project_root),
