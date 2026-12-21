@@ -85,10 +85,10 @@ def run_v6_checks(check: Callable[[str, bool, str], None]) -> None:
         g_meta_after = harness_meta.read_plugin_meta(fake_global)
         check(
             "v6.0.0 harness_meta SSOT & CLI drift --fix repairs stale plugin preserving disabled flag",
-            harness_meta.HARNESS_VERSION == "8.0.0"
+            harness_meta.HARNESS_VERSION == "8.1.0"
             and p_dr1.returncode == 1 and dr1.get("drift_count", 0) >= 1
             and p_dr2.returncode == 0 and dr2.get("ok") is True
-            and g_meta_after["version"] == "8.0.0" and g_meta_after["disabled"] is True,
+            and g_meta_after["version"] == "8.1.0" and g_meta_after["disabled"] is True,
             f"rc1={p_dr1.returncode} rc2={p_dr2.returncode} after={g_meta_after}",
         )
 
@@ -1128,7 +1128,7 @@ runChecks().catch(err => { console.error(err); process.exit(1); });
         and rd_ok.get("ok") is True and rd_bad.get("ok") is False
         and p_ship.returncode == 0 and ship_j.get("ok") is True and brand_copied and prof_auto_ok
         and len(vs_71) >= 24 and all(t.get("command") == "python3" and (t.get("windows") or {}).get("command") == "python" for t in vs_71)
-        and "RELEASE v8.0.0" in banner_71
+        and "RELEASE v8.1.0" in banner_71
         and all(k in wiz_71.stdout for k in ("[7]", "[8]", "[9]"))
         and len(office_files) == 19 and max_lines < 220 and em_cnt632 == 0,
         f"wfs={len(wf_list)} co={r_co.get('isError')} rd={rd_ok.get('ok')}/{rd_bad.get('ok')} ship={p_ship.returncode} vs={len(vs_71)}",
@@ -1224,7 +1224,7 @@ runChecks().catch(err => { console.error(err); process.exit(1); });
         "v7.3.0 UX/UI WCAG 2.2 AA, aria-live + PDF btn, Ultra-Eco v3 (docker/k8s/dedup/bench) & modular harness_doctor",
         ux_ok73 and a11y_ok73 and filter_ok73
         and p_bench.returncode == 0 and "static_tokens_per_turn" in bench_j and "cache_hit_pct" in bench_j
-        and doc73.get("ok") is True and doc73.get("version") == "8.0.0"
+        and doc73.get("ok") is True and doc73.get("version") == "8.1.0"
         and "/api/squad-export" in cli_txt73
         and p_sh73.returncode == 0 and sh73_j.get("dedup_applied") is True
         and len(office_files) == 19 and max_lines < 220 and em_cnt632 == 0,
@@ -1395,6 +1395,169 @@ runChecks().catch(err => { console.error(err); process.exit(1); });
         and sq_l.get("ok") is False and sq_l.get("errors") == 1
         and len(office_files) == 19 and max_lines < 220 and em_cnt632 == 0,
         f"an={an_res.get('ok')} ev={ev_res.get('passed')}/{ev_res.get('failed')} cmp={cmp_ok.get('ok')}/{cmp_reg.get('ok')} dq={dq.get('issues')} sql={sq_l.get('findings')}",
+    )
+
+    # 25. v8.1.0 Robustness — Evidence v2.1, Project Intel v2 & Impact, Streaming Data Lab, Docs Audit & exec-test tail
+    import harness_doctor as _hd81  # noqa: E402
+
+    with tempfile.TemporaryDirectory() as tmp81:
+        t81 = Path(tmp81)
+
+        # (a) Evidence Engine v2.1: full HEAD SHA, SHA-256 content fingerprint, harness/state exclusion, non-git unverifiable
+        non_git = t81 / "no_git"
+        non_git.mkdir()
+        ev_ng = _ev74.record_evidence(non_git, gate="G5", verdict="PASS", source="test", exit_code=0, project_id="ng")
+        st_ng = _ev74.evaluate_evidence_state(non_git, ev_ng["evidence"])
+
+        ws81 = t81 / "ev_repo"
+        (ws81 / "harness" / "state").mkdir(parents=True)
+        subprocess.run(["git", "-C", str(ws81), "init", "-q"], check=True)
+        subprocess.run(["git", "-C", str(ws81), "config", "user.email", "t@e.com"], check=True)
+        subprocess.run(["git", "-C", str(ws81), "config", "user.name", "T"], check=True)
+        app_f = ws81 / "app.py"
+        app_f.write_text("print('v1')\n", encoding="utf-8", newline="\n")
+        subprocess.run(["git", "-C", str(ws81), "add", "app.py"], check=True)
+        subprocess.run(["git", "-C", str(ws81), "commit", "-q", "-m", "init"], check=True)
+
+        ev_clean = _ev74.record_evidence(ws81, gate="G5", verdict="PASS", source="test", exit_code=0, project_id="p81")["evidence"]
+        st_clean = _ev74.evaluate_evidence_state(ws81, ev_clean)
+
+        # Change inside harness/state/ MUST NOT invalidate evidence
+        (ws81 / "harness" / "state" / "HANDOFF.md").write_text("# noise\n", encoding="utf-8", newline="\n")
+        st_state_only = _ev74.evaluate_evidence_state(ws81, ev_clean)
+
+        # Unstaged edit to tracked file -> stale; record while modified -> valid; edit AGAIN (same porcelain status) -> stale!
+        app_f.write_text("print('v2')\n", encoding="utf-8", newline="\n")
+        st_unstaged = _ev74.evaluate_evidence_state(ws81, ev_clean)
+        ev_dirty = _ev74.record_evidence(ws81, gate="G5", verdict="PASS", source="test", exit_code=0, project_id="p81")["evidence"]
+        st_dirty_same = _ev74.evaluate_evidence_state(ws81, ev_dirty)
+        app_f.write_text("print('v3')\n", encoding="utf-8", newline="\n")
+        st_dirty_reedit = _ev74.evaluate_evidence_state(ws81, ev_dirty)
+
+        # Staged change -> stale
+        subprocess.run(["git", "-C", str(ws81), "add", "app.py"], check=True)
+        st_staged = _ev74.evaluate_evidence_state(ws81, ev_dirty)
+
+        # Untracked relevant file -> stale
+        ev_staged = _ev74.record_evidence(ws81, gate="G5", verdict="PASS", source="test", exit_code=0, project_id="p81")["evidence"]
+        (ws81 / "extra.py").write_text("x = 1\n", encoding="utf-8", newline="\n")
+        st_untracked = _ev74.evaluate_evidence_state(ws81, ev_staged)
+
+        # HEAD change -> stale
+        subprocess.run(["git", "-C", str(ws81), "add", "extra.py"], check=True)
+        subprocess.run(["git", "-C", str(ws81), "commit", "-q", "-m", "c2"], check=True)
+        st_head = _ev74.evaluate_evidence_state(ws81, ev_clean)
+
+        ev81_ok = (
+            len(ev_clean["commit_sha"]) == 40
+            and len(ev_clean["worktree_fingerprint"]) == 64
+            and st_ng["status"] == "unverifiable"
+            and st_clean["status"] == "valid"
+            and st_state_only["status"] == "valid"
+            and st_unstaged["status"] == "stale"
+            and st_dirty_same["status"] == "valid"
+            and st_dirty_reedit["status"] == "stale"
+            and st_staged["status"] == "stale"
+            and st_untracked["status"] == "stale"
+            and st_head["status"] == "stale"
+        )
+
+        # (b) Project Intel v2 (frameworks + JS/TS aliases) & Change Impact Analyzer
+        imp_repo = t81 / "poly_repo"
+        (imp_repo / "src" / "utils").mkdir(parents=True)
+        (imp_repo / "src" / "pages").mkdir(parents=True)
+        (imp_repo / "src" / "__tests__").mkdir(parents=True)
+        (imp_repo / "package.json").write_text(
+            json.dumps({"dependencies": {"react": "18.3.1", "next": "15.0.0", "express": "4.21.0"}}),
+            encoding="utf-8", newline="\n",
+        )
+        (imp_repo / "tsconfig.json").write_text(
+            '{\n  // alias config\n  "compilerOptions": { "baseUrl": ".", "paths": { "@/*": ["src/*"] } }\n}\n',
+            encoding="utf-8", newline="\n",
+        )
+        (imp_repo / "pyproject.toml").write_text('[project]\ndependencies = ["fastapi"]\n', encoding="utf-8", newline="\n")
+        (imp_repo / "go.mod").write_text("module example.com/app\n", encoding="utf-8", newline="\n")
+        (imp_repo / "Cargo.toml").write_text('[package]\nname = "demo"\n', encoding="utf-8", newline="\n")
+        (imp_repo / "src" / "utils" / "math.ts").write_text("export const add = (a: number, b: number) => a + b;\n", encoding="utf-8", newline="\n")
+        (imp_repo / "src" / "pages" / "home.tsx").write_text("import { add } from '@/utils/math';\nexport default () => add(1, 2);\n", encoding="utf-8", newline="\n")
+        (imp_repo / "src" / "pages" / "entry.tsx").write_text("import Home from './home';\nexport const run = () => Home();\n", encoding="utf-8", newline="\n")
+        (imp_repo / "src" / "pages" / "loader.ts").write_text("export const load = (p: string) => import(p);\n", encoding="utf-8", newline="\n")
+        (imp_repo / "src" / "__tests__" / "math.test.ts").write_text("import { add } from '@/utils/math';\nconsole.log(add(1,1));\n", encoding="utf-8", newline="\n")
+
+        an81 = _in80.analyze_repository(imp_repo)
+        fw_names = {f["name"] for f in (an81.get("frameworks") or [])}
+        im81 = _in80.analyze_impact(imp_repo, "src/utils/math.ts")
+        conf_paths = {r["path"] for r in (im81.get("confirmed_dependents") or [])}
+        inf_paths = {r["path"] for r in (im81.get("inferred_dependents") or [])}
+        unk_kinds = {r["kind"] for r in (im81.get("unknown_dependencies") or [])}
+        test_paths = {r["path"] for r in (im81.get("candidate_tests") or [])}
+        p_imp_cli = subprocess.run(
+            [sys.executable, str(cli), "impact", "src/utils/math.ts", "--workspace", str(imp_repo), "--json"],
+            capture_output=True, text=True, timeout=15,
+        )
+        imp_cli_j = json.loads(p_imp_cli.stdout) if p_imp_cli.returncode == 0 and p_imp_cli.stdout.strip() else {}
+        intel81_ok = (
+            {"React", "Next.js", "Express", "FastAPI", "Go", "Rust"}.issubset(fw_names)
+            and im81.get("ok") is True and im81.get("is_exhaustive") is False
+            and "src/pages/home.tsx" in conf_paths
+            and "src/pages/entry.tsx" in inf_paths
+            and any("dynamic_js_import" in k for k in unk_kinds)
+            and "src/__tests__/math.test.ts" in test_paths
+            and p_imp_cli.returncode == 0 and imp_cli_j.get("is_exhaustive") is False
+        )
+
+        # (c) Data Engineering Lab streaming (CSV/TSV/JSON/JSONL + capped distinct & SHA-256 duplicates)
+        j_p = t81 / "rows.json"
+        j_p.write_text(json.dumps([{"id": i, "g": f"g{i}"} for i in range(12)] + [{"id": 0, "g": "g0"}]), encoding="utf-8", newline="\n")
+        jl_p = t81 / "rows.jsonl"
+        jl_p.write_text("\n".join(json.dumps({"id": i, "g": f"k{i % 3}"}) for i in range(8)) + "\n", encoding="utf-8", newline="\n")
+        tsv_p = t81 / "rows.tsv"
+        tsv_p.write_text("id\tname\n1\ta\n2\tb\n", encoding="utf-8", newline="\n")
+        dp_exact = _dl80.profile_dataset(jl_p)
+        dp_cap = _dl80.profile_dataset(j_p, max_exact_distinct=5)
+        dq_cap = _dl80.run_data_quality(j_p, max_exact_distinct=5, max_duplicate_hashes=5)
+        dp_tsv = _dl80.profile_dataset(tsv_p)
+        data81_ok = (
+            _dl80.MAX_EXACT_DISTINCT == 10_000
+            and dp_exact.get("streaming") is True and dp_exact.get("exact_results") is True
+            and dp_tsv.get("row_count") == 2 and dp_tsv.get("exact_results") is True
+            and dp_cap.get("any_distinct_capped") is True and dp_cap.get("exact_results") is False
+            and bool(dp_cap.get("limitations"))
+            and dq_cap.get("duplicate_check_capped") is True and dq_cap.get("duplicate_check_exact") is False
+            and dq_cap.get("exact_results") is False and bool(dq_cap.get("limitations"))
+        )
+
+        # (d) Docs audit + exec-test rc==0 tail trim (10 lines) vs rc!=0 (35 lines)
+        da81 = _hd81.audit_docs_consistency(ROOT)
+        ok_emit = t81 / "ok_emit.py"
+        ok_emit.write_text("for i in range(25): print(f'line_{i}_green')\n", encoding="utf-8", newline="\n")
+        b64_ok = _b64_650.b64encode(f'"{sys.executable}" "{ok_emit}"'.encode("utf-8")).decode("ascii")
+        p_ex_ok = subprocess.run(
+            [sys.executable, str(ROOT / ".agents" / "scripts" / "agy_hooks.py"), "exec-test", "--log", str(t81 / "ok.log"), "--cwd", str(t81), "--cmd-b64", b64_ok],
+            capture_output=True, text=True, timeout=20,
+        )
+        fail_emit = t81 / "fail_emit.py"
+        fail_emit.write_text("import sys\nfor i in range(40): print(f'ctx_{i}')\nsys.exit(1)\n", encoding="utf-8", newline="\n")
+        b64_fail = _b64_650.b64encode(f'"{sys.executable}" "{fail_emit}"'.encode("utf-8")).decode("ascii")
+        p_ex_fail = subprocess.run(
+            [sys.executable, str(ROOT / ".agents" / "scripts" / "agy_hooks.py"), "exec-test", "--log", str(t81 / "fail.log"), "--cwd", str(t81), "--cmd-b64", b64_fail],
+            capture_output=True, text=True, timeout=20,
+        )
+        exec81_ok = (
+            p_ex_ok.returncode == 0
+            and "last 10 lines" in p_ex_ok.stdout
+            and "line_0_green" not in p_ex_ok.stdout
+            and "line_24_green" in p_ex_ok.stdout
+            and p_ex_fail.returncode == 1
+            and "last 35 lines" in p_ex_fail.stdout
+            and "ctx_6" in p_ex_fail.stdout
+        )
+
+    check(
+        "v8.1.0 Robustness (Evidence v2.1, Intel v2 & impact, streaming Data Lab, Docs Audit & exec-test rc=0 tail)",
+        ev81_ok and intel81_ok and data81_ok and bool(da81.get("ok")) and exec81_ok
+        and len(office_files) == 19 and max_lines < 220 and em_cnt632 == 0,
+        f"ev={ev81_ok} intel={intel81_ok} (fw={sorted(fw_names)} conf={sorted(conf_paths)} inf={sorted(inf_paths)} unk={sorted(unk_kinds)}) data={data81_ok} da={da81.get('issues')} exec={exec81_ok}",
     )
 
 

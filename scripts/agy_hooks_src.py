@@ -2630,13 +2630,14 @@ def handle_exec_test(argv: list[str]) -> int:
 
     lines = _compact_raw_output(output)
     highlights = [f"{idx}:{line}" for idx, line in enumerate(lines, 1) if TEST_ERR_RE.search(line)][:60]
-    tail = lines[-35:] if len(lines) > 35 else lines
+    tail_limit = 10 if (rc == 0 and not highlights) else 35
+    tail = lines[-tail_limit:] if len(lines) > tail_limit else lines
 
     out_lines = [f"[it-engine-lab] test run exit={rc} — full output saved to: {log_path}"]
     if highlights:
         out_lines.append("--- failure highlights ---")
         out_lines.extend(highlights)
-    out_lines.append("--- summary tail (last 35 lines) ---")
+    out_lines.append(f"--- summary tail (last {tail_limit} lines) ---")
     out_lines.extend(tail)
     filtered_txt = "\n".join(out_lines) + "\n"
     raw_bytes = len(output.encode("utf-8", errors="replace"))

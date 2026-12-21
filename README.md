@@ -1,12 +1,12 @@
 <div align="center">
 
 <a href="https://github.com/JoseOlannn/IT-engine">
-  <img src="assets/banner.svg" alt="IT Engine Lab v8.0.0 — Warm Editorial Craft Studio" width="100%" />
+  <img src="assets/banner.svg" alt="IT Engine Lab v8.1.0 — Warm Editorial Craft Studio" width="100%" />
 </a>
 
 <br /><br />
 
-[![Release](https://img.shields.io/badge/version-v8.0.0-5A9446?style=for-the-badge)](https://github.com/JoseOlannn/IT-engine)
+[![Release](https://img.shields.io/badge/version-v8.1.0-5A9446?style=for-the-badge)](https://github.com/JoseOlannn/IT-engine)
 [![CI](https://img.shields.io/github/actions/workflow/status/JoseOlannn/IT-engine/ci.yml?branch=main&style=for-the-badge&label=CI)](https://github.com/JoseOlannn/IT-engine/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-18181b?style=for-the-badge)](LICENSE)
 [![Python 3.11+ Stdlib](https://img.shields.io/badge/python-3.11%2B%20stdlib-334155?style=for-the-badge)](#requisitos-e-instalación)
@@ -60,8 +60,8 @@
 
 - **56 especialistas activos** en **7 departamentos** (Orquestador + **17 subagentes** reales + **38 roles** en **59 skills** y **11 reglas glob**), cubriendo desde arquitectura cloud/DevSecOps y CTO/Pre-Sales/Red Team/MLOps hasta **Marketing PM, Growth/SEO, Copywriting, Sales RevOps, Customer Success, Legal Tech y Finanzas**.
 - **Perfiles por uso (`--profile lean|tech|business|enterprise` + `.harness-profile.json` personalizado por repo) y Contexto de Marca ([`harness/company/BRAND-CONTEXT.md`](harness/company/BRAND-CONTEXT.md))**: instala solo ingeniería (`tech`), negocio/GTM (`business`), ultra-ligero (`lean`), empresa (`enterprise`) o un perfil custom con ahorro de tokens real.
-- **Motor único de esfuerzo y ruteo ([`scripts/routing_engine.py`](scripts/routing_engine.py))** (**`45/45` · `100%` calibrado**) que clasifica tareas desde **Bajo (`T0`)** hasta **Muy Alto (`T3 · /boost`)**, registrando transiciones `event: "route"`, estimando ahorro **FinOps USD** (`replay`) y persistiendo el esfuerzo durante todo el turno hasta `stop-gate`.
-- **Oficina Virtual Architectural Studio Control Center en Vivo** (**19 módulos** HTML/CSS/JS limpios, `< 220` líneas c/u, cero emojis, emblema SVG propio integrado, rotación 360° real, **Control v7.4: `Audit /80`, squads CEO + PDF 1-clic, `aria-live` y selector de modo `auto|dev|review|research`**, **selector de proyectos SDD**, **Abrir IDE**, **Exportar Reporte 1-clic**, **ahorro FinOps USD**, **Doctor**, **Token Audit**, **Handoff**, **simulador de Guardrails**, **lector de artefactos**, **copiado nativo al portapapeles del SO**, **Enviar al chat** y **tablero Kanban SDD**) conectada mediante **20 tools MCP (SEP-1865)** o servidor HTTP local (`--serve`).
+- **Motor único de esfuerzo y ruteo ([`scripts/routing_engine.py`](scripts/routing_engine.py))** (**`70/70` · `100%` calibrado**) que clasifica tareas desde **Bajo (`T0`)** hasta **Muy Alto (`T3 · /boost`)**, registrando transiciones `event: "route"`, estimando ahorro **FinOps USD** (`replay`) y persistiendo el esfuerzo durante todo el turno hasta `stop-gate`.
+- **Oficina Virtual Architectural Studio Control Center en Vivo** (**19 módulos** HTML/CSS/JS limpios, `< 220` líneas c/u, cero emojis, emblema SVG propio integrado, rotación 360° real, **Control v8.1: `Audit /80`, squads CEO + PDF 1-clic, `aria-live` y selector de modo `auto|dev|review|research`**, **selector de proyectos SDD**, **Abrir IDE**, **Exportar Reporte 1-clic**, **ahorro FinOps USD**, **Doctor**, **Token Audit**, **Handoff**, **simulador de Guardrails**, **lector de artefactos**, **copiado nativo al portapapeles del SO**, **Enviar al chat** y **tablero Kanban SDD**) conectada mediante **20 tools MCP (SEP-1865)** o servidor HTTP local (`--serve`).
 - **Gobernanza, Aprendizaje Continuo y Defensa Anti-Sabotaje**: **11 Artículos Constitucionales**, **124 guardrails** (`deny` / `force_ask`), protección de configs de linters (`PROTECTED_LINTER_CONFIGS`), anti-bypass Git consciente de comillas (`--no-verify` / `core.hooksPath`), perfiles de hooks (`minimal|standard|strict`) + reglas locales `.agents/hookify/*.md`, instintos atómicos v2 ([`scripts/harness_instincts.py`](scripts/harness_instincts.py)), Scorecard determinista `/80` ([`scripts/harness_audit.py`](scripts/harness_audit.py)), motor unificado de secretos ([`scripts/harness_secrets.py`](scripts/harness_secrets.py)), verificación SHA-256 (`drift --fix`), CLI instalable (`pyproject.toml` -> `it-engine`) y CI + Releases automáticos.
 
 <div align="center">
@@ -98,10 +98,11 @@ python scripts/harness_cli.py office --serve --open
 
 | Perfil (`--profile`) | Skills incluidas | Subagentes incluidos | Incluye `BRAND-CONTEXT.md` | Cuándo elegirlo |
 |---|---|---|---|---|
+| `--profile nano` *(mínimo estático)* | `3` (micro router `AGENTS.md`) | `3` | No | Repos mínimos donde cada token estático cuenta |
 | `--profile lean` *(ultra ligero)* | `10` (esenciales dev/QA/PM) | `6` | No | MVPs, repos pequeños y máximo ahorro de contexto estático |
-| `--profile tech` | `43` (solo ingeniería/cloud) | `15` | No | Microservicios, APIs, infra Terraform/K8s, scripts técnicos |
-| `--profile business` | `21` (negocio + GTM + SDD) | `7` (`gtm-strategist`, `business-analyst`, etc.) | Sí | Equipos de marketing, SEO, ventas B2B, soporte y finanzas |
-| `--profile enterprise` *(defecto)* | `50` (todos) | `17` (todos) | Sí | Startups, SaaS y productos completos de punta a punta |
+| `--profile tech` | `51` (solo ingeniería/cloud) | `15` | No | Microservicios, APIs, infra Terraform/K8s, scripts técnicos |
+| `--profile business` | `22` (negocio + GTM + SDD) | `7` (`gtm-strategist`, `business-analyst`, etc.) | Sí | Equipos de marketing, SEO, ventas B2B, soporte y finanzas |
+| `--profile enterprise` *(defecto)* | `59` (todos) | `17` (todos) | Sí | Startups, SaaS y productos completos de punta a punta |
 
 ---
 
@@ -109,7 +110,7 @@ python scripts/harness_cli.py office --serve --open
 
 | Entorno | Integración Incluida | Archivo / Puente Principal | Comando de Sincronización |
 |---|---|---|---|
-| **Google Antigravity IDE / App** | Hooks nativos, 17 subagentes, 54 skills, 11 reglas glob y MCP App | `.agents/` · `AGENTS.md` · `plugin/it-engine-lab/` | `python scripts/install_antigravity.py --install-plugin` |
+| **Google Antigravity IDE / App** | Hooks nativos, 17 subagentes, 59 skills, 11 reglas glob y MCP App | `.agents/` · `AGENTS.md` · `plugin/it-engine-lab/` | `python scripts/install_antigravity.py --install-plugin` |
 | **VS Code (Copilot & MCP)** | Servidor MCP `it-engine-office`, 8 tareas integradas e instrucciones glob | `.vscode/mcp.json` · `.vscode/tasks.json` · `.github/` | `python scripts/install_antigravity.py --ide-into "<repo>"` |
 | **Cursor** | Regla core permanente + 11 reglas `.mdc` por extensión + MCP | `.cursor/mcp.json` · `.cursor/rules/*.mdc` | `python scripts/install_antigravity.py --ide-into "<repo>"` |
 | **Gemini CLI** | Instrucciones en español y hooks `BeforeTool`/`AfterTool` | `GEMINI.md` · `.gemini/settings.json` | `python scripts/install_antigravity.py --ide-into "<repo>"` |
@@ -196,7 +197,7 @@ El módulo unificado [`scripts/routing_engine.py`](scripts/routing_engine.py) ev
 | Tier | Modelo Google / UI | Esfuerzo | Slot API (`invoke_subagent`) | Gemini CLI / Claude / Codex | Cuándo se activa |
 |---|---|---|---|---|---|
 | `T0` | **Gemini 4 Hydrogen** | **Bajo** (`low`) | `flash_lite` | `gemini-2.5-flash-lite` · `haiku` · `gpt-5-mini` | Docs desde evidencia, typos, formato, runbooks, `/retro` |
-| `T1_fast` | **Gemini 4 Argon** | **Bajo-Medio** (`low_medium`) | `flash` | `gemini-2.5-flash` · `sonnet` · `gpt-5-codex-mini` | Búsquedas rápidas, SQL S, credenciales read-only, FinOps |
+| `T1_fast` | **Gemini Helium** *(alias legado `argon`)* | **Bajo-Medio** (`low_medium`) | `flash` | `gemini-2.5-flash` · `sonnet` · `gpt-5-codex-mini` | Búsquedas rápidas, SQL S, credenciales read-only, FinOps |
 | `T1` | **Gemini 4 Neon** | **Medio** (`medium`) | `flash` | `gemini-2.5-flash` · `sonnet` · `gpt-5-codex` | Implementación S/M, bugs estándar, UI/UX, tests, mobile |
 | `T2` | **Gemini 4 Carbon** | **Alto** (`high`) | `pro` | `gemini-2.5-pro` · `opus` · `gpt-5` | Orquestador, Fases 1–3, `architect`, seguridad, `debugger`, `critic`, `evaluator` |
 | `T3` | **Gemini 4 Carbon + `/boost`** | **Muy Alto** (`very_high`) | `pro` | `gemini-2.5-pro` · `fable` · `gpt-5` | `prod`, `iam`, `delete`, incidentes `SEV1`, rollback o escalado tras 2 fallos |
@@ -227,7 +228,7 @@ Interfaz limpia sin saturación visual (**paleta Warm Editorial Craft / Lumire**
 
 - **Identidad propia y barra superior responsiva**: emblema SVG de IT Engine Lab integrado en [`topbar.html`](assets/office/components/topbar.html) con accesos rápidos **`Doctor`** y **`Handoff`**, y en el encabezado de Flujo 2D ([`ui-flow.js`](assets/office/js/ui-flow.js)).
 - **Estudio Isométrico 3D con Rotación 360° Real + Minimapa RADAR**: `pushPrism()` realiza *back-face culling* en los 4 cuadrantes, minimapa click-to-pan sin solapamiento con `#room-bar`/`#live-banner`, controles **`Rot -45` / `Rot +45` / `0 deg`**, zoom **`-` / `+`**, atajos `1`–`7`, `Q`/`E`, `0`, `+`/`-`, `Espacio`, `F`, `/` y `Esc`.
-- **Control Center Interactivo (`ui-actions.js`)**: **Ejecutar Doctor**, **Verificar G1-G7**, **Auditar Tokens**, **Generar/Copiar `HANDOFF.md`**, **Simulador dry-run de Guardrails (120 reglas)**, **visor de artefactos read-only**, **Tablero Kanban SDD** y botones **`Copiar prompt`** (portapapeles nativo OS vía `office_copy_text` / `/api/copy`) + **`Enviar al chat`** (SEP-1865 `ui/message`), con caché `_UI_CACHE` inmune al polling de `1.5s`.
+- **Control Center Interactivo (`ui-actions.js`)**: **Ejecutar Doctor**, **Verificar G1-G7**, **Auditar Tokens**, **Generar/Copiar `HANDOFF.md`**, **Simulador dry-run de Guardrails (124 reglas)**, **visor de artefactos read-only**, **Tablero Kanban SDD** y botones **`Copiar prompt`** (portapapeles nativo OS vía `office_copy_text` / `/api/copy`) + **`Enviar al chat`** (SEP-1865 `ui/message`), con caché `_UI_CACHE` inmune al polling de `1.5s`.
 - **Sincronización Live MCP (`plugin_data` + `plugin-data`)**: `mcp-bridge.js` detecta correctamente iframes MCP (`isStandaloneHttp()`), conecta vía `ui/initialize` y consulta `office_get_state` cada `1.5s` sin perder el foco al escribir.
 
 Manual completo de controles en [`docs/OFICINA-VIRTUAL.md`](docs/OFICINA-VIRTUAL.md).
@@ -261,9 +262,9 @@ Ejemplo de salida real observada:
 
 ## Optimización de Tokens y Benchmark Real
 
-Para maximizar la eficiencia sin eliminar ninguna capacidad (los **17 subagentes, 54 skills**, 11 reglas, **124 guardrails** y 5 hooks siguen activos), el harness aplica **Modo Silencioso**, **router comprimido**, **compactación de descripciones (`<= 85` chars)**, **auto-handoff** y **Política Eco de subagentes**.
+Para maximizar la eficiencia sin eliminar ninguna capacidad (los **17 subagentes, 59 skills**, 11 reglas, **124 guardrails** y 5 hooks siguen activos), el harness aplica **Modo Silencioso**, **router comprimido**, **compactación de descripciones (`<= 85` chars)**, **auto-handoff** y **Política Eco de subagentes**.
 
-Medición reproducible contra el baseline pre-optimización (`git:97427ec`, ~4 bytes/token con saltos LF normalizados):
+Medición histórica reportada contra el baseline pre-optimización (`git:97427ec`, ~4 bytes/token con saltos LF normalizados; conservar como referencia histórica hasta re-ejecutar benchmark):
 
 | Métrica | Antes (`97427ec`) | Ahora (`v6.2.0`) | Ahorro Medido |
 |---|---:|---:|---:|
@@ -285,7 +286,7 @@ El ahorro estático (**`-70.9%`**) baja el costo fijo de entrada, pero **la mayo
 
 1. **Abre un chat nuevo por tarea (o usa `/compact` cada `10–15` turnos):** en cualquier modelo LLM, cada llamada a herramientas reenvía todo el historial del chat; un cambio en un chat corto gasta una fracción mínima frente a una sesión larga acumulada.
 2. **Desactiva plugins externos sin uso en *Plugins Manager*:** si estás programando o trabajando marketing, apaga temporalmente plugins pesados de otros dominios (p. ej. ciencia/biología/Android), ya que inyectan sus skills en cada turno y dentro de cada subagente.
-3. **Evita doble carga Workspace + Plugin global dentro de este repo:** cuando editas *este mismo repositorio* (que ya tiene `.agents/`), puedes pausar el plugin global con `python scripts/install_antigravity.py --uninstall-plugin` (evita cargar `100` skills duplicadas) y reactivarlo con `--install-plugin` para tus demás proyectos. Ejecuta `python scripts/harness_cli.py health` para verificar `[AVISO Tokens]` (`duplicate_plugin_active`).
+3. **Evita doble carga Workspace + Plugin global dentro de este repo:** cuando editas *este mismo repositorio* (que ya tiene `.agents/`), puedes pausar el plugin global con `python scripts/install_antigravity.py --pause-plugin` (evita cargar `118` skills duplicadas: `59`×2) y reactivarlo con `--resume-plugin` para tus demás proyectos. Ejecuta `python scripts/harness_cli.py health` para verificar `[AVISO Tokens]` (`duplicate_plugin_active`).
 4. **Reserva `/plan`, `/protocol` y `critic` (`pro`) para hitos reales:** para correcciones puntuales y tareas `S`/`M`, pide el cambio directo para que trabaje el **Modo Silencioso** (`3–6` líneas, sin narración intermedia) y la **Política Eco** (sin abrir subagentes redundantes).
 
 Comandos clave de diagnóstico:
@@ -299,7 +300,7 @@ Comandos clave de diagnóstico:
 
 - **11 Artículos Constitucionales ([`CONSTITUTION.md`](CONSTITUTION.md))**: evidencia obligatoria (`UNVERIFIED` cuando falta comprobación), especificación antes de implementación, compuerta humana en acciones destructivas o producción y cero secretos en chat o commits.
 - **124 Guardrails ([`harness/restrictions/critical-actions.txt`](harness/restrictions/critical-actions.txt)) + Anti-Sabotaje**: interceptan comandos destructivos/sensibles (`deny` / `force_ask`), cubren cloud/SaaS modernos (`supabase`, `gh secret delete`, `git push --mirror`, `stripe --live`, `twine`, `npm publish --access public`, `Remove-Az*`), protegen configuraciones de linters existentes (`PROTECTED_LINTER_CONFIGS`), bloquean bypass Git (`--no-verify` / `core.hooksPath` / `HUSKY=0`) con análisis consciente de comillas, bloquean `.env`/llaves y validan sintaxis/debug residual al cierre.
-- **Pipeline Continuo y Releases ([`.github/workflows/ci.yml`](.github/workflows/ci.yml) · [`.github/workflows/release.yml`](.github/workflows/release.yml))**: ejecuta automáticamente `--check`, `--test` (suite paralela + E2E Node.js + HTTP Control Center + geometría) y `run_evals_offline.py` (`10/10`, **`45/45` prompts calibrados**) en matriz Linux + Windows, y empaqueta GitHub Releases en tags `v*`.
+- **Pipeline Continuo y Releases ([`.github/workflows/ci.yml`](.github/workflows/ci.yml) · [`.github/workflows/release.yml`](.github/workflows/release.yml))**: ejecuta automáticamente `--check`, `--test` (suite paralela + E2E Node.js + HTTP Control Center + geometría) y `run_evals_offline.py` (`11/11`, **`70/70` prompts calibrados**) en matriz Linux + Windows, y empaqueta GitHub Releases en tags `v*`.
 
 ---
 
@@ -336,6 +337,20 @@ python scripts/harness_cli.py sync-issues [--apply]                # Sincronizar
 python scripts/harness_cli.py upgrade <repo> [--apply]             # Actualizar harness preservando specs y estado
 python scripts/harness_cli.py cost-report [--json]                 # Reporte FinOps y ahorro en logs de pruebas
 python scripts/benchmark_tokens.py [--json]                        # Medición exacta de ahorro de tokens vs baseline
+python scripts/harness_cli.py analyze [repo] [--write] [--json]    # Project Intel v2: lenguajes, frameworks, hotspots, fan-in
+python scripts/harness_cli.py impact <archivo> [--json]            # Change Impact Analyzer (confirmadas/inferidas/desconocidas + tests)
+python scripts/harness_cli.py eval run|compare [--out PATH]        # Evaluation Lab L1-L3 (Scenarios A-E) y detección de regresiones
+python scripts/harness_cli.py data profile|quality|schema|sql-lint # Data Lab streaming (MAX_EXACT_DISTINCT=10_000, SHA-256 dups)
+python scripts/harness_cli.py evidence list|record [--gate G5]     # Evidence Engine v2.1 (SHA completo + huella worktree)
+python scripts/harness_cli.py run create|list|show|next|pause|...  # Task Graph DAG, checkpoints y aprobaciones SHA-256
+python scripts/harness_cli.py memory add|query|prune --project P   # Memoria aislada por proyecto (anti-secretos / anti-poisoning)
+python scripts/harness_cli.py inventory [--json]                   # Inventario real en vivo desde disco
+python scripts/harness_cli.py docs audit [--json]                  # Auditoría de consistencia README/CHANGELOG/inventario
+python scripts/harness_cli.py doctor --deep [--json]               # Diagnóstico integral (validate, drift, EOL, refs, docs, Office)
+python scripts/harness_cli.py company show|init                    # Contexto empresarial BRAND-CONTEXT.md
+python scripts/harness_cli.py squad list|run|export                # Squads multi-departamento y export HTML/PDF
+python scripts/harness_cli.py eco [--plan|--bench|--profile-auto]  # Diagnóstico y benchmark de ahorro de tokens
+python scripts/harness_cli.py ship <repo> [--profile auto|nano|..] # Onboarding 1-comando con deduplicación automática
 python scripts/harness_cli.py install-git-hooks                    # Instalar pre-commit bloqueador de secretos
 ```
 
@@ -347,7 +362,13 @@ python scripts/harness_cli.py install-git-hooks                    # Instalar pr
 2. **Añadir un rol o skill nuevo:** crea `.agents/skills/<nombre>/SKILL.md` (o registra en `scripts/extra_pack_v4.py`), añádelo al roster de `scripts/office_data.py` + `assets/office/js/roster.js` + `assets/office/js/config.js`, y ejecuta `python scripts/install_antigravity.py --test` para comprobar paridad 1-a-1 y distancia `>= 1.1`.
 3. **Añadir reglas a `scripts/routing_engine.py`:** todas las interfaces (`agy_hooks_src.py`, `harness_cli.py`, `office_data.py`) heredan automáticamente cualquier ajuste al estar centralizado.
 
-### Changelog Resumido (`v4.1` → `v7.1`, detalle completo en [`CHANGELOG.md`](CHANGELOG.md))
+### Changelog Resumido (`v4.1` → `v8.1`, detalle completo en [`CHANGELOG.md`](CHANGELOG.md))
+- **`v8.1.0` (Robustez · Evidence v2.1, Intel v2 & Impact, Data Lab Streaming & Docs Audit)**: **Evidence Engine v2.1** con SHA completo de `HEAD`, huella SHA-256 real del contenido staged/unstaged/untracked (excluyendo `harness/state/`) y estados `valid`/`stale`/`unverifiable`; **Project Intel v2** (detección de 12 frameworks + imports JS/TS con aliases `tsconfig`/`jsconfig`/framework) y **`it-engine impact <archivo>`** (dependientes confirmados/inferidos/desconocidos y tests candidatos, explícitamente no exhaustivo); **Data Lab streaming** para CSV/TSV/JSON/JSONL con `MAX_EXACT_DISTINCT = 10_000` y hashes SHA-256 acotados; `audit_docs_consistency()` endurecido + validación cruzada `README`/`CHANGELOG`/inventario; recorte de tail de `exec-test` a 10 líneas cuando `rc == 0` sin errores. *(Backlog futuro `v8.2.0` Ultra-Eco v4: guardrail de lecturas grandes, AST slice, pruning real de skills, consolidación MCP, Context Pack, compresión general, Prompt Cache y ampliación de `token-audit`.)*
+- **`v8.0.0` (Project Understanding Engine, Evaluation Lab L1–L3 & Data Lab)**: `it-engine analyze`, `eval run|compare` (Scenarios A–E en repos git aislados) y `data profile|quality|schema|sql-lint`.
+- **`v7.5.0` (Task Graph DAG, SHA-256 Approvals & Isolated Memory)**: `harness_runs.py`, `harness_memory.py` y Run Monitor en Oficina Virtual.
+- **`v7.4.0` (Evidence Engine v2, Router 2.0 & Live Inventory)**: `evidence.jsonl`, **`70` prompts categorizados** (`explain_route`), `inventory` y `docs audit`.
+- **`v7.3.0` (role-ux-ui WCAG 2.2 AA, Ultra-Eco v3 & Modular Doctor)**: `docker/k8s` compaction, `ship --no-duplicate`, `eco --bench`, export PDF 1-clic y `harness_doctor.py`.
+- **`v7.2.0` (38 Roles / 56 Especialistas, 6 Squads & 9 Workflows)**: `company_pack_v7.py` (`cto-advisor`, `presales-solutions`, `scrum-delivery`, `pentester-redteam`, `mlops-platform`), squads `rfp`/`redteam` y `doctor --deep`.
 - **`v7.1.0` (Full IT Company OS · 4/4 Workflows, CEO Form, `ship` & 24 Tasks)**: workflows nativos completos (`company_launch_squad.py`, `company_audit_client_squad.py` -> **`7` workflows AST**), **20 tools MCP** (`office_set_company` + visor seguro `squad:<archivo>.md` y `POST /api/company`), formulario de empresa y lista clicable de entregables en Oficina Virtual, comando 1-clic **`it-engine ship <repo>`**, wizard `[7..9]`, **24 tareas VS Code** duales `python3`/`python` y portada `assets/banner.svg` `RELEASE v7.1.0`.
 - **`v7.0.0` (IT Company OS & CI Fix)**: los **33 `role-*`** enriquecidos como playbooks ejecutables (`Entrada mínima`, `Entregable estándar`, `Checklist`, `Handoff`, **0 tokens extra/turno**), onboarding empresarial `it-engine company init|show` ([`scripts/harness_company.py`](scripts/harness_company.py)), **4 Squads multi-departamento** (`proposal`, `launch`, `incident`, `audit-client`) + 2 workflows `run_workflow`, **certificación `33/33` roles** en `run_evals_offline.py` (`11/11`), panel **CEO · Squads Empresa TI** en Oficina Virtual (**19 tools MCP** incl. `office_run_squad`) y fix de CI en `ubuntu-latest` + `windows-latest`.
 - **`v6.6.0` (Dynamic `agy models`, `Gemini Helium`, Nano Zero-Noise & Multi-Project Sync)**: detección automática en vivo de modelos reales vía `agy models` (`Helium`, `Hydrogen`, `Neon`, `Carbon`, `Orchestrator`, `Claude 5.5` — caché 5 min en [`scripts/runtime_detector.py`](scripts/runtime_detector.py)), upgrade `T1_fast` **`Gemini 4 Argon -> Gemini Helium`** con alias retrocompatible, perfil **`--profile nano`** (`3` skills, `3` subagentes, `AGENTS.md <= 700B` ≈ `~340 tok/turno`), **Hooks Cero-Ruido** por defecto (`IT_ENGINE_LAB_VERBOSE_HOOKS=1` opt-in), **dieta de schemas MCP** (~55% menos bytes en 18 tools), `it-engine eco --plan` copy-ready, fix multi-proyecto en [`scripts/office_data.py`](scripts/office_data.py) (`normcase` Windows + aislamiento sin fuga de estado + indicador `live_active`), y UI Oficina sin recortes (`#topbar`/`.ins-head`/`.card-row`).
@@ -372,7 +393,7 @@ python scripts/harness_cli.py install-git-hooks                    # Instalar pr
 ## Estructura del Repositorio
 
 ```text
-├── .agents/                        # Configuración nativa Antigravity (17 agentes, 54 skills, 11 reglas, hooks)
+├── .agents/                        # Configuración nativa Antigravity (17 agentes, 59 skills, 11 reglas, hooks)
 ├── .cursor/ · .gemini/ · .vscode/ · .github/   # Puentes Multi-IDE, MCP y workflow CI
 ├── assets/
 │   ├── logo.svg                    # Emblema Architectural Studio (256x256, usado también en plugin.json)
@@ -386,16 +407,23 @@ python scripts/harness_cli.py install-git-hooks                    # Instalar pr
 │   ├── harness/                        # Protocolo SDD, routing.yaml, company/BRAND-CONTEXT.md, guardrails y estado
 ├── plugin/it-engine-lab/           # Paquete autocontenido distribuible para Antigravity Plugin Manager
 ├── scripts/
-│   ├── harness_meta.py             # SSOT de versión (6.5.0), perfiles (+ .harness-profile.json) y sync/drift SHA-256
+│   ├── harness_meta.py             # SSOT de versión (8.1.0), perfiles (+ .harness-profile.json) y sync/drift SHA-256
+│   ├── harness_doctor.py           # Inventario real, audit_docs_consistency() y doctor --deep
+│   ├── harness_evidence.py         # Evidence Engine v2.1 (SHA completo + huella SHA-256 worktree + valid/stale/unverifiable)
+│   ├── harness_runs.py             # Task Graph DAG, Run Ledger y aprobaciones SHA-256
+│   ├── harness_memory.py           # Memoria aislada por proyecto (anti-secretos / anti-poisoning)
+│   ├── harness_intel.py            # Project Intel v2 (frameworks + JS/TS aliases) y Change Impact Analyzer
+│   ├── harness_eval_lab.py         # Evaluation Lab L1-L3 (Scenarios A-E + compare)
+│   ├── harness_data_lab.py         # Data Engineering Lab streaming (MAX_EXACT_DISTINCT=10_000, SHA-256 dups)
 │   ├── runtime_detector.py         # Detector read-only de runtimes locales, modelo real y cache (transcript.jsonl)
 │   ├── harness_ui.py               # Motor ANSI colorizado, tablas Unicode/ASCII y barras FinOps (100% stdlib)
 │   ├── harness_secrets.py          # Motor unificado de secretos (hooks + G4 + pre-commit)
 │   ├── harness_hookify.py          # Perfiles de hooks (minimal|standard|strict) y reglas .agents/hookify/*.md
 │   ├── harness_instincts.py        # Instintos atómicos v2 (0.3-0.9, project/global, promote, evolve)
 │   ├── harness_audit.py            # Scorecard determinista /80 en 8 categorías + top_actions
-│   ├── routing_engine.py           # Motor único de esfuerzo Gemini 4 (45/45) y descubrimiento SHA-256 plugin_data
+│   ├── routing_engine.py           # Motor único de esfuerzo Gemini 4 (70/70) y descubrimiento SHA-256 plugin_data
 │   ├── agy_hooks_src.py            # Motor de hooks UTF-8/ASCII seguro + config-protection + anti-bypass + cooldown 45s
-│   ├── office_mcp_server.py        # Servidor MCP App SEP-1865 (18 tools incl. runtimes, checkpoint, hook-profile, instincts, workspace, audit, mode)
+│   ├── office_mcp_server.py        # Servidor MCP App SEP-1865 (20 tools incl. squad, company, runtimes, checkpoint, audit, mode)
 │   ├── office_data.py              # Colector de telemetría viva, FinOps USD y rutas recientes
 │   ├── render_office_snapshot.py   # Compilador en memoria de los 19 módulos de oficina
 │   ├── harness_cli.py              # CLI universal (instalable globalmente como `it-engine` en Linux/Windows/macOS)
@@ -404,10 +432,10 @@ python scripts/harness_cli.py install-git-hooks                    # Instalar pr
 │   ├── enterprise_pack_v5.py       # Pack empresarial (7 roles marketing/legal/finanzas + 2 subagentes)
 │   ├── build_antigravity_harness.py # Constructor workspace + plugin + multi-IDE (VS Code python3/python)
 │   ├── install_antigravity.py      # Doctor (--check), batería (--test), shims `--install-cli` e instalador (--ide-into / --into)
-│   ├── run_evals_offline.py        # 10 evaluaciones constitucionales offline (45 prompts calibrados)
-│   └── test_hooks.py / test_v5_features.py / test_v6_features.py  # Suite completa (271+ pruebas + E2E Node.js)
+│   ├── run_evals_offline.py        # 11 evaluaciones constitucionales offline (70 prompts calibrados)
+│   └── test_hooks.py / test_v5_features.py / test_v6_features.py  # Suite completa (282 pruebas + E2E Node.js)
 ├── pyproject.toml                  # Empaquetado opcional CLI `it-engine` (0 dependencias externas)
-├── CHANGELOG.md                    # Historial completo de versiones v4.0 -> v6.0
+├── CHANGELOG.md                    # Historial completo de versiones v4.0 -> v8.1
 ├── AGENTS.md                       # Router principal (< 24 KB)
 ├── CONSTITUTION.md                 # 11 Artículos Constitucionales vinculantes
 ├── GEMINI.md                       # Instrucciones para Gemini CLI

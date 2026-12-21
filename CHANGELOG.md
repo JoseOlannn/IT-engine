@@ -2,6 +2,20 @@
 
 All notable changes to **IT Engine Lab** are documented in this file.
 
+## [8.1.0] - 2026-12-21
+### Added & Improved
+- **Docs Audit & README Sync (`scripts/harness_doctor.py`, `README.md`, `docs/*.md`, `assets/banner.svg`, `pyproject.toml`)**: Synchronized stale active counts against live disk inventory (`59` skills, `38` roles, `56` Office specialists, `124` guardrails, `20` MCP tools, `11/11` evals, `70/70` calibrated prompts, `Gemini Helium` with legacy `argon` alias, exact profile counts `nano=3/lean=10/tech=51/business=22/enterprise=59`). Hardened `audit_docs_consistency()` to catch stale references while preserving historical changelog/benchmark rows and cross-check active version across `README.md` badge, `CHANGELOG.md`, and `HARNESS_VERSION`.
+- **Evidence Engine v2.1 (`scripts/harness_evidence.py`, `scripts/harness_gates.py`, `scripts/harness_cli.py`)**: Stores full 40-char `HEAD` SHA and SHA-256 content fingerprint of staged blobs, live unstaged edits, and relevant untracked files (excluding `harness/state/`). Evaluates evidence strictly as `valid`, `stale`, or `unverifiable` so editing already-modified files invalidates evidence while writing logs/handoffs/evidence under `harness/state/` does not.
+- **Project Intel v2 & Change Impact Analyzer (`scripts/harness_intel.py`, `scripts/harness_cli.py`)**: Detects 12 frameworks (`React`, `Next.js`, `Vue`, `Angular`, `Django`, `FastAPI`, `Flask`, `Express`, `NestJS`, `Spring`, `Go`, `Rust`), parses JS/TS imports and aliases (`tsconfig.json`/`jsconfig.json`/`package.json#imports` confirmed; framework configs inferred), and adds `it-engine impact <file>` reporting `confirmed_dependents`, `inferred_dependents`, `unknown_dependencies`, and `candidate_tests` with explicit `is_exhaustive = False`.
+- **Data Engineering Lab Streaming (`scripts/harness_data_lab.py`)**: Streams `.csv`, `.tsv`, `.jsonl`, and `.json` (incremental `raw_decode` array parser) without loading full datasets into RAM; uses O(1) numeric accumulators, `MAX_EXACT_DISTINCT = 10_000` (`distinct_capped`/`distinct_exact`/`distinct_note`), and bounded SHA-256 row digests (`MAX_EXACT_DUPLICATE_HASHES = 100_000`) with explicit `exact_results` and `limitations` reporting.
+- **Clean-Run `exec-test` Tail Trim (`scripts/agy_hooks_src.py`)**: Reduces `exec-test` summary tail from `35` to `10` lines strictly when `rc == 0` and no error highlights exist; preserves full `35`-line tail and all highlights on failures/warnings.
+- **Test #25 (`scripts/test_v6_features.py`)**: Covers Evidence v2.1 (clean, `harness/state/`, unstaged re-edit, staged, untracked, HEAD change, non-git), Project Intel v2 + `impact` CLI, Data Lab streaming + capped distinct/duplicate reporting, Docs Audit, and `exec-test` tail trim.
+
+### Known Limitations & Backlog (`v8.2.0` Ultra-Eco v4 — not yet implemented)
+- `it-engine impact` is static and explicitly NOT exhaustive (`is_exhaustive = False`) for runtime DI, reflection, dynamic imports, or non-Python/JS/TS consumers.
+- Data Lab distinct counts and duplicate checks become explicitly marked lower bounds when `MAX_EXACT_DISTINCT` (`10_000`) or `MAX_EXACT_DUPLICATE_HASHES` (`100_000`) is exceeded.
+- Deferred to `v8.2.0` backlog: large-read guardrail, AST outline & symbol slice, physical skill pruning, MCP tool consolidation, Impact Context Pack, general output compression, Prompt Cache hygiene, and full `token-audit` overhead measurement.
+
 ## [8.0.0] - 2026-12-21
 ### Added & Improved
 - **Project Understanding Engine (`scripts/harness_intel.py`, `it-engine analyze`)**: Zero-token static architecture analyzer for any repository — detects languages/LOC, manifests, entry points, monolith hotspots (`>600L`), internal Python import fan-in, risks, recommendations, and writes `REPO-INTEL.md` (`--write`).

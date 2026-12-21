@@ -100,7 +100,7 @@ Orchestrator for **IT Engine Lab**. Pick the right role skill, subagent and chea
 - **Skills (59), Subagents (17) & Gemini 4 Tiers**
 - **38 `role-*`** (30 tech + 8 business/GTM) + **21 cross-cutting** (`--profile tech|business|enterprise|lean|nano`).
 - **Tiers**: `T0` Hydrogen (`flash_lite`: docs/copy/`/retro`) · `T1_fast` Helium (`flash`: research/FinOps/creds) · `T1` Neon (`flash`: `S/M` code/tests/UX) · `T2` Carbon (`pro`: G1–G3/`architect`/`critic`/sec/`debugger`/`evaluator`) · `T3` Carbon+`/boost` (`prod`/`IAM`/SEV1).
-- **CLI** (`python scripts/harness_cli.py` o `it-engine`): `wizard|ship|doctor|analyze|eval|data|evidence|run|memory|inventory|docs|health|drift|company|squad|eco|models --detect|projects|token-audit|handoff|audit|mode|hook-profile|hookify|instinct|checkpoint|start|gate check|map|budget|report|replay|new-skill|new-agent|dedup|upgrade|route|guard|office --serve --open`.
+- **CLI** (`python scripts/harness_cli.py` o `it-engine`): `wizard|ship|doctor|analyze|impact|eval|data|evidence|run|memory|inventory|docs|health|drift|company|squad|eco|models --detect|projects|token-audit|handoff|audit|mode|hook-profile|hookify|instinct|checkpoint|start|gate check|map|budget|report|replay|new-skill|new-agent|dedup|upgrade|route|guard|office --serve --open`.
 """
 
 
@@ -1490,7 +1490,7 @@ def build_multi_ide_bridges(root: Path) -> None:
     gemini_md = (
         f"# IT Engine Lab — Gemini CLI / Multi-IDE (v{HARNESS_VERSION})\n\n"
         "Sigue `CONSTITUTION.md` y `AGENTS.md` (`harness/models/routing.yaml`). Respuesta silenciosa: 3-6 líneas.\n"
-        "CLI (`python scripts/harness_cli.py` | `it-engine`): `wizard|ship|doctor|health|drift|projects|token-audit|handoff|audit|mode|instinct|checkpoint|start|gate check|map|budget|report|replay|new-skill|new-agent|dedup|upgrade|route|guard|office --serve --open`\n"
+        "CLI (`python scripts/harness_cli.py` | `it-engine`): `wizard|ship|doctor|analyze|impact|eval|data|evidence|health|drift|start|gate check|audit|token-audit|handoff|office --serve --open`\n"
     )
     (root / "GEMINI.md").write_text(gemini_md, encoding="utf-8", newline="\n")
 

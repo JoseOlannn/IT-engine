@@ -1,4 +1,4 @@
-# Oficina Virtual — Architectural Studio Control Center (`v8.0.0 Enterprise`)
+# Oficina Virtual — Architectural Studio Control Center (`v8.1.0 Enterprise`)
 
 Visualiza en tiempo real a los **56 especialistas del equipo** en **7 departamentos** (incluyendo el ala **Growth, Marketing y Negocio**), 6 Squads CEO (`proposal`, `launch`, `incident`, `audit-client`, `rfp`, `redteam`) y los niveles de esfuerzo de Gemini 4.
 

@@ -61,14 +61,34 @@ def audit_docs_consistency(harness_root: Path) -> dict[str, Any]:
 
     root = harness_root.resolve()
     inv = collect_real_inventory(root)
+    evals_f = root / "scripts" / "run_evals_offline.py"
+    evals_prompts = 0
+    if evals_f.is_file():
+        ev_src = evals_f.read_text(encoding="utf-8", errors="replace")
+        # Count CALIBRATED_PROMPTS entries or regex fallback from run_evals_offline.py
+        m_list = _re.search(r"CALIBRATED_PROMPTS\s*=\s*\[(.*?)\]", ev_src, _re.S)
+        if m_list:
+            evals_prompts = len(_re.findall(r"^\s*\(", m_list.group(1), _re.M))
+        else:
+            m_cnt = _re.search(r"calibrated-routing-(\d+)-prompts", ev_src)
+            if m_cnt:
+                evals_prompts = int(m_cnt.group(1))
     stale_patterns = [
         (_re.compile(r"\bv5\.6\.0\b"), f"stale version v5.6.0 (real: v{inv['version']})"),
         (_re.compile(r"\b108 policy rules\b", _re.I), f"stale 108 policy rules (real: {inv['guardrails']})"),
+        (_re.compile(r"\b120 (?:reglas|guardrails)\b", _re.I), f"stale 120 rules/guardrails (real: {inv['guardrails']})"),
         (_re.compile(r"\b51 [Ee]specialistas\b"), f"stale 51 especialistas (real: {inv['specialists_office']})"),
         (_re.compile(r"\b33 roles\b", _re.I), f"stale 33 roles (real: {inv['roles']})"),
+        (_re.compile(r"\b54 skills\b", _re.I), f"stale 54 skills (real: {inv['skills']})"),
+        (_re.compile(r"`50` \(todos\)"), f"stale 50 enterprise skills (real: {inv['skills']})"),
         (_re.compile(r"\b13 tools MCP\b", _re.I), f"stale 13 tools MCP (real: {inv['mcp_tools']})"),
-        (_re.compile(r"\b18 tools MCP\b", _re.I), f"stale 18 tools MCP (real: {inv['mcp_tools']})"),
+        (_re.compile(r"\b18 tools(?: MCP)?\b", _re.I), f"stale 18 tools MCP (real: {inv['mcp_tools']})"),
+        (_re.compile(r"\bGemini 4 Argon\b"), "stale Gemini 4 Argon (real: Gemini Helium)"),
+        (_re.compile(r"\b10/10\b.*evaluaciones|\b10 evaluaciones\b", _re.I), "stale 10 evals count (real: 11)"),
     ]
+    if evals_prompts >= 70:
+        stale_patterns.append((_re.compile(r"\b45/45\b"), f"stale 45/45 prompts (real: {evals_prompts}/{evals_prompts})"))
+
     issues: list[dict[str, Any]] = []
     targets: list[tuple[Path, int | None]] = [(root / "README.md", None), (root / "scripts" / "harness_cli.py", 25)]
     if (root / "docs").is_dir():
@@ -84,12 +104,39 @@ def audit_docs_consistency(harness_root: Path) -> dict[str, Any]:
         rel = fp.relative_to(root).as_posix()
         for ln_no, ln in enumerate(lines, 1):
             st = ln.strip()
-            # Skip historical changelog bullets in README.md (e.g. "- **`v6.2.0`...")
-            if fp.name == "README.md" and _re.match(r"^-\s+\*\*`v[0-6]\.|^-\s+\*\*`v7\.[0-2]\.", st):
+            # Skip historical changelog bullets in README.md (e.g. "- **`v6.2.0`...") and historical benchmark table rows
+            if fp.name == "README.md" and (
+                _re.match(r"^-\s+\*\*`v[0-7]\.|^-\s+\*\*`v8\.0\.", st)
+                or "97427ec" in ln
+                or "v6.2.0" in ln and "|" in ln
+                or "alias legado `argon`" in ln
+            ):
                 continue
             for rx, msg in stale_patterns:
                 if rx.search(ln):
                     issues.append({"file": rel, "line": ln_no, "issue": msg})
+
+    # Cross-check active version across README badge, CHANGELOG top heading, and HARNESS_VERSION
+    readme_f = root / "README.md"
+    changelog_f = root / "CHANGELOG.md"
+    if readme_f.is_file():
+        rtxt = readme_f.read_text(encoding="utf-8", errors="replace")
+        m_rm = _re.search(r"version-v(\d+\.\d+\.\d+)-", rtxt)
+        if m_rm and m_rm.group(1) != inv["version"]:
+            issues.append({
+                "file": "README.md",
+                "line": 1,
+                "issue": f"badge version v{m_rm.group(1)} != HARNESS_VERSION v{inv['version']}",
+            })
+    if changelog_f.is_file():
+        ctxt = changelog_f.read_text(encoding="utf-8", errors="replace")
+        m_cl = _re.search(r"^## \[(\d+\.\d+\.\d+)\]", ctxt, _re.M)
+        if m_cl and m_cl.group(1) != inv["version"]:
+            issues.append({
+                "file": "CHANGELOG.md",
+                "line": 1,
+                "issue": f"top release [{m_cl.group(1)}] != HARNESS_VERSION [{inv['version']}]",
+            })
     return {"ok": len(issues) == 0, "inventory": inv, "issues": issues}
 
 

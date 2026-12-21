@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""IT Engine Lab — Universal Cross-IDE / Multi-CLI Utility CLI (v8.0.0).
+"""IT Engine Lab — Universal Cross-IDE / Multi-CLI Utility CLI (v8.1.0).
 
 Works standalone in any terminal, VS Code Tasks, Cursor, Gemini CLI, Antigravity CLI (agy),
 Claude Code, Codex, or CI pipelines using pure Python 3 stdlib.
@@ -9,6 +9,12 @@ Subcommands:
   models                          Show Gemini 4 hierarchy (Hydrogen/Helium/Neon/Carbon) & multi-runtime table
   route [description]             Resolve deterministic model tier & runtime alias from routing.yaml
   guard "<command>"               Evaluate a shell command against 124 policy rules & secrets hygiene
+  analyze [repo] [--write]        Project Intel v2: languages, frameworks, hotspots, local imports & risks
+  impact <file> [--json]          Change Impact Analyzer: confirmed/inferred/unknown dependents & candidate tests
+  eval run|compare                Evaluation Lab L1-L3 (Scenarios A-E) & regression compare
+  data profile|quality|schema|... Streaming Data Engineering Lab (MAX_EXACT_DISTINCT=10_000, SHA-256 dups)
+  evidence list|record            Evidence Engine v2.1 (full HEAD SHA + SHA-256 worktree fingerprint)
+  docs audit                      Cross-check README, CHANGELOG, docs & live inventory consistency
   status                          Show current workspace project phase, gates, metrics & unverified state
   health [--json]                 Verify live hook heartbeat, pointer sync, and Gemini 4 model/effort switches
   start <slug> [--template T]     Zero-token SDD bootstrap (default|saas|gtm-launch|enterprise-app|api|web|data|iac -> harness/specs/projects/<slug>/)
@@ -431,7 +437,7 @@ def cmd_doctor(args: argparse.Namespace) -> int:
 
 
 def cmd_evidence(args: argparse.Namespace) -> int:
-    from harness_evidence import load_evidence, record_evidence  # noqa: E402
+    from harness_evidence import evaluate_evidence_state, load_evidence, record_evidence  # noqa: E402
 
     project_root, _ = find_roots(args.workspace)
     if args.ev_cmd == "record":
@@ -451,22 +457,44 @@ def cmd_evidence(args: argparse.Namespace) -> int:
             print(json.dumps(rep, indent=2, ensure_ascii=False))
         elif rep.get("ok"):
             ev = rep["evidence"]
-            print(ui.badge("RECORDED", "ok") + f" {ev['evidence_id']} gate={ev['gate']} project={ev['project_id']} verdict={ev['verdict']} sha={ev['commit_sha'] or 'none'}")
+            fp_short = str(ev.get("worktree_fingerprint") or "")[:10] or "none"
+            sha_short = str(ev.get("commit_sha") or "")[:12] or "none"
+            print(ui.badge("RECORDED", "ok") + f" {ev['evidence_id']} gate={ev['gate']} project={ev['project_id']} verdict={ev['verdict']} sha={sha_short} fp={fp_short}")
         else:
             print(f"ERROR: {rep.get('error')}", file=sys.stderr)
         return 0 if rep.get("ok") else 1
 
     rows = load_evidence(project_root, gate=args.gate or None, project_id=args.project or None, limit=args.limit)
+    enriched: list[dict[str, Any]] = []
+    for r in rows:
+        st = evaluate_evidence_state(project_root, r)
+        item = dict(r)
+        item["validity"] = st["status"]
+        item["validity_reason"] = st["reason"]
+        enriched.append(item)
     if args.json:
-        print(json.dumps({"count": len(rows), "evidence": rows}, indent=2, ensure_ascii=False))
+        print(json.dumps({"count": len(enriched), "evidence": enriched}, indent=2, ensure_ascii=False))
         return 0
-    if not rows:
+    if not enriched:
         print("No evidence records found.")
         return 0
     print(ui.table(
-        ["ID", "Gate", "Proyecto", "Veredicto", "RC", "SHA", "Fuente"],
-        [[r.get("evidence_id", ""), r.get("gate", ""), r.get("project_id", ""), r.get("verdict", ""), str(r.get("exit_code", "-")), r.get("commit_sha", "-"), r.get("source", "")] for r in rows],
-        title=f"Evidence Ledger ({len(rows)})",
+        ["ID", "Gate", "Proyecto", "Veredicto", "Estado", "RC", "SHA", "FP", "Fuente"],
+        [
+            [
+                r.get("evidence_id", ""),
+                r.get("gate", ""),
+                r.get("project_id", ""),
+                r.get("verdict", ""),
+                r.get("validity", ""),
+                str(r.get("exit_code", "-")),
+                str(r.get("commit_sha", "-"))[:12],
+                str(r.get("worktree_fingerprint") or "-")[:10],
+                r.get("source", ""),
+            ]
+            for r in enriched
+        ],
+        title=f"Evidence Ledger v2.1 ({len(enriched)})",
     ))
     return 0
 
@@ -594,18 +622,62 @@ def cmd_analyze(args: argparse.Namespace) -> int:
         return 1
     s = rep["summary"]
     langs = ", ".join(f"{r['language']} ({r['lines']:,}L)" for r in (rep.get("languages") or [])[:4]) or "-"
-    print(ui.header(f"IT Engine Lab v{HARNESS_VERSION} — Project Intelligence", rep["repo"], "0 TOKENS", "ok"))
+    fws = ", ".join(fw["name"] for fw in (rep.get("frameworks") or [])) or "ninguno detectado"
+    print(ui.header(f"IT Engine Lab v{HARNESS_VERSION} — Project Intelligence v2", rep["repo"], "0 TOKENS", "ok"))
     print(ui.kv_box(
         rep["repo_name"],
         [
             ("RESUMEN", f"{s['total_files']} archivos · {s['total_loc']:,} LOC · {s['test_files']} tests · CI={'si' if s['has_ci'] else 'no'}"),
             ("LENGUAJES", langs),
+            ("FRAMEWORKS", fws),
             ("HOTSPOTS >600L", str(s["hotspots_count"])),
             ("RIESGOS", "; ".join(rep.get("risks") or []) or "ninguno"),
             ("REPORTE", rep.get("report_path") or "(solo stdout; usa --write)"),
         ],
         accent="ok" if not rep.get("risks") else "warn",
     ))
+    return 0
+
+
+def cmd_impact(args: argparse.Namespace) -> int:
+    from harness_intel import analyze_impact  # noqa: E402
+
+    project_root, _ = find_roots(args.workspace)
+    rep = analyze_impact(project_root, args.target)
+    if args.json:
+        print(json.dumps(rep, indent=2, ensure_ascii=False))
+        return 0 if rep.get("ok") else 1
+    if not rep.get("ok"):
+        print(f"ERROR: {rep.get('error')}", file=sys.stderr)
+        return 1
+
+    conf = rep.get("confirmed_dependents") or []
+    inf = rep.get("inferred_dependents") or []
+    unk = rep.get("unknown_dependencies") or []
+    tests = rep.get("candidate_tests") or []
+    print(ui.header(f"IT Engine Lab v{HARNESS_VERSION} — Change Impact Analyzer", rep["target"], "NO EXHAUSTIVO", "warn"))
+    print(ui.kv_box(
+        "Resumen de Impacto",
+        [
+            ("TARGET", rep["target"]),
+            ("CONFIRMADOS", f"{len(conf)} (import estático exacto / alias tsconfig/jsconfig)"),
+            ("INFERIDOS", f"{len(inf)} (2-hop transitivo / alias framework / referencia)"),
+            ("DESCONOCIDOS", f"{rep.get('unknown_total_count', len(unk))} (imports dinámicos / alias sin resolver)"),
+            ("TESTS CANDIDATOS", f"{len(tests)}"),
+            ("EXHAUSTIVO", "NO (is_exhaustive=False)"),
+        ],
+        accent="warn",
+    ))
+    if conf:
+        print(ui.table(["Archivo", "Tipo"], [[r["path"], r["kind"]] for r in conf[:20]], title="Dependientes Confirmados"))
+    if inf:
+        print(ui.table(["Archivo", "Tipo"], [[r["path"], r["kind"]] for r in inf[:20]], title="Dependientes Inferidos"))
+    if unk:
+        print(ui.table(["Archivo", "Tipo", "Detalle"], [[r["path"], r["kind"], r["detail"][:48]] for r in unk[:12]], title="Dependencias Desconocidas / Dinámicas"))
+    if tests:
+        print(ui.table(["Test Candidato", "Confianza"], [[r["path"], r["confidence"]] for r in tests[:20]], title="Pruebas Sugeridas"))
+    for cav in (rep.get("caveats") or []):
+        print(f"  ! {cav}")
     return 0
 
 
@@ -2404,13 +2476,19 @@ def main(argv: list[str] | None = None) -> int:
     p_mem.add_argument("--json", action="store_true", help="Emit JSON output")
     p_mem.set_defaults(func=cmd_memory)
 
-    p_an = sub.add_parser("analyze", help="Project Understanding Engine: zero-token repo architecture analysis")
+    p_an = sub.add_parser("analyze", help="Project Understanding Engine v2: zero-token repo architecture & frameworks analysis")
     p_an.add_argument("repo", nargs="?", default="", help="Repository path (defaults to workspace)")
     p_an.add_argument("--write", action="store_true", help="Write REPO-INTEL.md report")
     p_an.add_argument("--out", default="", help="Custom output markdown path")
     p_an.add_argument("--workspace", help="Workspace directory")
     p_an.add_argument("--json", action="store_true", help="Emit JSON output")
     p_an.set_defaults(func=cmd_analyze)
+
+    p_im = sub.add_parser("impact", help="Change Impact Analyzer: confirmed/inferred/unknown dependents & candidate tests")
+    p_im.add_argument("target", help="Target source file path relative to repo or absolute")
+    p_im.add_argument("--workspace", help="Workspace directory")
+    p_im.add_argument("--json", action="store_true", help="Emit JSON output")
+    p_im.set_defaults(func=cmd_impact)
 
     p_evl = sub.add_parser("eval", help="Evaluation Lab L1-L3 (run|compare)")
     p_evl.add_argument("eval_cmd", choices=["run", "compare"])
