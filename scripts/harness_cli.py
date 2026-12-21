@@ -180,9 +180,26 @@ def cmd_models(args: argparse.Namespace) -> int:
 
 
 def cmd_eco(args: argparse.Namespace) -> int:
-    from harness_eco import optimize_token_footprint  # noqa: E402
+    from harness_eco import benchmark_session_savings, optimize_token_footprint  # noqa: E402
 
     project_root, harness_root = find_roots(args.workspace)
+    if getattr(args, "bench", False):
+        b = benchmark_session_savings(project_root, harness_root)
+        if args.json:
+            print(json.dumps(b, indent=2, ensure_ascii=False))
+            return 0
+        print(ui.header(f"IT Engine Lab v{HARNESS_VERSION} — Eco Benchmark", str(project_root), f"CACHE {b['cache_hit_pct']}%", "ok"))
+        print(ui.kv_box(
+            "Ahorro Real Medido",
+            [
+                ("ESTATICO / TURNO", f"~{b['static_tokens_per_turn']} tok (ws ~{b['workspace_tokens_per_turn']} · ahorro disp. ~{b['potential_static_savings_tokens']} tok)"),
+                ("COMPACTACION LOGS", f"ahorro {b['log_saved_bytes']:,} B (~{b['log_est_saved_tokens']:,} tok) de {b['log_raw_bytes']:,} B"),
+                ("FINOPS USD", f"${b['routing_saved_usd']:.4f} ahorrados ({b['routing_saved_pct']}%)"),
+                ("MODELO LIVE", f"{b['live_model']} · cache {b['cache_hit_pct']}% (in={b['input_tokens']:,} / cache={b['cache_read_tokens']:,} / out={b['output_tokens']:,})"),
+            ],
+            accent="ok",
+        ))
+        return 0
     dry_run = not bool(args.apply)
     rep = optimize_token_footprint(
         project_root,
@@ -219,8 +236,9 @@ def cmd_eco(args: argparse.Namespace) -> int:
 
 
 def cmd_ship(args: argparse.Namespace) -> int:
-    """1-command onboarding: install harness (--profile auto), optional BRAND-CONTEXT, git hook & register Office workspace."""
+    """1-command onboarding: install harness (--profile auto), auto-dedup, optional BRAND-CONTEXT, git hook & Office register."""
     import shutil as _shutil
+    from harness_meta import GLOBAL_PLUGIN_DIR, read_plugin_meta  # noqa: E402
     from routing_engine import register_active_workspace  # noqa: E402
 
     src_ws, harness_root = find_roots(args.workspace)
@@ -229,8 +247,16 @@ def cmd_ship(args: argparse.Namespace) -> int:
     installer = SCRIPT_DIR / "install_antigravity.py"
     if not installer.is_file():
         installer = harness_root / "scripts" / "install_antigravity.py"
+    g_meta = read_plugin_meta(GLOBAL_PLUGIN_DIR)
+    global_enabled = bool(g_meta.get("exists") and not g_meta.get("disabled"))
+    force_emb = bool(getattr(args, "force_embedded", False))
+    req_dedup = bool(getattr(args, "no_duplicate", False))
+    dedup_applied = bool(not force_emb and (req_dedup or (global_enabled and args.profile != "nano")))
+    install_cmd = [sys.executable, str(installer), "--into", str(target), "--profile", args.profile]
+    if dedup_applied:
+        install_cmd.append("--no-duplicate")
     p_in = subprocess.run(
-        [sys.executable, str(installer), "--into", str(target), "--profile", args.profile],
+        install_cmd,
         capture_output=True,
         text=True,
         timeout=60,
@@ -258,10 +284,13 @@ def cmd_ship(args: argparse.Namespace) -> int:
     except Exception:
         registered = False
 
+    est_saved = 2044 if dedup_applied else 0
     rep = {
         "ok": p_in.returncode == 0,
         "target": str(target),
         "profile": args.profile,
+        "dedup_applied": dedup_applied,
+        "est_tokens_saved": est_saved,
         "brand_copied": copied_brand,
         "git_hooks_installed": hooks_ok,
         "office_registered": registered,
@@ -275,6 +304,7 @@ def cmd_ship(args: argparse.Namespace) -> int:
         [
             ("TARGET", str(target)),
             ("PROFILE", args.profile),
+            ("AUTO-DEDUP", f"si (-{est_saved} tok/turno)" if dedup_applied else "no (embedded)"),
             ("BRAND-CONTEXT", "copiado" if copied_brand else "omitido/no solicitado"),
             ("PRE-COMMIT", "instalado" if hooks_ok else "omitido (sin .git)"),
             ("OFFICE LIVE", "registrado" if registered else "sin cambios"),
@@ -381,117 +411,12 @@ def cmd_squad(args: argparse.Namespace) -> int:
 
 
 def cmd_doctor(args: argparse.Namespace) -> int:
-    from harness_company import read_company_context  # noqa: E402
+    from harness_doctor import run_deep_doctor  # noqa: E402
 
     project_root, harness_root = find_roots(args.workspace)
-    checks: list[dict[str, Any]] = []
-
-    val_rep = run_office_doctor(project_root, harness_root)
-    val_ok = bool(val_rep.get("ok"))
-    checks.append({
-        "id": "validate",
-        "label": "validate.py integrity",
-        "ok": val_ok,
-        "detail": f"rc={val_rep.get('returncode')} · {str(val_rep.get('summary') or '').strip()[:120]}",
-    })
-
-    drift_rep = check_sync_drift(harness_root)
-    drift_ok = int(drift_rep.get("drift_count", 0)) == 0
-    checks.append({
-        "id": "drift",
-        "label": "Workspace <-> Plugin sync drift",
-        "ok": drift_ok,
-        "detail": f"drift={drift_rep.get('drift_count', 0)} · global=v{drift_rep.get('global_plugin_version') or 'n/a'}",
-    })
-
-    co = read_company_context(project_root)
-    checks.append({
-        "id": "company",
-        "label": "BRAND-CONTEXT.md company profile",
-        "ok": True,
-        "warn": not bool(co.get("configured")),
-        "detail": f"configured={bool(co.get('configured'))} name={co.get('name') or '(pendiente)'}",
-    })
-
-    tok_rep = audit_token_footprint(project_root, harness_root)
-    heavy_plugins = [
-        p["name"] for p in (tok_rep.get("plugins") or [])
-        if p.get("enabled", True) and p.get("name") != "it-engine-lab" and int(p.get("tokens", 0)) >= 800
-    ]
-    checks.append({
-        "id": "plugins",
-        "label": "Heavy external plugins",
-        "ok": True,
-        "warn": bool(heavy_plugins),
-        "detail": ", ".join(heavy_plugins) if heavy_plugins else "none active (eco clean)",
-    })
-
-    if getattr(args, "deep", False):
-        crlf_files: list[str] = []
-        if (harness_root / ".git").exists():
-            try:
-                gp = subprocess.run(
-                    ["git", "-C", str(harness_root), "ls-files", "--eol"],
-                    capture_output=True, text=True, timeout=10,
-                )
-                if gp.returncode == 0:
-                    for ln in gp.stdout.splitlines():
-                        if "w/crlf" in ln and "\t" in ln:
-                            fpath = ln.split("\t", 1)[1].strip()
-                            if not fpath.lower().endswith((".cmd", ".bat")):
-                                crlf_files.append(fpath)
-            except Exception:
-                pass
-        checks.append({
-            "id": "eol_lf",
-            "label": "LF line endings (non-.cmd/.bat)",
-            "ok": len(crlf_files) == 0,
-            "detail": f"crlf={len(crlf_files)}" + (f" sample={crlf_files[:3]}" if crlf_files else ""),
-        })
-
-        argon_hits: list[str] = []
-        scan_paths: list[Path] = []
-        docs_dir = harness_root / "docs"
-        if docs_dir.is_dir():
-            scan_paths.extend(sorted(docs_dir.glob("*.md")))
-        for extra_p in (
-            harness_root / "plugin" / "it-engine-lab" / "README.md",
-            harness_root / ".agents" / "skills" / "route" / "SKILL.md",
-        ):
-            if extra_p.is_file():
-                scan_paths.append(extra_p)
-        for sp in scan_paths:
-            for ln_no, ln in enumerate(sp.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
-                if "Gemini 4 Argon" in ln:
-                    argon_hits.append(f"{sp.relative_to(harness_root).as_posix()}:{ln_no}")
-        checks.append({
-            "id": "stale_argon",
-            "label": "Zero stale 'Gemini 4 Argon' refs",
-            "ok": len(argon_hits) == 0,
-            "detail": f"hits={len(argon_hits)}" + (f" sample={argon_hits[:3]}" if argon_hits else ""),
-        })
-
-        office_dir = harness_root / "assets" / "office"
-        office_files = sorted(p for p in office_dir.rglob("*") if p.is_file()) if office_dir.is_dir() else []
-        over_220 = []
-        emoji_hits = []
-        for fp in office_files:
-            lines = fp.read_text(encoding="utf-8", errors="replace").splitlines()
-            if len(lines) >= 220:
-                over_220.append(f"{fp.name}:{len(lines)}")
-            for ln_no, ln in enumerate(lines, 1):
-                if any(ord(c) >= 0x1F300 or (0x2600 <= ord(c) <= 0x27BF) or ord(c) == 0xFE0F for c in ln):
-                    emoji_hits.append(f"{fp.name}:{ln_no}")
-                    break
-        checks.append({
-            "id": "office_hygiene",
-            "label": "Office 19 files <220L & 0 emojis",
-            "ok": len(office_files) == 19 and not over_220 and not emoji_hits,
-            "detail": f"files={len(office_files)} over_220={over_220} emojis={emoji_hits}",
-        })
-
-    all_ok = all(bool(c.get("ok")) for c in checks)
-    payload = {"ok": all_ok, "deep": bool(getattr(args, "deep", False)), "version": HARNESS_VERSION, "checks": checks}
+    payload = run_deep_doctor(project_root, harness_root, deep=bool(getattr(args, "deep", False)))
+    checks = payload["checks"]
+    all_ok = bool(payload["ok"])
     if getattr(args, "json", False):
         print(json.dumps(payload, indent=2, ensure_ascii=False))
         return 0 if all_ok else 1
@@ -1320,6 +1245,21 @@ def cmd_office(args: argparse.Namespace) -> int:
                     )
                     self._send_json(200 if rep.get("ok") else 400, rep)
                     return
+                if req_path == "/api/squad-export":
+                    from harness_company import export_deliverable_html  # noqa: E402
+
+                    fname = str(body.get("file") or "").strip()
+                    if not fname or "/" in fname or "\\" in fname or ".." in fname or not fname.endswith(".md"):
+                        self._send_json(400, {"ok": False, "error": "Invalid squad deliverable filename."})
+                        return
+                    src_md = (req_ws / "harness" / "specs" / "squads" / fname).resolve()
+                    squads_root = (req_ws / "harness" / "specs" / "squads").resolve()
+                    if not src_md.is_relative_to(squads_root) or not src_md.is_file():
+                        self._send_json(404, {"ok": False, "error": f"Deliverable not found: {fname}"})
+                        return
+                    rep = export_deliverable_html(req_ws, src_md)
+                    self._send_json(200 if rep.get("ok") else 400, rep)
+                    return
                 if req_path == "/api/company":
                     from harness_company import write_company_context  # noqa: E402
 
@@ -1873,6 +1813,7 @@ def main(argv: list[str] | None = None) -> int:
     p_eco = sub.add_parser("eco", help="Ultra-Eco v2 token audit, stack auto-profile & duplicate plugin helper")
     p_eco.add_argument("--detect", action="store_true", help="Audit footprint and detect optimal stack profile")
     p_eco.add_argument("--plan", action="store_true", help="Show copy-ready token savings plan (nano, auto, agy plugin disable)")
+    p_eco.add_argument("--bench", action="store_true", help="Show measured session savings benchmark (tokens, logs, FinOps USD & cache hit pct)")
     p_eco.add_argument("--profile-auto", action="store_true", help="Propose (or write with --apply) minimal .harness-profile.json")
     p_eco.add_argument("--pause-duplicate", action="store_true", help="With --apply, pause duplicate global it-engine-lab plugin")
     p_eco.add_argument("--apply", action="store_true", help="Apply requested safe optimizations")
@@ -2121,6 +2062,8 @@ def main(argv: list[str] | None = None) -> int:
     p_sh.add_argument("target", help="Target repository directory")
     p_sh.add_argument("--profile", default="auto", choices=["auto", "nano", "lean", "tech", "business", "enterprise"])
     p_sh.add_argument("--company", action="store_true", help="Copy BRAND-CONTEXT.md into target repository")
+    p_sh.add_argument("--no-duplicate", dest="no_duplicate", action="store_true", help="Omit local skills/agents when global plugin is enabled")
+    p_sh.add_argument("--force-embedded", dest="force_embedded", action="store_true", help="Force full embedded install even when global plugin is active")
     p_sh.add_argument("--workspace", help="Source workspace directory")
     p_sh.add_argument("--json", action="store_true", help="Emit JSON output")
     p_sh.set_defaults(func=cmd_ship)

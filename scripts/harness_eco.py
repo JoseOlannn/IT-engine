@@ -490,6 +490,76 @@ def optimize_token_footprint(
     }
 
 
+def benchmark_session_savings(project_root: Path, harness_root: Path | None = None) -> dict[str, Any]:
+    """Measure combined static footprint, log compaction savings, FinOps USD & live cache hit %."""
+    p_root = project_root.resolve()
+    h_root = (harness_root or p_root).resolve()
+    audit = audit_token_footprint(p_root, h_root)
+
+    saved_bytes = 0
+    raw_bytes = 0
+    route_counts: dict[str, int] = {}
+    audit_path = p_root / "harness" / "state" / "audit.jsonl"
+    if audit_path.is_file():
+        for ln in audit_path.read_text(encoding="utf-8", errors="replace").splitlines():
+            try:
+                ev = json.loads(ln)
+            except Exception:
+                continue
+            saved_bytes += int(ev.get("saved_bytes") or 0)
+            raw_bytes += int(ev.get("raw_bytes") or 0)
+            if ev.get("event") == "route":
+                t = str(ev.get("tier") or "T1")
+                route_counts[t] = route_counts.get(t, 0) + 1
+
+    cache_hit_pct = 0.0
+    in_tok = cache_tok = out_tok = 0
+    active_model = "Sin detectar"
+    try:
+        from runtime_detector import detect_local_runtimes  # noqa: E402
+
+        live = (detect_local_runtimes() or {}).get("antigravity_live") or {}
+        if live.get("available"):
+            cache_hit_pct = float(live.get("cache_hit_pct") or 0.0)
+            in_tok = int(live.get("input_tokens") or 0)
+            cache_tok = int(live.get("cache_read_tokens") or 0)
+            out_tok = int(live.get("output_tokens") or 0)
+            active_model = str(live.get("active_model_display") or active_model)
+    except Exception:
+        pass
+
+    usd_saved = 0.0
+    usd_pct = 0.0
+    try:
+        from office_data import collect_office_state  # noqa: E402
+
+        st = collect_office_state(p_root)
+        usd = (st.get("finops") or {}).get("usd_summary") or {}
+        usd_saved = float(usd.get("routing_saved_usd") or 0.0)
+        usd_pct = float(usd.get("routing_saved_pct") or 0.0)
+    except Exception:
+        pass
+
+    return {
+        "ok": True,
+        "workspace": str(p_root),
+        "static_tokens_per_turn": int(audit.get("total_tokens_per_turn") or 0),
+        "workspace_tokens_per_turn": int(audit.get("workspace_tokens_per_turn") or 0),
+        "potential_static_savings_tokens": int(audit.get("potential_savings_tokens_per_turn") or 0),
+        "log_raw_bytes": raw_bytes,
+        "log_saved_bytes": saved_bytes,
+        "log_est_saved_tokens": saved_bytes // 4,
+        "routing_saved_usd": round(usd_saved, 4),
+        "routing_saved_pct": round(usd_pct, 1),
+        "route_counts": route_counts,
+        "live_model": active_model,
+        "cache_hit_pct": round(cache_hit_pct, 1),
+        "input_tokens": in_tok,
+        "cache_read_tokens": cache_tok,
+        "output_tokens": out_tok,
+    }
+
+
 def build_session_replay(project_root: Path, limit: int = 25) -> dict[str, Any]:
     """Build a concise chronological replay of recent harness events, tiers, guards, and token savings."""
     p_root = project_root.resolve()

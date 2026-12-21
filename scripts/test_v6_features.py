@@ -85,10 +85,10 @@ def run_v6_checks(check: Callable[[str, bool, str], None]) -> None:
         g_meta_after = harness_meta.read_plugin_meta(fake_global)
         check(
             "v6.0.0 harness_meta SSOT & CLI drift --fix repairs stale plugin preserving disabled flag",
-            harness_meta.HARNESS_VERSION == "7.2.0"
+            harness_meta.HARNESS_VERSION == "7.3.0"
             and p_dr1.returncode == 1 and dr1.get("drift_count", 0) >= 1
             and p_dr2.returncode == 0 and dr2.get("ok") is True
-            and g_meta_after["version"] == "7.2.0" and g_meta_after["disabled"] is True,
+            and g_meta_after["version"] == "7.3.0" and g_meta_after["disabled"] is True,
             f"rc1={p_dr1.returncode} rc2={p_dr2.returncode} after={g_meta_after}",
         )
 
@@ -1128,7 +1128,7 @@ runChecks().catch(err => { console.error(err); process.exit(1); });
         and rd_ok.get("ok") is True and rd_bad.get("ok") is False
         and p_ship.returncode == 0 and ship_j.get("ok") is True and brand_copied and prof_auto_ok
         and len(vs_71) >= 24 and all(t.get("command") == "python3" and (t.get("windows") or {}).get("command") == "python" for t in vs_71)
-        and "RELEASE v7.2.0" in banner_71
+        and "RELEASE v7.3.0" in banner_71
         and all(k in wiz_71.stdout for k in ("[7]", "[8]", "[9]"))
         and len(office_files) == 19 and max_lines < 220 and em_cnt632 == 0,
         f"wfs={len(wf_list)} co={r_co.get('isError')} rd={rd_ok.get('ok')}/{rd_bad.get('ok')} ship={p_ship.returncode} vs={len(vs_71)}",
@@ -1188,6 +1188,47 @@ runChecks().catch(err => { console.error(err); process.exit(1); });
         and p_doc72.returncode == 0 and doc72_j.get("ok") is True
         and len(office_files) == 19 and max_lines < 220 and em_cnt632 == 0,
         f"roles_ok={roles_v72_ok} seats={seats_ok72} wfs={len(wf_list)} exp={exp_ok} argon={argon_stale[:3]} doc={doc72_j.get('ok')} checks={doc72_j.get('checks')}",
+    )
+
+    # 21. v7.3.0 UX/UI WCAG 2.2 AA upgrade, Office aria-live + PDF button, Ultra-Eco v3 (docker/k8s compaction, ship auto-dedup, eco --bench) & modular harness_doctor
+    import agy_hooks_src as _ah73  # noqa: E402
+    from harness_doctor import run_deep_doctor  # noqa: E402
+
+    ux_md = (ROOT / ".agents" / "skills" / "role-ux-ui" / "SKILL.md").read_text(encoding="utf-8")
+    ux_ok73 = (
+        "WCAG 2.2 AA" in ux_md
+        and "optional 13th role" not in ux_md
+        and "role-frontend" in ux_md
+        and "role-accessibility" in ux_md
+        and "role-copywriter-brand" in ux_md
+    )
+    ins_html73 = (ROOT / "assets" / "office" / "components" / "inspector.html").read_text(encoding="utf-8")
+    a11y_ok73 = 'aria-live="polite"' in ins_html73 and "exportOfficeSquadPdf" in st72_js
+    filter_ok73 = (
+        _ah73.is_simple_test_command("docker logs my-app")
+        and _ah73.is_simple_test_command("kubectl logs deploy/api")
+        and _ah73.is_simple_test_command("kubectl describe pod/api")
+        and not _ah73.is_simple_test_command("docker logs my-app | grep err")
+    )
+    p_bench = subprocess.run([sys.executable, str(cli), "eco", "--bench", "--json"], capture_output=True, text=True, timeout=20)
+    bench_j = json.loads(p_bench.stdout) if p_bench.returncode == 0 and p_bench.stdout.strip() else {}
+    doc73 = run_deep_doctor(ROOT, ROOT, deep=True)
+    cli_txt73 = cli.read_text(encoding="utf-8")
+    with tempfile.TemporaryDirectory() as tmp73:
+        ws73 = Path(tmp73) / "dedup_repo"
+        ws73.mkdir()
+        p_sh73 = subprocess.run([sys.executable, str(cli), "ship", str(ws73), "--profile", "auto", "--no-duplicate", "--json"], capture_output=True, text=True, timeout=45)
+        sh73_j = json.loads(p_sh73.stdout) if p_sh73.returncode == 0 and p_sh73.stdout.strip() else {}
+
+    check(
+        "v7.3.0 UX/UI WCAG 2.2 AA, aria-live + PDF btn, Ultra-Eco v3 (docker/k8s/dedup/bench) & modular harness_doctor",
+        ux_ok73 and a11y_ok73 and filter_ok73
+        and p_bench.returncode == 0 and "static_tokens_per_turn" in bench_j and "cache_hit_pct" in bench_j
+        and doc73.get("ok") is True and doc73.get("version") == "7.3.0"
+        and "/api/squad-export" in cli_txt73
+        and p_sh73.returncode == 0 and sh73_j.get("dedup_applied") is True
+        and len(office_files) == 19 and max_lines < 220 and em_cnt632 == 0,
+        f"ux={ux_ok73} a11y={a11y_ok73} filt={filter_ok73} bench={p_bench.returncode} doc={doc73.get('ok')} sh={sh73_j.get('dedup_applied')} maxL={max_lines}",
     )
 
 

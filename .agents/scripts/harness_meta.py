@@ -10,8 +10,8 @@ from pathlib import Path
 from typing import Any
 
 
-HARNESS_VERSION = "7.2.0"
-HARNESS_SHORT_VERSION = "7.2"
+HARNESS_VERSION = "7.3.0"
+HARNESS_SHORT_VERSION = "7.3"
 
 RUNTIME_SCRIPT_FILES: tuple[str, ...] = (
     "harness_meta.py",
@@ -29,6 +29,7 @@ RUNTIME_SCRIPT_FILES: tuple[str, ...] = (
     "harness_gates.py",
     "harness_scaffold.py",
     "harness_company.py",
+    "harness_doctor.py",
     "harness_eco.py",
     "harness_cli.py",
 )

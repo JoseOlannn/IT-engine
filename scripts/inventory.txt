@@ -17,6 +17,7 @@ CONSTITUTION.md
 .agents/scripts/harness_gates.py
 .agents/scripts/harness_scaffold.py
 .agents/scripts/harness_company.py
+.agents/scripts/harness_doctor.py
 .agents/scripts/harness_eco.py
 .agents/scripts/harness_cli.py
 .agents/assets/office/index.html

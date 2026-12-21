@@ -1147,7 +1147,7 @@ SIMPLE_TEST_RUNNER_RE = re.compile(
     r"python(?:3|\.exe)?\s+scripts[/\\](?:test_hooks|test_v5_features|run_evals_offline)\.py|"
     r"python(?:3|\.exe)?\s+scripts[/\\]install_antigravity\.py\s+--test|"
     r"npm\s+(?:test|ci|install|run\s+(?:test|build|lint))|pnpm\s+(?:test|install|build|lint)|yarn\s+(?:test|install|build|lint)|"
-    r"pip(?:3)?\s+install|uv\s+sync|docker\s+build|terraform\s+plan|"
+    r"pip(?:3)?\s+install|uv\s+sync|docker\s+(?:build|logs)|kubectl\s+(?:logs|describe)|terraform\s+plan|"
     r"bun\s+test|vitest|jest|playwright\s+test|flutter\s+test|"
     r"go\s+(?:test|vet)|cargo\s+(?:test|check|build)|mvn\s+(?:test|verify)|gradle\s+test|"
     r"\./gradlew\s+test|dotnet\s+(?:test|build)|invoke-pester|"

@@ -2,6 +2,12 @@
 
 All notable changes to **IT Engine Lab** are documented in this file.
 
+## [7.3.0] - 2026-12-21
+### Added & Improved
+- **Upgraded `/role-ux-ui` (`scripts/company_pack_v7.py`) & Office A11y (`aria-live="polite"`)**: Replaced obsolete upstream copy (`"optional 13th role"`, `WCAG 2.1`) with **WCAG 2.2 AA**, anti-slop visual direction, 6 mandatory UI states, complete department handoffs (`role-frontend`, `role-accessibility`, `role-copywriter-brand`, `role-software-engineer`, `role-devops`), and added screen-reader live region announcements in `inspector.html` / `state.js`.
+- **Ultra-Eco v3 (`agy_hooks_src.py`, `harness_eco.py`, `harness_cli.py`)**: Extended `exec-test` log compaction to `docker logs`, `kubectl logs`, and `kubectl describe`; added automatic global-plugin deduplication in `it-engine ship` (`--no-duplicate` / `--force-embedded`, saving `~2,044 tok/turno` in external repos); added `it-engine eco --bench` measuring static tokens, log compaction bytes, FinOps USD savings, and live Antigravity cache hit %.
+- **Office 1-Click HTML/PDF Export & Modular `scripts/harness_doctor.py`**: Added `POST /api/squad-export` (traversal-guarded) and `PDF` buttons per squad deliverable in the Virtual Office (`19` files `<220L`, `0` emojis), and extracted `run_deep_doctor()` into `scripts/harness_doctor.py`.
+
 ## [7.2.0] - 2026-12-20
 ### Added & Improved
 - **5 New Strategic IT Company Roles (`scripts/company_pack_v7.py`: `33 -> 38` Roles, `54 -> 59` Skills, `51 -> 56` Office Specialists)**: Added deep playbooks for `role-cto-advisor` (`T2 Carbon`), `role-presales-solutions` (`T1_fast Helium`), `role-scrum-delivery` (`T1 Neon`), `role-pentester-redteam` (`T2 Carbon`), and `role-mlops-platform` (`T1 Neon`) with 1-to-1 Office roster & chair-locked `SEAT_SPOTS` parity.

@@ -4,7 +4,7 @@ slug: enterprise-v5-pack
 phase: 7
 phase_status: completed
 gates: {G1: passed, G2: passed, G3: passed, G4: passed, G5: passed, G6: passed, G7: passed}
-next: "Proyecto cerrado (v7.2.0: 38 Roles / 56 Especialistas, 6 Squads + Export HTML/PDF, 9 Workflows, doctor --deep & LF/Helium Hygiene); listo para /protocol start <nuevo-slug>"
+next: "Proyecto cerrado (v7.3.0: /role-ux-ui WCAG 2.2 AA + Office aria-live, Ultra-Eco v3 docker/k8s/auto-dedup/bench, Office PDF Export & harness_doctor.py); listo para /protocol start <nuevo-slug>"
 updated: 2026-12-20
 ---
 
