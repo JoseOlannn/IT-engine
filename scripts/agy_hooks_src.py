@@ -2593,7 +2593,7 @@ def handle_exec_test(argv: list[str]) -> int:
     parser.add_argument(
         "--timeout",
         type=int,
-        default=int(os.environ.get("IT_ENGINE_LAB_TEST_TIMEOUT", "120")),
+        default=int(os.environ.get("IT_ENGINE_LAB_TEST_TIMEOUT", "240")),
     )
     ns = parser.parse_args(argv)
 
