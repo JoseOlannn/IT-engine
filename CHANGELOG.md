@@ -2,6 +2,14 @@
 
 All notable changes to **IT Engine Lab** are documented in this file.
 
+## [8.1.1] - 2026-12-21
+### Fixed (Maintenance Release)
+- **Win32 Job Object in `exec-test` (`scripts/agy_hooks_src.py`)**: Assigns spawned test commands to a stdlib `ctypes` Win32 Job Object (`JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`) so surviving grandchildren cannot keep inherited `stdout` pipes open after the parent exits or times out.
+- **POSIX Process-Group Management (`scripts/agy_hooks_src.py`)**: Runs `exec-test` commands in an isolated session (`start_new_session=True`) and terminates lingering process groups via `os.killpg(..., SIGKILL)` on pipe stall or timeout.
+- **Inherited-Pipe & Stream Hygiene (`scripts/agy_hooks_src.py`)**: Switches `exec-test` to unbuffered `Popen` (`stdin=DEVNULL`, `bufsize=0`), daemon stream draining, bounded flush window, safe `stdout.close()`, and default `IT_ENGINE_LAB_TEST_TIMEOUT=180`.
+- **EOL Normalization for Windows CI (`.gitattributes`)**: Updated rule `* text=auto` -> `* text=auto eol=lf` (preserving `.cmd`/`.bat` CRLF overrides) so all tracked text files (`.gitattributes`, `.gitignore`, `LICENSE`, `*.svg`, `pyproject.toml`, scaffold templates) check out with LF on `windows-latest` CI.
+- **Regression Test #26 (`scripts/test_v6_features.py`)**: Verifies inherited-pipe early completion (`rc=0`), hung child process-tree kill (`rc=124`), and repo-wide `git ls-files --eol` LF parity.
+
 ## [8.1.0] - 2026-12-21
 ### Added & Improved
 - **Docs Audit & README Sync (`scripts/harness_doctor.py`, `README.md`, `docs/*.md`, `assets/banner.svg`, `pyproject.toml`)**: Synchronized stale active counts against live disk inventory (`59` skills, `38` roles, `56` Office specialists, `124` guardrails, `20` MCP tools, `11/11` evals, `70/70` calibrated prompts, `Gemini Helium` with legacy `argon` alias, exact profile counts `nano=3/lean=10/tech=51/business=22/enterprise=59`). Hardened `audit_docs_consistency()` to catch stale references while preserving historical changelog/benchmark rows and cross-check active version across `README.md` badge, `CHANGELOG.md`, and `HARNESS_VERSION`.

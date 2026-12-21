@@ -1,12 +1,12 @@
 <div align="center">
 
 <a href="https://github.com/JoseOlannn/IT-engine">
-  <img src="assets/banner.svg" alt="IT Engine Lab v8.1.0 — Warm Editorial Craft Studio" width="100%" />
+  <img src="assets/banner.svg" alt="IT Engine Lab v8.1.1 — Warm Editorial Craft Studio" width="100%" />
 </a>
 
 <br /><br />
 
-[![Release](https://img.shields.io/badge/version-v8.1.0-5A9446?style=for-the-badge)](https://github.com/JoseOlannn/IT-engine)
+[![Release](https://img.shields.io/badge/version-v8.1.1-5A9446?style=for-the-badge)](https://github.com/JoseOlannn/IT-engine)
 [![CI](https://img.shields.io/github/actions/workflow/status/JoseOlannn/IT-engine/ci.yml?branch=main&style=for-the-badge&label=CI)](https://github.com/JoseOlannn/IT-engine/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-18181b?style=for-the-badge)](LICENSE)
 [![Python 3.11+ Stdlib](https://img.shields.io/badge/python-3.11%2B%20stdlib-334155?style=for-the-badge)](#requisitos-e-instalación)
@@ -363,6 +363,7 @@ python scripts/harness_cli.py install-git-hooks                    # Instalar pr
 3. **Añadir reglas a `scripts/routing_engine.py`:** todas las interfaces (`agy_hooks_src.py`, `harness_cli.py`, `office_data.py`) heredan automáticamente cualquier ajuste al estar centralizado.
 
 ### Changelog Resumido (`v4.1` → `v8.1`, detalle completo en [`CHANGELOG.md`](CHANGELOG.md))
+- **`v8.1.1` (Maintenance Release · Windows CI LF & `exec-test` Process-Tree/Pipe Hygiene)**: Win32 Job Object (`KILL_ON_JOB_CLOSE`) y gestión POSIX de grupos de procesos en `exec-test`, corrección de pipes heredados, Test #26 de regresión y normalización EOL (`* text=auto eol=lf`) en `.gitattributes`.
 - **`v8.1.0` (Robustez · Evidence v2.1, Intel v2 & Impact, Data Lab Streaming & Docs Audit)**: **Evidence Engine v2.1** con SHA completo de `HEAD`, huella SHA-256 real del contenido staged/unstaged/untracked (excluyendo `harness/state/`) y estados `valid`/`stale`/`unverifiable`; **Project Intel v2** (detección de 12 frameworks + imports JS/TS con aliases `tsconfig`/`jsconfig`/framework) y **`it-engine impact <archivo>`** (dependientes confirmados/inferidos/desconocidos y tests candidatos, explícitamente no exhaustivo); **Data Lab streaming** para CSV/TSV/JSON/JSONL con `MAX_EXACT_DISTINCT = 10_000` y hashes SHA-256 acotados; `audit_docs_consistency()` endurecido + validación cruzada `README`/`CHANGELOG`/inventario; recorte de tail de `exec-test` a 10 líneas cuando `rc == 0` sin errores. *(Backlog futuro `v8.2.0` Ultra-Eco v4: guardrail de lecturas grandes, AST slice, pruning real de skills, consolidación MCP, Context Pack, compresión general, Prompt Cache y ampliación de `token-audit`.)*
 - **`v8.0.0` (Project Understanding Engine, Evaluation Lab L1–L3 & Data Lab)**: `it-engine analyze`, `eval run|compare` (Scenarios A–E en repos git aislados) y `data profile|quality|schema|sql-lint`.
 - **`v7.5.0` (Task Graph DAG, SHA-256 Approvals & Isolated Memory)**: `harness_runs.py`, `harness_memory.py` y Run Monitor en Oficina Virtual.
@@ -407,7 +408,7 @@ python scripts/harness_cli.py install-git-hooks                    # Instalar pr
 │   ├── harness/                        # Protocolo SDD, routing.yaml, company/BRAND-CONTEXT.md, guardrails y estado
 ├── plugin/it-engine-lab/           # Paquete autocontenido distribuible para Antigravity Plugin Manager
 ├── scripts/
-│   ├── harness_meta.py             # SSOT de versión (8.1.0), perfiles (+ .harness-profile.json) y sync/drift SHA-256
+│   ├── harness_meta.py             # SSOT de versión (8.1.1), perfiles (+ .harness-profile.json) y sync/drift SHA-256
 │   ├── harness_doctor.py           # Inventario real, audit_docs_consistency() y doctor --deep
 │   ├── harness_evidence.py         # Evidence Engine v2.1 (SHA completo + huella SHA-256 worktree + valid/stale/unverifiable)
 │   ├── harness_runs.py             # Task Graph DAG, Run Ledger y aprobaciones SHA-256
