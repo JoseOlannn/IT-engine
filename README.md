@@ -1,12 +1,12 @@
 <div align="center">
 
 <a href="https://github.com/JoseOlannn/IT-engine">
-  <img src="assets/banner.svg" alt="IT Engine Lab v7.3.0 — Warm Editorial Craft Studio" width="100%" />
+  <img src="assets/banner.svg" alt="IT Engine Lab v7.4.0 — Warm Editorial Craft Studio" width="100%" />
 </a>
 
 <br /><br />
 
-[![Release](https://img.shields.io/badge/version-v7.3.0-5A9446?style=for-the-badge)](https://github.com/JoseOlannn/IT-engine)
+[![Release](https://img.shields.io/badge/version-v7.4.0-5A9446?style=for-the-badge)](https://github.com/JoseOlannn/IT-engine)
 [![CI](https://img.shields.io/github/actions/workflow/status/JoseOlannn/IT-engine/ci.yml?branch=main&style=for-the-badge&label=CI)](https://github.com/JoseOlannn/IT-engine/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-18181b?style=for-the-badge)](LICENSE)
 [![Python 3.11+ Stdlib](https://img.shields.io/badge/python-3.11%2B%20stdlib-334155?style=for-the-badge)](#requisitos-e-instalación)
@@ -58,10 +58,10 @@
 
 **IT Engine Lab** es un **harness multi-entorno** (cero dependencias externas de Python: **100% biblioteca estándar**) diseñado para planificar, diseñar, implementar, probar, asegurar y documentar proyectos de ingeniería de forma determinista y trazable:
 
-- **51 especialistas activos** en **7 departamentos** (Orquestador + **17 subagentes** reales + **33 roles** en **54 skills** y **11 reglas glob**), cubriendo desde arquitectura cloud/DevSecOps hasta **Marketing PM, Growth/SEO, Copywriting, Sales RevOps, Customer Success, Legal Tech y Finanzas**.
+- **56 especialistas activos** en **7 departamentos** (Orquestador + **17 subagentes** reales + **38 roles** en **59 skills** y **11 reglas glob**), cubriendo desde arquitectura cloud/DevSecOps y CTO/Pre-Sales/Red Team/MLOps hasta **Marketing PM, Growth/SEO, Copywriting, Sales RevOps, Customer Success, Legal Tech y Finanzas**.
 - **Perfiles por uso (`--profile lean|tech|business|enterprise` + `.harness-profile.json` personalizado por repo) y Contexto de Marca ([`harness/company/BRAND-CONTEXT.md`](harness/company/BRAND-CONTEXT.md))**: instala solo ingeniería (`tech`), negocio/GTM (`business`), ultra-ligero (`lean`), empresa (`enterprise`) o un perfil custom con ahorro de tokens real.
 - **Motor único de esfuerzo y ruteo ([`scripts/routing_engine.py`](scripts/routing_engine.py))** (**`45/45` · `100%` calibrado**) que clasifica tareas desde **Bajo (`T0`)** hasta **Muy Alto (`T3 · /boost`)**, registrando transiciones `event: "route"`, estimando ahorro **FinOps USD** (`replay`) y persistiendo el esfuerzo durante todo el turno hasta `stop-gate`.
-- **Oficina Virtual Architectural Studio Control Center en Vivo** (**19 módulos** HTML/CSS/JS limpios, `< 220` líneas c/u, cero emojis, emblema SVG propio integrado, rotación 360° real, **Control v6.2: `Audit /80` y selector de modo `auto|dev|review|research`**, **selector de proyectos SDD**, **Abrir IDE**, **Exportar Reporte 1-clic**, **ahorro FinOps USD**, **Doctor**, **Token Audit**, **Handoff**, **simulador de Guardrails**, **lector de artefactos**, **copiado nativo al portapapeles del SO**, **Enviar al chat** y **tablero Kanban SDD**) conectada mediante **13 tools MCP (SEP-1865)** o servidor HTTP local (`--serve`).
+- **Oficina Virtual Architectural Studio Control Center en Vivo** (**19 módulos** HTML/CSS/JS limpios, `< 220` líneas c/u, cero emojis, emblema SVG propio integrado, rotación 360° real, **Control v7.4: `Audit /80`, squads CEO + PDF 1-clic, `aria-live` y selector de modo `auto|dev|review|research`**, **selector de proyectos SDD**, **Abrir IDE**, **Exportar Reporte 1-clic**, **ahorro FinOps USD**, **Doctor**, **Token Audit**, **Handoff**, **simulador de Guardrails**, **lector de artefactos**, **copiado nativo al portapapeles del SO**, **Enviar al chat** y **tablero Kanban SDD**) conectada mediante **20 tools MCP (SEP-1865)** o servidor HTTP local (`--serve`).
 - **Gobernanza, Aprendizaje Continuo y Defensa Anti-Sabotaje**: **11 Artículos Constitucionales**, **124 guardrails** (`deny` / `force_ask`), protección de configs de linters (`PROTECTED_LINTER_CONFIGS`), anti-bypass Git consciente de comillas (`--no-verify` / `core.hooksPath`), perfiles de hooks (`minimal|standard|strict`) + reglas locales `.agents/hookify/*.md`, instintos atómicos v2 ([`scripts/harness_instincts.py`](scripts/harness_instincts.py)), Scorecard determinista `/80` ([`scripts/harness_audit.py`](scripts/harness_audit.py)), motor unificado de secretos ([`scripts/harness_secrets.py`](scripts/harness_secrets.py)), verificación SHA-256 (`drift --fix`), CLI instalable (`pyproject.toml` -> `it-engine`) y CI + Releases automáticos.
 
 <div align="center">
@@ -205,7 +205,7 @@ El módulo unificado [`scripts/routing_engine.py`](scripts/routing_engine.py) ev
 
 ---
 
-## Equipos y 51 Especialistas
+## Equipos y 56 Especialistas
 
 | Departamento | Subagentes (`agents/*.md`) | Roles especializados (`skills/role-*/SKILL.md`) |
 |---|---|---|
@@ -431,8 +431,8 @@ python scripts/harness_cli.py install-git-hooks                    # Instalar pr
 | Documento | Contenido |
 |---|---|
 | [`docs/GUIA-RAPIDA.md`](docs/GUIA-RAPIDA.md) | Puesta en marcha en 2 minutos, `--template` y comandos rápidos |
-| [`docs/CATALOGO-AGENTES.md`](docs/CATALOGO-AGENTES.md) | Detalle de los 51 especialistas, 17 subagentes, 54 skills y matriz Gemini 4 |
-| [`docs/OFICINA-VIRTUAL.md`](docs/OFICINA-VIRTUAL.md) | Arquitectura de los 19 módulos, matriz interactivo vs estático, Control Center (13 tools MCP) y sincronización en vivo |
+| [`docs/CATALOGO-AGENTES.md`](docs/CATALOGO-AGENTES.md) | Detalle de los 56 especialistas, 17 subagentes, 59 skills (38 roles) y matriz Gemini 4 |
+| [`docs/OFICINA-VIRTUAL.md`](docs/OFICINA-VIRTUAL.md) | Arquitectura de los 19 módulos, matriz interactivo vs estático, Control Center (20 tools MCP) y sincronización en vivo |
 | [`docs/ARQUITECTURA-Y-CUSTOMIZACION.md`](docs/ARQUITECTURA-Y-CUSTOMIZACION.md) | Extensión de reglas, skills, `routing_engine.py`, `--ide-into`, rotación y CI |
 
 ---

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""IT Engine Lab — Universal Cross-IDE / Multi-CLI Utility CLI (v5.6.0).
+"""IT Engine Lab — Universal Cross-IDE / Multi-CLI Utility CLI (v7.4.0).
 
 Works standalone in any terminal, VS Code Tasks, Cursor, Gemini CLI, Antigravity CLI (agy),
 Claude Code, Codex, or CI pipelines using pure Python 3 stdlib.
@@ -8,7 +8,7 @@ Subcommands:
   wizard                          Interactive beginner-friendly Spanish menu
   models                          Show Gemini 4 hierarchy (Hydrogen/Helium/Neon/Carbon) & multi-runtime table
   route [description]             Resolve deterministic model tier & runtime alias from routing.yaml
-  guard "<command>"               Evaluate a shell command against 108 policy rules & secrets hygiene
+  guard "<command>"               Evaluate a shell command against 124 policy rules & secrets hygiene
   status                          Show current workspace project phase, gates, metrics & unverified state
   health [--json]                 Verify live hook heartbeat, pointer sync, and Gemini 4 model/effort switches
   start <slug> [--template T]     Zero-token SDD bootstrap (default|saas|gtm-launch|enterprise-app|api|web|data|iac -> harness/specs/projects/<slug>/)
@@ -430,8 +430,103 @@ def cmd_doctor(args: argparse.Namespace) -> int:
     return 0 if all_ok else 1
 
 
+def cmd_evidence(args: argparse.Namespace) -> int:
+    from harness_evidence import load_evidence, record_evidence  # noqa: E402
+
+    project_root, _ = find_roots(args.workspace)
+    if args.ev_cmd == "record":
+        rep = record_evidence(
+            project_root,
+            gate=args.gate,
+            verdict=args.verdict,
+            source="cli",
+            project_id=args.project or None,
+            command=args.command or "",
+            exit_code=args.exit_code,
+            reviewer=args.reviewer or "",
+            run_id=args.run_id or "",
+            summary=args.summary or "",
+        )
+        if args.json:
+            print(json.dumps(rep, indent=2, ensure_ascii=False))
+        elif rep.get("ok"):
+            ev = rep["evidence"]
+            print(ui.badge("RECORDED", "ok") + f" {ev['evidence_id']} gate={ev['gate']} project={ev['project_id']} verdict={ev['verdict']} sha={ev['commit_sha'] or 'none'}")
+        else:
+            print(f"ERROR: {rep.get('error')}", file=sys.stderr)
+        return 0 if rep.get("ok") else 1
+
+    rows = load_evidence(project_root, gate=args.gate or None, project_id=args.project or None, limit=args.limit)
+    if args.json:
+        print(json.dumps({"count": len(rows), "evidence": rows}, indent=2, ensure_ascii=False))
+        return 0
+    if not rows:
+        print("No evidence records found.")
+        return 0
+    print(ui.table(
+        ["ID", "Gate", "Proyecto", "Veredicto", "RC", "SHA", "Fuente"],
+        [[r.get("evidence_id", ""), r.get("gate", ""), r.get("project_id", ""), r.get("verdict", ""), str(r.get("exit_code", "-")), r.get("commit_sha", "-"), r.get("source", "")] for r in rows],
+        title=f"Evidence Ledger ({len(rows)})",
+    ))
+    return 0
+
+
+def cmd_inventory(args: argparse.Namespace) -> int:
+    from harness_doctor import collect_real_inventory  # noqa: E402
+
+    _, harness_root = find_roots(args.workspace)
+    inv = collect_real_inventory(harness_root)
+    if args.json:
+        print(json.dumps(inv, indent=2, ensure_ascii=False))
+        return 0
+    print(ui.kv_box(
+        f"IT Engine Lab v{inv['version']} — Real Inventory",
+        [(k.upper(), str(v)) for k, v in inv.items()],
+        accent="info",
+    ))
+    return 0
+
+
+def cmd_docs(args: argparse.Namespace) -> int:
+    from harness_doctor import audit_docs_consistency  # noqa: E402
+
+    _, harness_root = find_roots(args.workspace)
+    rep = audit_docs_consistency(harness_root)
+    if args.json:
+        print(json.dumps(rep, indent=2, ensure_ascii=False))
+        return 0 if rep["ok"] else 1
+    if rep["ok"]:
+        print(ui.header(f"Docs Audit — SYNC OK (v{HARNESS_VERSION})", str(harness_root), "PASS", "ok"))
+        return 0
+    print(ui.header(f"Docs Audit — {len(rep['issues'])} desfase(s)", str(harness_root), "FAIL", "err"))
+    print(ui.table(
+        ["Archivo", "Linea", "Detalle"],
+        [[i["file"], str(i["line"]), i["issue"]] for i in rep["issues"]],
+    ))
+    return 1
+
+
 def cmd_route(args: argparse.Namespace) -> int:
+    from routing_engine import explain_route  # noqa: E402
+
     desc = " ".join(args.description or []).strip()
+    if getattr(args, "explain", False) or getattr(args, "json", False):
+        exp = explain_route(desc, phase=args.phase)
+        if getattr(args, "json", False):
+            print(json.dumps(exp, indent=2, ensure_ascii=False))
+            return 0
+        print(ui.kv_box(
+            f"Router 2.0 · {exp['tier']} ({exp['effort_es']})",
+            [
+                ("MODELO", f"{exp['model']} [slot={exp['slot']}]"),
+                ("RIESGO", f"{exp['risk_level']} | approval_required={exp['requires_approval']}"),
+                ("INTENTS", ", ".join(exp["intents"])),
+                ("NEGACIÓN", f"sí ({exp['negation_match']})" if exp["negated_risks"] else "no"),
+                ("RAZONES", " | ".join(exp["reasons"])),
+            ],
+            accent="err" if exp["tier"] == "T3" else ("gold" if exp["tier"] == "T2" else "ok"),
+        ))
+        return 0
     tier, rule_id, reason = classify_work(desc, args.type, args.size, args.phase, args.criticality)
     row = TIER_BY_KEY[tier]
     rt_map = {
@@ -1832,6 +1927,8 @@ def main(argv: list[str] | None = None) -> int:
         default="antigravity",
         choices=["gemini4", "antigravity", "gemini-cli", "vscode", "claude", "codex"],
     )
+    p_route.add_argument("--explain", action="store_true", help="Router 2.0 structured explanation (intents, negations & risk)")
+    p_route.add_argument("--json", action="store_true", help="Emit JSON output")
     p_route.set_defaults(func=cmd_route)
 
     p_guard = sub.add_parser("guard", help="Check a command against the 108 guardrail rules")
@@ -2052,11 +2149,37 @@ def main(argv: list[str] | None = None) -> int:
     p_sq.add_argument("--json", action="store_true", help="Emit JSON output")
     p_sq.set_defaults(func=cmd_squad)
 
-    p_doc = sub.add_parser("doctor", help="Deep diagnostic check: validate.py, drift, EOL, stale refs & Office hygiene")
-    p_doc.add_argument("--deep", action="store_true", help="Run deep LF, stale-Argon and Office hygiene checks")
+    p_doc = sub.add_parser("doctor", help="Deep diagnostic check: validate.py, drift, EOL, stale refs, docs sync & Office hygiene")
+    p_doc.add_argument("--deep", action="store_true", help="Run deep LF, stale-Argon, docs sync and Office hygiene checks")
     p_doc.add_argument("--workspace", help="Workspace directory")
     p_doc.add_argument("--json", action="store_true", help="Emit JSON output")
     p_doc.set_defaults(func=cmd_doctor)
+
+    p_ev = sub.add_parser("evidence", help="Evidence Engine v2: list or record verifiable gate evidence (G1-G7)")
+    p_ev.add_argument("ev_cmd", choices=["list", "record"])
+    p_ev.add_argument("--gate", default="", help="Gate id G1..G7")
+    p_ev.add_argument("--verdict", default="PASS", choices=["PASS", "FAIL", "BLOCKED"])
+    p_ev.add_argument("--project", default="", help="Project slug")
+    p_ev.add_argument("--reviewer", default="", help="Reviewer agent id (e.g. critic, evaluator)")
+    p_ev.add_argument("--exit-code", dest="exit_code", type=int, default=None, help="Command exit code")
+    p_ev.add_argument("--command", default="", help="Verification command run")
+    p_ev.add_argument("--run-id", dest="run_id", default="", help="Optional execution run id")
+    p_ev.add_argument("--summary", default="", help="Short summary")
+    p_ev.add_argument("--limit", type=int, default=25, help="Max rows for list")
+    p_ev.add_argument("--workspace", help="Workspace directory")
+    p_ev.add_argument("--json", action="store_true", help="Emit JSON output")
+    p_ev.set_defaults(func=cmd_evidence)
+
+    p_inv = sub.add_parser("inventory", help="Discover real live repository inventory counts from disk")
+    p_inv.add_argument("--workspace", help="Workspace directory")
+    p_inv.add_argument("--json", action="store_true", help="Emit JSON output")
+    p_inv.set_defaults(func=cmd_inventory)
+
+    p_docs = sub.add_parser("docs", help="Audit documentation consistency against live inventory")
+    p_docs.add_argument("docs_cmd", choices=["audit"])
+    p_docs.add_argument("--workspace", help="Workspace directory")
+    p_docs.add_argument("--json", action="store_true", help="Emit JSON output")
+    p_docs.set_defaults(func=cmd_docs)
 
     p_sh = sub.add_parser("ship", help="1-command onboarding: install harness, optional company context, git hooks & Office register")
     p_sh.add_argument("target", help="Target repository directory")

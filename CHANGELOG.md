@@ -2,6 +2,12 @@
 
 All notable changes to **IT Engine Lab** are documented in this file.
 
+## [7.4.0] - 2026-12-21
+### Added & Improved
+- **Evidence Engine v2 (`scripts/harness_evidence.py`, `harness_gates.py`, `agy_hooks_src.py`)**: Structured `harness/state/evidence.jsonl` linking gate verdicts (`PASS|FAIL|STALE|UNVERIFIED|BLOCKED`) to `project_id`, `run_id`, `commit_sha`, and `exit_code`. Removed lax `has_critic` audit fallback on `G2`, added `STALE` commit-drift detection on `G2`/`G5`/`G6`, blocked `G6` when `G5` fails/stales, and added `it-engine evidence list|record` plus automatic `G5` recording inside `exec-test`.
+- **Router 2.0 Explainable & 70 Categorized Evals (`scripts/routing_engine.py`, `run_evals_offline.py`)**: Added negation & educational-context suppression (`NEGATED_ACTION_RE`), `explain_route()` (`it-engine route "<prompt>" --explain|--json`) with `0` LLM calls, and expanded eval matrix from `45` to `70` categorized prompts (`classification` 35, `security` 15, `negations` 10, `mixed_intents` 10).
+- **Live Inventory & Automated Docs Audit (`scripts/harness_doctor.py`, `harness_cli.py`, `README.md`)**: Added `it-engine inventory --json` and `it-engine docs audit` (integrated in `doctor --deep`), and synchronized stale counts in `README.md` (`56` specialists, `38` roles, `59` skills, `20` MCP tools) and `harness_cli.py` docstring (`v7.4.0`, `124` policy rules).
+
 ## [7.3.0] - 2026-12-21
 ### Added & Improved
 - **Upgraded `/role-ux-ui` (`scripts/company_pack_v7.py`) & Office A11y (`aria-live="polite"`)**: Replaced obsolete upstream copy (`"optional 13th role"`, `WCAG 2.1`) with **WCAG 2.2 AA**, anti-slop visual direction, 6 mandatory UI states, complete department handoffs (`role-frontend`, `role-accessibility`, `role-copywriter-brand`, `role-software-engineer`, `role-devops`), and added screen-reader live region announcements in `inspector.html` / `state.js`.

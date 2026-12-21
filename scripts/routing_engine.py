@@ -162,6 +162,17 @@ def effort_for_tier(tier: str) -> tuple[str, str]:
     return row["effort"], row["effort_es"]
 
 
+NEGATED_ACTION_RE = re.compile(
+    r"(\bno\s+(?:despliegues?|ejecutes?|toques?|modifiques?|borres?|elimines?|apliques?|destruyas?)\b|"
+    r"\b(?:do\s+not|don'?t)\s+(?:deploy|run|touch|delete|drop|modify|destroy|apply)\b|"
+    r"\bsin\s+(?:tocar|modificar|desplegar|ejecutar|borrar)\b|"
+    r"\bsolo\s+(?:explica|documenta|resume|describe|traduce)\b|"
+    r"\bjust\s+(?:explain|document|summarize|describe)\b|"
+    r"\b(?:explica|documenta)\s+(?:qu[eé]\s+hace|c[oó]mo\s+funciona)\b)",
+    re.IGNORECASE,
+)
+
+
 def classify_task_effort(
     text: str,
     role_id: str = "",
@@ -169,14 +180,17 @@ def classify_task_effort(
 ) -> tuple[str, str, str, str, str]:
     """Classify task knowledge/effort adaptively across T0 (Bajo) .. T3 (Muy Alto).
 
-    Strict precedence: T3 > T2 (security/arch) > Phase 1-3 > T0 (mechanical) > T1_fast > T1.
+    Strict precedence: T3 (unless negated non-boost/sev1) > T2 (security/arch) > Phase 1-3 > T0 > T1_fast > T1.
     Returns (tier, slot, model_name, effort_en, effort_es).
     """
     low = (text or "").lower()
     rid = (role_id or "").strip().lower()
+    negated = bool(NEGATED_ACTION_RE.search(low)) and "/boost" not in low and not re.search(r"\bsev1\b", low)
 
-    if rid == "role-incident-commander" or CRITICAL_ESCALATE_RE.search(low):
+    if rid == "role-incident-commander" or (not negated and CRITICAL_ESCALATE_RE.search(low)):
         return "T3", "pro", "Gemini 4 Carbon (+ /boost)", "very_high", "Muy Alto"
+    if negated and re.search(r"\b(solo\s+(?:explica|documenta|resume|traduce)|just\s+(?:explain|document|summarize|describe)|(?:explica|documenta)\s+(?:qu[eé]\s+hace|c[oó]mo\s+funciona))\b", low):
+        return "T0", "flash_lite", "Gemini 4 Hydrogen", "low", "Bajo"
     if SECURITY_ARCH_RE.search(low):
         return "T2", "pro", "Gemini 4 Carbon", "high", "Alto"
     if phase in (1, 2, 3) and not PHASE_LOW_OVERRIDE_RE.search(low) and not QUICK_ACK_RE.search(low):
@@ -196,6 +210,57 @@ def classify_task_effort(
     if rid and rid != "orquestador":
         return "T1", "flash", "Gemini 4 Neon", "medium", "Medio"
     return "T1", "flash", "Gemini 4 Neon", "medium", "Medio"
+
+
+def explain_route(text: str, role_id: str = "", phase: int = 0) -> dict[str, Any]:
+    """Router 2.0 explainable classification (0 LLM calls) with intents, negations & risk rationale."""
+    low = (text or "").lower()
+    tier, slot, model, effort_key, effort_es = classify_task_effort(text, role_id, phase)
+    intents: list[str] = []
+    if CRITICAL_ESCALATE_RE.search(low):
+        intents.append("critical")
+    if SECURITY_ARCH_RE.search(low):
+        intents.append("security_arch")
+    if QUICK_ACK_RE.search(low) or MECHANICAL_DOCS_RE.search(low):
+        intents.append("docs_mechanical")
+    if FAST_LOOKUP_RE.search(low):
+        intents.append("fast_lookup")
+    if IMPL_RE.search(low):
+        intents.append("implementation")
+    if not intents:
+        intents.append("general")
+
+    neg_m = NEGATED_ACTION_RE.search(low)
+    negated = bool(neg_m) and "/boost" not in low and not re.search(r"\bsev1\b", low)
+    risk_map = {"T0": "low", "T1_fast": "low_medium", "T1": "medium", "T2": "high", "T3": "critical"}
+    reasons: list[str] = []
+    if tier == "T3":
+        reasons.append("Detectado impacto crítico (prod/IAM/SEV1/destrucción o /boost); requiere compuerta humana (Art. III).")
+    elif negated:
+        reasons.append(f"Negación o contexto explicativo detectado ('{neg_m.group(0)}'); se suprime escalado T3 falso.")
+    if "security_arch" in intents and tier == "T2":
+        reasons.append("Intención de arquitectura, seguridad o diagnóstico profundo; prioridad alta sobre tareas mecánicas.")
+    if len(intents) > 1:
+        reasons.append(f"Solicitud mixta ({', '.join(intents)}); prevalece la intención de mayor riesgo.")
+    if phase in (1, 2, 3) and tier == "T2":
+        reasons.append(f"Fase SDD {phase}/7 requiere razonamiento alto.")
+    if not reasons:
+        reasons.append(f"Clasificado determinísticamente en {tier} ({effort_es}) por contenido y rol.")
+
+    return {
+        "tier": tier,
+        "slot": slot,
+        "model": model,
+        "effort": effort_key,
+        "effort_es": effort_es,
+        "risk_level": risk_map.get(tier, "medium"),
+        "intents": intents,
+        "negated_risks": negated,
+        "negation_match": neg_m.group(0) if neg_m else "",
+        "requires_approval": tier == "T3",
+        "recommended_agent": (role_id or "orquestador").strip().lower(),
+        "reasons": reasons,
+    }
 
 
 def classify_work(

@@ -9,8 +9,88 @@ from typing import Any
 
 from harness_company import read_company_context
 from harness_eco import audit_token_footprint
-from harness_meta import HARNESS_VERSION, check_sync_drift
-from office_mcp_server import run_office_doctor
+from harness_meta import HARNESS_VERSION, RUNTIME_SCRIPT_FILES, check_sync_drift
+from office_mcp_server import run_office_doctor, tools_definition
+
+
+def collect_real_inventory(harness_root: Path) -> dict[str, Any]:
+    """Discover real live component counts directly from disk (no hardcoded guesses)."""
+    root = harness_root.resolve()
+    skills = sorted((root / ".agents" / "skills").glob("*/SKILL.md")) if (root / ".agents" / "skills").is_dir() else []
+    roles = [p for p in skills if p.parent.name.startswith("role-")]
+    agents = sorted((root / ".agents" / "agents").glob("*.md")) if (root / ".agents" / "agents").is_dir() else []
+    rules = sorted((root / ".agents" / "rules").glob("*.md")) if (root / ".agents" / "rules").is_dir() else []
+    wfs = sorted((root / "harness" / "workflows").glob("*.py")) if (root / "harness" / "workflows").is_dir() else []
+    crit_f = root / "harness" / "restrictions" / "critical-actions.txt"
+    guardrails = (
+        sum(1 for ln in crit_f.read_text(encoding="utf-8", errors="replace").splitlines() if " ::: " in ln and not ln.strip().startswith("#"))
+        if crit_f.is_file()
+        else 0
+    )
+    office_files = sorted(p for p in (root / "assets" / "office").rglob("*") if p.is_file()) if (root / "assets" / "office").is_dir() else []
+    try:
+        from office_roster import STAFF_DEFS  # noqa: E402
+        staff_cnt = len(STAFF_DEFS)
+    except Exception:
+        staff_cnt = 0
+    try:
+        from harness_company import COMPANY_SQUADS  # noqa: E402
+        squad_cnt = len(COMPANY_SQUADS)
+    except Exception:
+        squad_cnt = 0
+    return {
+        "version": HARNESS_VERSION,
+        "skills": len(skills),
+        "roles": len(roles),
+        "cross_cutting_skills": len(skills) - len(roles),
+        "subagents": len(agents),
+        "specialists_office": staff_cnt,
+        "rules": len(rules),
+        "guardrails": guardrails,
+        "workflows": len(wfs),
+        "squads": squad_cnt,
+        "mcp_tools": len(tools_definition()),
+        "office_files": len(office_files),
+        "runtime_scripts": len(RUNTIME_SCRIPT_FILES),
+    }
+
+
+def audit_docs_consistency(harness_root: Path) -> dict[str, Any]:
+    """Detect stale counts or outdated versions in active documentation against real inventory."""
+    import re as _re
+
+    root = harness_root.resolve()
+    inv = collect_real_inventory(root)
+    stale_patterns = [
+        (_re.compile(r"\bv5\.6\.0\b"), f"stale version v5.6.0 (real: v{inv['version']})"),
+        (_re.compile(r"\b108 policy rules\b", _re.I), f"stale 108 policy rules (real: {inv['guardrails']})"),
+        (_re.compile(r"\b51 [Ee]specialistas\b"), f"stale 51 especialistas (real: {inv['specialists_office']})"),
+        (_re.compile(r"\b33 roles\b", _re.I), f"stale 33 roles (real: {inv['roles']})"),
+        (_re.compile(r"\b13 tools MCP\b", _re.I), f"stale 13 tools MCP (real: {inv['mcp_tools']})"),
+        (_re.compile(r"\b18 tools MCP\b", _re.I), f"stale 18 tools MCP (real: {inv['mcp_tools']})"),
+    ]
+    issues: list[dict[str, Any]] = []
+    targets: list[tuple[Path, int | None]] = [(root / "README.md", None), (root / "scripts" / "harness_cli.py", 25)]
+    if (root / "docs").is_dir():
+        for doc_f in sorted((root / "docs").glob("*.md")):
+            targets.append((doc_f, None))
+
+    for fp, max_lines in targets:
+        if not fp.is_file():
+            continue
+        lines = fp.read_text(encoding="utf-8", errors="replace").splitlines()
+        if max_lines is not None:
+            lines = lines[:max_lines]
+        rel = fp.relative_to(root).as_posix()
+        for ln_no, ln in enumerate(lines, 1):
+            st = ln.strip()
+            # Skip historical changelog bullets in README.md (e.g. "- **`v6.2.0`...")
+            if fp.name == "README.md" and _re.match(r"^-\s+\*\*`v[0-6]\.|^-\s+\*\*`v7\.[0-2]\.", st):
+                continue
+            for rx, msg in stale_patterns:
+                if rx.search(ln):
+                    issues.append({"file": rel, "line": ln_no, "issue": msg})
+    return {"ok": len(issues) == 0, "inventory": inv, "issues": issues}
 
 
 def run_deep_doctor(
@@ -122,6 +202,14 @@ def run_deep_doctor(
             "label": "Office 19 files <220L & 0 emojis",
             "ok": len(office_files) == 19 and not over_220 and not emoji_hits,
             "detail": f"files={len(office_files)} over_220={over_220} emojis={emoji_hits}",
+        })
+
+        docs_aud = audit_docs_consistency(harness_root)
+        checks.append({
+            "id": "docs_sync",
+            "label": "Docs <-> real inventory sync",
+            "ok": bool(docs_aud.get("ok")),
+            "detail": f"issues={len(docs_aud.get('issues') or [])}" + (f" sample={docs_aud['issues'][:2]}" if docs_aud.get("issues") else ""),
         })
 
     all_ok = all(bool(c.get("ok")) for c in checks)

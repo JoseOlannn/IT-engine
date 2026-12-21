@@ -85,10 +85,10 @@ def run_v6_checks(check: Callable[[str, bool, str], None]) -> None:
         g_meta_after = harness_meta.read_plugin_meta(fake_global)
         check(
             "v6.0.0 harness_meta SSOT & CLI drift --fix repairs stale plugin preserving disabled flag",
-            harness_meta.HARNESS_VERSION == "7.3.0"
+            harness_meta.HARNESS_VERSION == "7.4.0"
             and p_dr1.returncode == 1 and dr1.get("drift_count", 0) >= 1
             and p_dr2.returncode == 0 and dr2.get("ok") is True
-            and g_meta_after["version"] == "7.3.0" and g_meta_after["disabled"] is True,
+            and g_meta_after["version"] == "7.4.0" and g_meta_after["disabled"] is True,
             f"rc1={p_dr1.returncode} rc2={p_dr2.returncode} after={g_meta_after}",
         )
 
@@ -1128,7 +1128,7 @@ runChecks().catch(err => { console.error(err); process.exit(1); });
         and rd_ok.get("ok") is True and rd_bad.get("ok") is False
         and p_ship.returncode == 0 and ship_j.get("ok") is True and brand_copied and prof_auto_ok
         and len(vs_71) >= 24 and all(t.get("command") == "python3" and (t.get("windows") or {}).get("command") == "python" for t in vs_71)
-        and "RELEASE v7.3.0" in banner_71
+        and "RELEASE v7.4.0" in banner_71
         and all(k in wiz_71.stdout for k in ("[7]", "[8]", "[9]"))
         and len(office_files) == 19 and max_lines < 220 and em_cnt632 == 0,
         f"wfs={len(wf_list)} co={r_co.get('isError')} rd={rd_ok.get('ok')}/{rd_bad.get('ok')} ship={p_ship.returncode} vs={len(vs_71)}",
@@ -1224,11 +1224,70 @@ runChecks().catch(err => { console.error(err); process.exit(1); });
         "v7.3.0 UX/UI WCAG 2.2 AA, aria-live + PDF btn, Ultra-Eco v3 (docker/k8s/dedup/bench) & modular harness_doctor",
         ux_ok73 and a11y_ok73 and filter_ok73
         and p_bench.returncode == 0 and "static_tokens_per_turn" in bench_j and "cache_hit_pct" in bench_j
-        and doc73.get("ok") is True and doc73.get("version") == "7.3.0"
+        and doc73.get("ok") is True and doc73.get("version") == "7.4.0"
         and "/api/squad-export" in cli_txt73
         and p_sh73.returncode == 0 and sh73_j.get("dedup_applied") is True
         and len(office_files) == 19 and max_lines < 220 and em_cnt632 == 0,
         f"ux={ux_ok73} a11y={a11y_ok73} filt={filter_ok73} bench={p_bench.returncode} doc={doc73.get('ok')} sh={sh73_j.get('dedup_applied')} maxL={max_lines}",
+    )
+
+    # 22. v7.4.0 Evidence Engine v2 (strict G2/G5/G6 + STALE), Router 2.0 (negations/mixed/explain), inventory --json & docs audit
+    import harness_evidence as _ev74  # noqa: E402
+    import harness_gates as _hg74  # noqa: E402
+    import routing_engine as _re74  # noqa: E402
+
+    with tempfile.TemporaryDirectory() as tmp74:
+        ws74 = Path(tmp74) / "ev_repo"
+        (ws74 / "harness" / "state").mkdir(parents=True)
+        (ws74 / "harness" / "specs" / "projects" / "demo-v74").mkdir(parents=True)
+        subprocess.run(["git", "-C", str(ws74), "init", "-q"], capture_output=True, timeout=10)
+        (ws74 / "README.md").write_text("# demo\n", encoding="utf-8", newline="\n")
+        subprocess.run(["git", "-C", str(ws74), "add", "README.md"], capture_output=True, timeout=10)
+        subprocess.run(["git", "-C", str(ws74), "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "-m", "init"], capture_output=True, timeout=10)
+        head_sha = _ev74.get_head_sha(ws74)
+        (ws74 / "harness" / "state" / "PROGRESS.md").write_text(
+            "---\nproject: demo-v74\nslug: demo-v74\nphase: 5\nphase_status: in_progress\ngates: {G1: passed, G2: pending, G3: passed, G4: passed, G5: pending, G6: pending, G7: pending}\n---\n",
+            encoding="utf-8", newline="\n",
+        )
+        # Old generic critic event in audit.jsonl must NOT satisfy G2 anymore!
+        (ws74 / "harness" / "state" / "audit.jsonl").write_text('{"event":"agent","type":"critic","callee":"critic"}\n', encoding="utf-8", newline="\n")
+        (ws74 / "harness" / "state" / "last-test-output.log").write_text("10 passed, 0 failed\n", encoding="utf-8", newline="\n")
+        g_before = {r["gate"]: r["status"] for r in _hg74.evaluate_gates(ws74)["gates"]}
+
+        # Recording PASS with wrong exit_code must be rejected
+        bad_rec = _ev74.record_evidence(ws74, gate="G5", verdict="PASS", source="test", exit_code=1, project_id="demo-v74")
+        # Record real G2 PASS and stale G5 PASS (old commit)
+        _ev74.record_evidence(ws74, gate="G2", verdict="PASS", source="review", reviewer="critic", project_id="demo-v74", commit_sha=head_sha)
+        _ev74.record_evidence(ws74, gate="G5", verdict="PASS", source="exec-test", exit_code=0, project_id="demo-v74", commit_sha="deadbeef")
+        g_stale = {r["gate"]: r["status"] for r in _hg74.evaluate_gates(ws74)["gates"]}
+
+        # Record fresh G5 FAIL -> G6 must become BLOCKED
+        _ev74.record_evidence(ws74, gate="G5", verdict="FAIL", source="exec-test", exit_code=1, project_id="demo-v74", commit_sha=head_sha)
+        g_fail = {r["gate"]: r["status"] for r in _hg74.evaluate_gates(ws74)["gates"]}
+
+        # Record fresh G5 PASS -> G5 becomes PASS
+        _ev74.record_evidence(ws74, gate="G5", verdict="PASS", source="exec-test", exit_code=0, project_id="demo-v74", commit_sha=head_sha)
+        g_pass = {r["gate"]: r["status"] for r in _hg74.evaluate_gates(ws74)["gates"]}
+
+    ex_neg = _re74.explain_route("no despliegues a prod, solo explica que hace iam")
+    ex_mix = _re74.explain_route("arregla typo en readme y audita seguridad owasp bola")
+    p_inv = subprocess.run([sys.executable, str(cli), "inventory", "--json"], capture_output=True, text=True, timeout=15)
+    inv_j = json.loads(p_inv.stdout) if p_inv.returncode == 0 and p_inv.stdout.strip() else {}
+    p_da = subprocess.run([sys.executable, str(cli), "docs", "audit", "--json"], capture_output=True, text=True, timeout=15)
+    da_j = json.loads(p_da.stdout) if p_da.stdout.strip() else {}
+
+    check(
+        "v7.4.0 Evidence Engine v2 (G2 strict, G5 STALE/rc, G6 BLOCKED), Router 2.0 explain, inventory & docs audit",
+        g_before.get("G2") == "FAIL"
+        and bad_rec.get("ok") is False
+        and g_stale.get("G2") == "PASS" and g_stale.get("G5") == "STALE" and g_stale.get("G6") == "BLOCKED"
+        and g_fail.get("G5") == "FAIL" and g_fail.get("G6") == "BLOCKED"
+        and g_pass.get("G5") == "PASS"
+        and ex_neg.get("negated_risks") is True and ex_neg.get("tier") == "T0"
+        and ex_mix.get("tier") == "T2" and len(ex_mix.get("reasons") or []) >= 1
+        and inv_j.get("skills") == 59 and inv_j.get("roles") == 38 and inv_j.get("specialists_office") == 56 and inv_j.get("mcp_tools") == 20 and inv_j.get("guardrails") == 124
+        and p_da.returncode == 0 and da_j.get("ok") is True and not da_j.get("issues"),
+        f"before={g_before.get('G2')} stale={g_stale.get('G5')}/{g_stale.get('G6')} fail={g_fail.get('G5')}/{g_fail.get('G6')} pass={g_pass.get('G5')} neg={ex_neg.get('tier')}/{ex_neg.get('negated_risks')} mix={ex_mix.get('tier')} da={da_j.get('issues')}",
     )
 
 

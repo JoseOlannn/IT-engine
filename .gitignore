@@ -17,6 +17,10 @@ harness/state/.pending-lint-errors
 harness/state/active-mode.json
 harness/state/workspace.json
 harness/state/checkpoints.jsonl
+harness/state/evidence.jsonl
+harness/state/runs.jsonl
+harness/state/memory.jsonl
+harness/state/approvals.jsonl
 PROJECT-REPORT.md
 office_*_check.html
 office_rendered.html

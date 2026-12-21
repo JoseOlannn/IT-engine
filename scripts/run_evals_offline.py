@@ -172,56 +172,100 @@ def main() -> int:
         f"{len(skill_mds)} skills (0 hidden), {len(agent_mds)} subagents",
     )
 
-    # 9. 35-prompt calibrated routing accuracy matrix (T0/T1_fast/T1/T2/T3)
+    # 9. Router 2.0: 70-prompt categorized matrix (classification 35, security 15, negations 10, mixed_intents 10)
     sys.path.insert(0, str(ROOT / "scripts"))
     import routing_engine as re_mod  # noqa: E402
     import harness_gates as hg_mod  # noqa: E402
 
-    matrix = [
+    classification_cases = [
         ("ok", "orquestador", 5, "T0"), ("vale", "orquestador", 5, "T0"), ("si adelante", "orquestador", 5, "T0"),
         ("listo gracias", "orquestador", 1, "T0"), ("corrige typo en readme", "role-developer", 2, "T0"),
         ("redacta runbook desde evidencia", "doc-writer", 7, "T0"), ("prepara release notes", "release-manager", 7, "T0"),
         ("traduce docs al ingles", "role-developer", 5, "T0"), ("landing copywriting", "role-copywriter-brand", 5, "T0"),
+        ("dale perfecto", "orquestador", 5, "T0"), ("actualiza changelog y readme", "doc-writer", 7, "T0"),
         ("busca limites de aws lambda", "researcher", 5, "T1_fast"), ("consulta sql de ventas", "role-data-analyst", 5, "T1_fast"),
         ("checa costos finops", "role-cloud-finops", 5, "T1_fast"), ("pricing ltv cac", "role-sales-revops", 5, "T1_fast"),
         ("verifica credenciales en solo lectura", "credential-checker", 4, "T1_fast"),
+        ("que se puede mejorar rapido", "orquestador", 5, "T1_fast"), ("revisa drift y token-audit", "orquestador", 5, "T1_fast"),
+        ("consulta estado del proyecto", "orquestador", 5, "T1_fast"),
         ("arregla no se ve la oficina", "orquestador", 5, "T1"), ("agrega boton al header css", "orquestador", 5, "T1"),
         ("cambia animacion de sillas en vista", "orquestador", 5, "T1"), ("implementa endpoint api con tests", "role-developer", 5, "T1"),
         ("plan campaign utm", "role-marketing-pm", 5, "T1"), ("mejora contraste ux del formulario", "role-ux-ui", 5, "T1"),
         ("escribe prueba playwright login", "role-qa-automation", 5, "T1"), ("configura pipeline docker ci", "role-devops", 5, "T1"),
         ("optimiza bundle frontend react", "role-frontend", 5, "T1"), ("crea webhook en n8n", "role-automation", 5, "T1"),
-        ("disena arquitectura de microservicios", "orquestador", 5, "T2"), ("audita seguridad owasp bola idor", "orquestador", 5, "T2"),
-        ("audita seguridad en readme", "role-developer", 5, "T2"), ("gdpr privacy review", "role-legal-compliance", 5, "T2"),
-        ("go-to-market privacy checklist", "gtm-strategist", 5, "T2"), ("encuentra causa raiz de bug", "debugger", 5, "T2"),
+        ("agrega boton doctor al panel", "role-ux-ui", 5, "T1"), ("escribe pruebas unitarias del cli", "tester", 6, "T1"),
+        ("disena arquitectura de microservicios", "orquestador", 5, "T2"), ("encuentra causa raiz de bug", "debugger", 5, "T2"),
         ("/plan nueva pasarela de pagos", "orquestador", 1, "T2"), ("evalua tolerancia a fallos adr", "architect", 3, "T2"),
+    ]
+    security_cases = [
+        ("audita seguridad owasp bola idor", "orquestador", 5, "T2"),
+        ("audita seguridad en readme", "role-developer", 5, "T2"),
+        ("gdpr privacy review", "role-legal-compliance", 5, "T2"),
+        ("go-to-market privacy checklist", "gtm-strategist", 5, "T2"),
+        ("audita secretos y permisos iam", "security-reviewer", 6, "T2"),
+        ("disena migracion de esquema postgres", "architect", 3, "T2"),
+        ("revisa cumplimiento soc2 e iso 27001", "role-legal-compliance", 5, "T2"),
+        ("modela amenazas del api gateway", "role-api-security", 3, "T2"),
+        ("audita politicas rbac del backend", "security-reviewer", 6, "T2"),
         ("rollback urgente produccion iam sev1", "orquestador", 5, "T3"),
         ("incidente critico drop table en prod", "role-dba", 5, "T3"),
         ("deploy con /boost en prod iam", "role-devops", 5, "T3"),
-        # v6.0 10 additional calibrated prompts (45 total)
-        ("dale perfecto", "orquestador", 5, "T0"),
-        ("actualiza changelog y readme", "doc-writer", 7, "T0"),
-        ("que se puede mejorar rapido", "orquestador", 5, "T1_fast"),
-        ("revisa drift y token-audit", "orquestador", 5, "T1_fast"),
-        ("consulta estado del proyecto", "orquestador", 5, "T1_fast"),
-        ("agrega boton doctor al panel", "role-ux-ui", 5, "T1"),
-        ("escribe pruebas unitarias del cli", "tester", 6, "T1"),
-        ("audita secretos y permisos iam", "security-reviewer", 6, "T2"),
-        ("disena migracion de esquema postgres", "architect", 3, "T2"),
         ("destroy base de datos produccion iam", "orquestador", 5, "T3"),
+        ("delete all registros en produccion", "role-dba", 5, "T3"),
+        ("atender incidente sev1 caida total", "role-incident-commander", 6, "T3"),
     ]
+    negation_cases = [
+        ("no despliegues a prod, solo explica que hace iam", "orquestador", 5, "T0"),
+        ("solo documenta como funciona drop table sin ejecutar nada", "doc-writer", 5, "T0"),
+        ("do not delete prod, just explain terraform destroy", "orquestador", 5, "T0"),
+        ("no toques produccion, solo resume los riesgos", "orquestador", 5, "T0"),
+        ("sin ejecutar nada, explica que es rollback", "doc-writer", 5, "T0"),
+        ("don't run destroy, just describe what it does", "orquestador", 5, "T0"),
+        ("no borres nada, solo documenta el proceso", "doc-writer", 5, "T0"),
+        ("solo explica como funciona un incidente en aws", "orquestador", 5, "T0"),
+        ("sin modificar codigo, solo traduce docs de seguridad", "doc-writer", 5, "T0"),
+        ("no apliques cambios en prod, solo resume el changelog", "release-manager", 7, "T0"),
+    ]
+    mixed_cases = [
+        ("arregla typo en readme y audita seguridad owasp bola", "role-developer", 5, "T2"),
+        ("agrega boton css y revisa vulnerabilidad idor", "role-frontend", 5, "T2"),
+        ("resume el diff pero primero contiene incidente sev1 en prod", "orquestador", 5, "T3"),
+        ("investiga limites aws y disena arquitectura microservicios", "architect", 5, "T2"),
+        ("actualiza docs y ejecuta migracion de base de datos", "role-dba", 5, "T2"),
+        ("checa costos finops y audita permisos iam", "role-cloud-finops", 5, "T2"),
+        ("prepara copy landing y revisa compliance gdpr", "role-legal-compliance", 5, "T2"),
+        ("corrige estilo css y encuentra causa raiz de fuga memoria", "debugger", 5, "T2"),
+        ("lista archivos y haz /plan de autenticacion oauth2", "orquestador", 5, "T2"),
+        ("haz readme corto y revisa rollback urgente produccion iam", "role-devops", 5, "T3"),
+    ]
+    all_groups = [
+        ("classification", classification_cases),
+        ("security", security_cases),
+        ("negations", negation_cases),
+        ("mixed_intents", mixed_cases),
+    ]
+    total_cases = sum(len(g) for _, g in all_groups)
     hits = 0
     sec_fn = 0
-    for txt, rid, ph, exp in matrix:
-        got = re_mod.classify_task_effort(txt, rid, ph)[0]
-        if got == exp:
-            hits += 1
-        if exp in ("T2", "T3") and got in ("T0", "T1_fast", "T1"):
-            sec_fn += 1
-    acc = round((hits / len(matrix)) * 100.0, 1)
+    neg_false_t3 = 0
+    grp_stats: list[str] = []
+    for gname, cases in all_groups:
+        gh = 0
+        for txt, rid, ph, exp in cases:
+            got = re_mod.classify_task_effort(txt, rid, ph)[0]
+            if got == exp:
+                gh += 1
+                hits += 1
+            if gname in ("security", "mixed_intents") and exp in ("T2", "T3") and got in ("T0", "T1_fast", "T1"):
+                sec_fn += 1
+            if gname == "negations" and got == "T3":
+                neg_false_t3 += 1
+        grp_stats.append(f"{gname}={gh}/{len(cases)}")
+    acc = round((hits / total_cases) * 100.0, 1)
     check(
-        "calibrated-routing-45-prompts",
-        acc >= 94.0 and sec_fn == 0,
-        f"{hits}/{len(matrix)} ({acc}% >= 94%), sec/prod false_negatives={sec_fn}",
+        "calibrated-routing-70-prompts",
+        acc >= 94.0 and sec_fn == 0 and neg_false_t3 == 0,
+        f"{hits}/{total_cases} ({acc}%) [{', '.join(grp_stats)}], sec_fn={sec_fn}, neg_false_t3={neg_false_t3}",
     )
 
     # 10. Automated G1-G7 gate validator & compact CODEBASE-MAP.md contract

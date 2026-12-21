@@ -2655,8 +2655,22 @@ def handle_exec_test(argv: list[str]) -> int:
                 "filtered_bytes": filtered_bytes,
                 "saved_bytes": saved_bytes,
             }
-            with audit_f.open("a", encoding="utf-8") as fh:
+            with audit_f.open("a", encoding="utf-8", newline="\n") as fh:
                 fh.write(json.dumps(rec, ensure_ascii=True) + "\n")
+            try:
+                from harness_evidence import record_evidence  # noqa: E402
+
+                record_evidence(
+                    Path(ns.cwd),
+                    gate="G5",
+                    verdict="PASS" if rc == 0 else "FAIL",
+                    source="exec-test",
+                    command=cmd[:180],
+                    exit_code=rc,
+                    summary=f"exit={rc}, raw={raw_bytes}B, saved={saved_bytes}B",
+                )
+            except Exception:
+                pass
         except Exception:
             pass
     sys.stdout.write(filtered_txt)
