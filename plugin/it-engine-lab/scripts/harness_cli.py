@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""IT Engine Lab — Universal Cross-IDE / Multi-CLI Utility CLI (v7.4.0).
+"""IT Engine Lab — Universal Cross-IDE / Multi-CLI Utility CLI (v7.5.0).
 
 Works standalone in any terminal, VS Code Tasks, Cursor, Gemini CLI, Antigravity CLI (agy),
 Claude Code, Codex, or CI pipelines using pure Python 3 stdlib.
@@ -483,6 +483,99 @@ def cmd_inventory(args: argparse.Namespace) -> int:
         f"IT Engine Lab v{inv['version']} — Real Inventory",
         [(k.upper(), str(v)) for k, v in inv.items()],
         accent="info",
+    ))
+    return 0
+
+
+def cmd_run(args: argparse.Namespace) -> int:
+    from harness_runs import (  # noqa: E402
+        complete_task,
+        create_run,
+        decide_approval,
+        get_run,
+        load_runs,
+        next_ready_tasks,
+        transition_run,
+    )
+
+    project_root, _ = find_roots(args.workspace)
+    act = args.run_cmd
+    if act == "create":
+        rep = create_run(
+            project_root,
+            project_id=args.project or "",
+            objective=args.objective or "",
+            mode=args.mode or "hybrid",
+            budget_tokens=args.budget,
+        )
+    elif act == "list":
+        rows = list(load_runs(project_root).values())
+        if args.json:
+            print(json.dumps({"count": len(rows), "runs": rows}, indent=2, ensure_ascii=False))
+            return 0
+        if not rows:
+            print("No runs recorded.")
+            return 0
+        print(ui.table(
+            ["Run ID", "Proyecto", "Modo", "Estado", "Tareas"],
+            [[r["run_id"], r["project_id"], r["mode"], r["status"], f"{sum(1 for t in r.get('tasks', []) if t.get('status')=='completed')}/{len(r.get('tasks', []))}"] for r in rows],
+            title=f"Run Ledger ({len(rows)})",
+        ))
+        return 0
+    elif act == "show":
+        st = get_run(project_root, args.target_id or "")
+        rep = {"ok": st is not None, "run": st} if st else {"ok": False, "error": f"Run not found: {args.target_id}"}
+    elif act == "next":
+        rep = next_ready_tasks(project_root, args.target_id or "")
+    elif act in ("pause", "resume", "cancel"):
+        rep = transition_run(project_root, args.target_id or "", act)
+    elif act == "complete":
+        rep = complete_task(project_root, args.target_id or "", args.task_id or "", status="completed", evidence_id=args.evidence_id or "")
+    elif act == "approve":
+        rep = decide_approval(project_root, args.target_id or "", decision=args.decision or "approved")
+    else:
+        rep = {"ok": False, "error": f"Unknown run action: {act}"}
+
+    if args.json:
+        print(json.dumps(rep, indent=2, ensure_ascii=False))
+    elif rep.get("ok"):
+        print(ui.badge("OK", "ok") + f" run.{act}: {json.dumps(rep, ensure_ascii=False)[:220]}")
+    else:
+        print(f"ERROR: {rep.get('error')}", file=sys.stderr)
+    return 0 if rep.get("ok") else 1
+
+
+def cmd_memory(args: argparse.Namespace) -> int:
+    from harness_memory import add_memory, prune_memory, query_memory  # noqa: E402
+
+    project_root, _ = find_roots(args.workspace)
+    act = args.mem_cmd
+    if act == "add":
+        rep = add_memory(
+            project_root,
+            project_id=args.project or "",
+            kind=args.kind or "decision",
+            title=args.title or "",
+            content=args.content or "",
+            ttl_days=args.ttl_days,
+        )
+        print(json.dumps(rep, indent=2, ensure_ascii=False) if args.json else (ui.badge("SAVED", "ok") + f" {rep['memory']['memory_id']}" if rep.get("ok") else f"ERROR: {rep.get('error')}"))
+        return 0 if rep.get("ok") else 1
+    if act == "prune":
+        rep = prune_memory(project_root)
+        print(json.dumps(rep, indent=2, ensure_ascii=False) if args.json else f"Pruned: removed={rep['removed']} kept={rep['kept']}")
+        return 0
+    rows = query_memory(project_root, project_id=args.project or "", query=args.query or "", kind=args.kind or "", limit=args.limit)
+    if args.json:
+        print(json.dumps({"count": len(rows), "memories": rows}, indent=2, ensure_ascii=False))
+        return 0
+    if not rows:
+        print("No matching memories.")
+        return 0
+    print(ui.table(
+        ["ID", "Tipo", "Titulo", "Expira"],
+        [[r["memory_id"], r["kind"], r["title"][:48], r["expires_at"][:10]] for r in rows],
+        title=f"Project Memory ({args.project})",
     ))
     return 0
 
@@ -1340,6 +1433,16 @@ def cmd_office(args: argparse.Namespace) -> int:
                     )
                     self._send_json(200 if rep.get("ok") else 400, rep)
                     return
+                if req_path == "/api/run-action":
+                    from harness_runs import transition_run  # noqa: E402
+
+                    rep = transition_run(
+                        req_ws,
+                        str(body.get("run_id") or ""),
+                        str(body.get("action") or "pause"),
+                    )
+                    self._send_json(200 if rep.get("ok") else 400, rep)
+                    return
                 if req_path == "/api/squad-export":
                     from harness_company import export_deliverable_html  # noqa: E402
 
@@ -2180,6 +2283,33 @@ def main(argv: list[str] | None = None) -> int:
     p_docs.add_argument("--workspace", help="Workspace directory")
     p_docs.add_argument("--json", action="store_true", help="Emit JSON output")
     p_docs.set_defaults(func=cmd_docs)
+
+    p_run = sub.add_parser("run", help="Task Graph DAG & Run Ledger (create|list|show|next|pause|resume|cancel|complete|approve)")
+    p_run.add_argument("run_cmd", choices=["create", "list", "show", "next", "pause", "resume", "cancel", "complete", "approve"])
+    p_run.add_argument("target_id", nargs="?", default="", help="Run ID or Approval ID")
+    p_run.add_argument("--project", default="", help="Project slug")
+    p_run.add_argument("--objective", default="", help="Execution objective (for create)")
+    p_run.add_argument("--mode", default="hybrid", choices=["supervised", "hybrid", "autonomous"])
+    p_run.add_argument("--budget", type=int, default=50000, help="Token budget limit")
+    p_run.add_argument("--task-id", dest="task_id", default="", help="Task ID (for complete)")
+    p_run.add_argument("--evidence-id", dest="evidence_id", default="", help="Linked evidence ID (for complete)")
+    p_run.add_argument("--decision", default="approved", choices=["approved", "rejected", "cancelled"])
+    p_run.add_argument("--workspace", help="Workspace directory")
+    p_run.add_argument("--json", action="store_true", help="Emit JSON output")
+    p_run.set_defaults(func=cmd_run)
+
+    p_mem = sub.add_parser("memory", help="Project-isolated Memory store (add|query|prune)")
+    p_mem.add_argument("mem_cmd", choices=["add", "query", "prune"])
+    p_mem.add_argument("--project", default="", help="Project slug (required for isolation)")
+    p_mem.add_argument("--kind", default="", help="decision|error_fix|convention|architecture")
+    p_mem.add_argument("--title", default="", help="Memory title")
+    p_mem.add_argument("--content", default="", help="Memory content")
+    p_mem.add_argument("--query", default="", help="Keyword query")
+    p_mem.add_argument("--ttl-days", dest="ttl_days", type=int, default=90, help="TTL days")
+    p_mem.add_argument("--limit", type=int, default=20, help="Max results")
+    p_mem.add_argument("--workspace", help="Workspace directory")
+    p_mem.add_argument("--json", action="store_true", help="Emit JSON output")
+    p_mem.set_defaults(func=cmd_memory)
 
     p_sh = sub.add_parser("ship", help="1-command onboarding: install harness, optional company context, git hooks & Office register")
     p_sh.add_argument("target", help="Target repository directory")

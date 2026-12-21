@@ -2,6 +2,12 @@
 
 All notable changes to **IT Engine Lab** are documented in this file.
 
+## [7.5.0] - 2026-12-21
+### Added & Improved
+- **Task Graph DAG & Run Ledger (`scripts/harness_runs.py`)**: Parses `tasks.md` as a dependency DAG with 3-color cycle detection and missing-dep checks, persists recoverable `RUN-YYYYMMDD-XXXXXX` executions in `harness/state/runs.jsonl` (`create|list|show|next|pause|resume|cancel|complete`), and enforces SHA-256 argument-bound human approvals (`harness/state/approvals.jsonl`, rejecting tampered payloads).
+- **Project-Isolated Memory (`scripts/harness_memory.py`)**: Append-only `harness/state/memory.jsonl` strictly scoped by `project_id` (`add|query|prune`) with secret scanning (`harness_secrets.py`, Art. IV), anti-poisoning Constitution-override blocking, and TTL expiration.
+- **Virtual Office Run Monitor & API**: Added lightweight `active_run` telemetry in `office_data.py`, compact status strip in `assets/office/js/state.js` (`<220L`, `0` emojis), and `POST /api/run-action`.
+
 ## [7.4.0] - 2026-12-21
 ### Added & Improved
 - **Evidence Engine v2 (`scripts/harness_evidence.py`, `harness_gates.py`, `agy_hooks_src.py`)**: Structured `harness/state/evidence.jsonl` linking gate verdicts (`PASS|FAIL|STALE|UNVERIFIED|BLOCKED`) to `project_id`, `run_id`, `commit_sha`, and `exit_code`. Removed lax `has_critic` audit fallback on `G2`, added `STALE` commit-drift detection on `G2`/`G5`/`G6`, blocked `G6` when `G5` fails/stales, and added `it-engine evidence list|record` plus automatic `G5` recording inside `exec-test`.

@@ -908,6 +908,11 @@ def collect_office_state(project_root: Path, harness_root: Path) -> dict[str, An
         "decisions": decisions,
         "lessons": lessons,
         "snapshot": snapshot_text,
+        "active_run": (
+            __import__("harness_runs").get_active_run(project_root)
+            if (project_root / "harness" / "state" / "runs.jsonl").is_file()
+            else None
+        ),
     }
 
 
