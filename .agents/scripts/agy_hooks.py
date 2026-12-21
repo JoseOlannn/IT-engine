@@ -21,8 +21,10 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
+import threading
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -2585,6 +2587,128 @@ def _compact_raw_output(output: str) -> list[str]:
     return deduped
 
 
+class _Win32JobObject:
+    """Best-effort Win32 Job Object with KILL_ON_JOB_CLOSE so descendants cannot hold pipes open."""
+
+    def __init__(self) -> None:
+        self.handle: Any = None
+        self._k32: Any = None
+        if os.name != "nt":
+            return
+        try:
+            import ctypes
+            import ctypes.wintypes as wt
+
+            class _IoCounters(ctypes.Structure):
+                _fields_ = [
+                    (name, ctypes.c_uint64)
+                    for name in (
+                        "ReadOperationCount",
+                        "WriteOperationCount",
+                        "OtherOperationCount",
+                        "ReadTransferCount",
+                        "WriteTransferCount",
+                        "OtherTransferCount",
+                    )
+                ]
+
+            class _BasicLimitInfo(ctypes.Structure):
+                _fields_ = [
+                    ("PerProcessUserTimeLimit", ctypes.c_int64),
+                    ("PerJobUserTimeLimit", ctypes.c_int64),
+                    ("LimitFlags", wt.DWORD),
+                    ("MinimumWorkingSetSize", ctypes.c_size_t),
+                    ("MaximumWorkingSetSize", ctypes.c_size_t),
+                    ("ActiveProcessLimit", wt.DWORD),
+                    ("Affinity", ctypes.c_size_t),
+                    ("PriorityClass", wt.DWORD),
+                    ("SchedulingClass", wt.DWORD),
+                ]
+
+            class _ExtendedLimitInfo(ctypes.Structure):
+                _fields_ = [
+                    ("BasicLimitInformation", _BasicLimitInfo),
+                    ("IoInfo", _IoCounters),
+                    ("ProcessMemoryLimit", ctypes.c_size_t),
+                    ("JobMemoryLimit", ctypes.c_size_t),
+                    ("PeakProcessMemoryUsed", ctypes.c_size_t),
+                    ("PeakJobMemoryUsed", ctypes.c_size_t),
+                ]
+
+            k32 = ctypes.windll.kernel32
+            k32.CreateJobObjectW.restype = wt.HANDLE
+            k32.CreateJobObjectW.argtypes = [wt.LPVOID, wt.LPCWSTR]
+            k32.SetInformationJobObject.restype = wt.BOOL
+            k32.SetInformationJobObject.argtypes = [wt.HANDLE, wt.INT, wt.LPVOID, wt.DWORD]
+            k32.AssignProcessToJobObject.restype = wt.BOOL
+            k32.AssignProcessToJobObject.argtypes = [wt.HANDLE, wt.HANDLE]
+            k32.TerminateJobObject.restype = wt.BOOL
+            k32.TerminateJobObject.argtypes = [wt.HANDLE, wt.UINT]
+            k32.CloseHandle.restype = wt.BOOL
+            k32.CloseHandle.argtypes = [wt.HANDLE]
+
+            job = k32.CreateJobObjectW(None, None)
+            if not job:
+                return
+            info = _ExtendedLimitInfo()
+            info.BasicLimitInformation.LimitFlags = 0x2000  # JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+            if not k32.SetInformationJobObject(job, 9, ctypes.byref(info), ctypes.sizeof(info)):
+                k32.CloseHandle(job)
+                return
+            self._k32 = k32
+            self.handle = job
+        except Exception:
+            self.handle = None
+            self._k32 = None
+
+    def assign(self, proc: "subprocess.Popen[bytes]") -> bool:
+        if not self.handle or self._k32 is None:
+            return False
+        try:
+            proc_handle = getattr(proc, "_handle", None)
+            if proc_handle is None:
+                return False
+            return bool(self._k32.AssignProcessToJobObject(self.handle, int(proc_handle)))
+        except Exception:
+            return False
+
+    def terminate_and_close(self) -> None:
+        job = self.handle
+        k32 = self._k32
+        self.handle = None
+        if not job or k32 is None:
+            return
+        try:
+            k32.TerminateJobObject(job, 1)
+        except Exception:
+            pass
+        try:
+            k32.CloseHandle(job)
+        except Exception:
+            pass
+
+
+def _kill_process_tree(proc: "subprocess.Popen[bytes]") -> None:
+    """Terminate a spawned shell command and all descendant processes (Windows + POSIX)."""
+    try:
+        if os.name == "nt":
+            subprocess.run(
+                ["taskkill", "/F", "/T", "/PID", str(proc.pid)],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                timeout=5,
+            )
+        else:
+            os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
+    except Exception:
+        pass
+    try:
+        if proc.poll() is None:
+            proc.kill()
+    except Exception:
+        pass
+
+
 def handle_exec_test(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(prog="agy_hooks.py exec-test")
     parser.add_argument("--log", required=True)
@@ -2593,7 +2717,7 @@ def handle_exec_test(argv: list[str]) -> int:
     parser.add_argument(
         "--timeout",
         type=int,
-        default=int(os.environ.get("IT_ENGINE_LAB_TEST_TIMEOUT", "240")),
+        default=int(os.environ.get("IT_ENGINE_LAB_TEST_TIMEOUT", "180")),
     )
     ns = parser.parse_args(argv)
 
@@ -2601,25 +2725,74 @@ def handle_exec_test(argv: list[str]) -> int:
     log_path = Path(ns.log)
     log_path.parent.mkdir(parents=True, exist_ok=True)
 
+    popen_kwargs: dict[str, Any] = {
+        "shell": True,
+        "cwd": ns.cwd,
+        "stdin": subprocess.DEVNULL,
+        "stdout": subprocess.PIPE,
+        "stderr": subprocess.STDOUT,
+        "bufsize": 0,
+    }
+    if os.name == "nt":
+        popen_kwargs["creationflags"] = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+    else:
+        popen_kwargs["start_new_session"] = True
+
+    chunks: list[bytes] = []
+
+    def _drain_stream(stream: Any) -> None:
+        try:
+            while True:
+                data = stream.read(8192)
+                if not data:
+                    break
+                chunks.append(data)
+        except (OSError, ValueError):
+            pass
+
+    win_job = _Win32JobObject() if os.name == "nt" else None
+    proc = subprocess.Popen(cmd, **popen_kwargs)
+    if win_job is not None:
+        win_job.assign(proc)
+    reader = threading.Thread(target=_drain_stream, args=(proc.stdout,), daemon=True)
+    reader.start()
+
+    timed_out = False
+    rc = 1
     try:
-        proc = subprocess.run(
-            cmd,
-            shell=True,
-            cwd=ns.cwd,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            text=True,
-            errors="replace",
-            timeout=max(1, ns.timeout),
-        )
-        rc = proc.returncode
-        output = proc.stdout or ""
-    except subprocess.TimeoutExpired as exc:
-        raw_out = exc.stdout or b""
-        if isinstance(raw_out, bytes):
-            output = raw_out.decode("utf-8", errors="replace")
-        else:
-            output = str(raw_out)
+        rc = proc.wait(timeout=max(1, ns.timeout))
+        # Brief grace window for pipe flush; if grandchildren still hold stdout, terminate job/group.
+        reader.join(timeout=0.3)
+        if reader.is_alive():
+            if win_job is not None:
+                win_job.terminate_and_close()
+            elif os.name != "nt":
+                try:
+                    os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
+                except Exception:
+                    pass
+            reader.join(timeout=2.0)
+    except subprocess.TimeoutExpired:
+        timed_out = True
+        if win_job is not None:
+            win_job.terminate_and_close()
+        _kill_process_tree(proc)
+        try:
+            proc.wait(timeout=3)
+        except Exception:
+            pass
+        reader.join(timeout=2.0)
+    finally:
+        if win_job is not None:
+            win_job.terminate_and_close()
+        if proc.stdout is not None and not reader.is_alive():
+            try:
+                proc.stdout.close()
+            except OSError:
+                pass
+
+    output = b"".join(chunks).decode("utf-8", errors="replace")
+    if timed_out:
         timeout_msg = f"\n[it-engine-lab] TIMEOUT after {ns.timeout}s running: {cmd}\n"
         output = output + timeout_msg
         log_path.write_text(output, encoding="utf-8", errors="replace")

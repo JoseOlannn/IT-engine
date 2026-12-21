@@ -63,4 +63,4 @@ start each line with the date and time (`YYYY-MM-DD HH:MM`) so phase durations c
 - 2026-12-20: Proyecto activo cambiado a `studio-design-effort-v42` desde Oficina Virtual.
 - 2026-12-20: Proyecto activo cambiado a `studio-polish-clean-v44` desde Oficina Virtual.
 - 2026-12-20: Proyecto activo cambiado a `enterprise-v5-pack` desde Oficina Virtual.
-- 2026-12-20: Proyecto activo cambiado a `enterprise-v5-pack` desde Oficina Virtual.
+- 2026-12-21 · v8.1.0-closure · Cierre v8.1.0 verificado: fix `.gitattributes` (`* text=auto eol=lf` para CI `windows-latest`, `crlf=0`), `exec-test` endurecido con Win32 Job Object (`KILL_ON_JOB_CLOSE`) + `os.killpg` para cierre limpio de pipes y árbol de procesos + Test #26 (`pipe` + `tree` + `eol=lf`). Suite real: `283/283` passed (`exit=0`, `2m16s`). Limitaciones conocidas: `it-engine impact` es estático y no exhaustivo (`is_exhaustive=False`); Data Lab reporta límites explícitos cuando supera `MAX_EXACT_DISTINCT=10_000` o `MAX_EXACT_DUPLICATE_HASHES=100_000`.

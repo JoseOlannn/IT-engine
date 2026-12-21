@@ -1560,6 +1560,97 @@ runChecks().catch(err => { console.error(err); process.exit(1); });
         f"ev={ev81_ok} intel={intel81_ok} (fw={sorted(fw_names)} conf={sorted(conf_paths)} inf={sorted(inf_paths)} unk={sorted(unk_kinds)}) data={data81_ok} da={da81.get('issues')} exec={exec81_ok}",
     )
 
+    # 26. v8.1.0 Closure regression — exec-test inherited-pipe & process-tree kill + .gitattributes LF
+    with tempfile.TemporaryDirectory() as tmp81c:
+        t81c = Path(tmp81c)
+        # (a) Parent exits rc=0 while grandchild keeps inherited stdout open for 8s; exec-test must return < 5.5s
+        pipe_script = t81c / "spawn_holder.py"
+        pipe_script.write_text(
+            "import subprocess, sys\n"
+            "print('MAIN_DONE', flush=True)\n"
+            "subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(8)'], close_fds=False)\n",
+            encoding="utf-8",
+            newline="\n",
+        )
+        b64_pipe = _b64_650.b64encode(f'"{sys.executable}" "{pipe_script}"'.encode("utf-8")).decode("ascii")
+        t0_pipe = time.monotonic()
+        p_pipe = subprocess.run(
+            [
+                sys.executable,
+                str(ROOT / ".agents" / "scripts" / "agy_hooks.py"),
+                "exec-test",
+                "--timeout",
+                "15",
+                "--log",
+                str(t81c / "pipe.log"),
+                "--cwd",
+                str(t81c),
+                "--cmd-b64",
+                b64_pipe,
+            ],
+            capture_output=True,
+            text=True,
+            timeout=15,
+        )
+        dt_pipe = time.monotonic() - t0_pipe
+
+        # (b) Hung child tree under --timeout 1 must return 124 promptly (< 5s)
+        tree_script = t81c / "hang_tree.py"
+        tree_script.write_text(
+            "import subprocess, sys, time\n"
+            "subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(10)'])\n"
+            "time.sleep(10)\n",
+            encoding="utf-8",
+            newline="\n",
+        )
+        b64_tree = _b64_650.b64encode(f'"{sys.executable}" "{tree_script}"'.encode("utf-8")).decode("ascii")
+        t0_tree = time.monotonic()
+        p_tree = subprocess.run(
+            [
+                sys.executable,
+                str(ROOT / ".agents" / "scripts" / "agy_hooks.py"),
+                "exec-test",
+                "--timeout",
+                "1",
+                "--log",
+                str(t81c / "tree.log"),
+                "--cwd",
+                str(t81c),
+                "--cmd-b64",
+                b64_tree,
+            ],
+            capture_output=True,
+            text=True,
+            timeout=12,
+        )
+        dt_tree = time.monotonic() - t0_tree
+
+    # (c) Verify .gitattributes enforces eol=lf on all non-.cmd/.bat text files and 0 w/crlf in repo
+    p_eol = subprocess.run(["git", "-C", str(ROOT), "ls-files", "--eol"], capture_output=True, text=True, timeout=10)
+    bad_eol_lines = []
+    if p_eol.returncode == 0:
+        for ln in p_eol.stdout.splitlines():
+            if "\t" not in ln:
+                continue
+            meta, fpath = ln.split("\t", 1)
+            if fpath.lower().endswith((".cmd", ".bat")) or "attr/-text" in meta:
+                continue
+            if "w/crlf" in meta or ("eol=lf" not in meta):
+                bad_eol_lines.append(ln.strip())
+
+    check(
+        "v8.1.0 Closure: exec-test inherited-pipe & process-tree kill + .gitattributes eol=lf",
+        p_pipe.returncode == 0
+        and "MAIN_DONE" in p_pipe.stdout
+        and dt_pipe < 5.5
+        and p_tree.returncode == 124
+        and "TIMEOUT" in p_tree.stdout
+        and dt_tree < 5.0
+        and p_eol.returncode == 0
+        and not bad_eol_lines,
+        f"pipe=({p_pipe.returncode}, {dt_pipe:.2f}s) tree=({p_tree.returncode}, {dt_tree:.2f}s) bad_eol={bad_eol_lines[:5]}",
+    )
+
 
 if __name__ == "__main__":
     p = f = 0

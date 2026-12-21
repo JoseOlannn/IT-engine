@@ -433,7 +433,7 @@ python scripts/harness_cli.py install-git-hooks                    # Instalar pr
 │   ├── build_antigravity_harness.py # Constructor workspace + plugin + multi-IDE (VS Code python3/python)
 │   ├── install_antigravity.py      # Doctor (--check), batería (--test), shims `--install-cli` e instalador (--ide-into / --into)
 │   ├── run_evals_offline.py        # 11 evaluaciones constitucionales offline (70 prompts calibrados)
-│   └── test_hooks.py / test_v5_features.py / test_v6_features.py  # Suite completa (282 pruebas + E2E Node.js)
+│   └── test_hooks.py / test_v5_features.py / test_v6_features.py  # Suite completa (283 pruebas + E2E Node.js)
 ├── pyproject.toml                  # Empaquetado opcional CLI `it-engine` (0 dependencias externas)
 ├── CHANGELOG.md                    # Historial completo de versiones v4.0 -> v8.1
 ├── AGENTS.md                       # Router principal (< 24 KB)
