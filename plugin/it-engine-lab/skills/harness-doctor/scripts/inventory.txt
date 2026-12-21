@@ -21,6 +21,9 @@ CONSTITUTION.md
 .agents/scripts/harness_evidence.py
 .agents/scripts/harness_runs.py
 .agents/scripts/harness_memory.py
+.agents/scripts/harness_intel.py
+.agents/scripts/harness_eval_lab.py
+.agents/scripts/harness_data_lab.py
 .agents/scripts/harness_eco.py
 .agents/scripts/harness_cli.py
 .agents/assets/office/index.html

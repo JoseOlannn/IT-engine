@@ -85,10 +85,10 @@ def run_v6_checks(check: Callable[[str, bool, str], None]) -> None:
         g_meta_after = harness_meta.read_plugin_meta(fake_global)
         check(
             "v6.0.0 harness_meta SSOT & CLI drift --fix repairs stale plugin preserving disabled flag",
-            harness_meta.HARNESS_VERSION == "7.5.0"
+            harness_meta.HARNESS_VERSION == "8.0.0"
             and p_dr1.returncode == 1 and dr1.get("drift_count", 0) >= 1
             and p_dr2.returncode == 0 and dr2.get("ok") is True
-            and g_meta_after["version"] == "7.5.0" and g_meta_after["disabled"] is True,
+            and g_meta_after["version"] == "8.0.0" and g_meta_after["disabled"] is True,
             f"rc1={p_dr1.returncode} rc2={p_dr2.returncode} after={g_meta_after}",
         )
 
@@ -1128,7 +1128,7 @@ runChecks().catch(err => { console.error(err); process.exit(1); });
         and rd_ok.get("ok") is True and rd_bad.get("ok") is False
         and p_ship.returncode == 0 and ship_j.get("ok") is True and brand_copied and prof_auto_ok
         and len(vs_71) >= 24 and all(t.get("command") == "python3" and (t.get("windows") or {}).get("command") == "python" for t in vs_71)
-        and "RELEASE v7.5.0" in banner_71
+        and "RELEASE v8.0.0" in banner_71
         and all(k in wiz_71.stdout for k in ("[7]", "[8]", "[9]"))
         and len(office_files) == 19 and max_lines < 220 and em_cnt632 == 0,
         f"wfs={len(wf_list)} co={r_co.get('isError')} rd={rd_ok.get('ok')}/{rd_bad.get('ok')} ship={p_ship.returncode} vs={len(vs_71)}",
@@ -1224,7 +1224,7 @@ runChecks().catch(err => { console.error(err); process.exit(1); });
         "v7.3.0 UX/UI WCAG 2.2 AA, aria-live + PDF btn, Ultra-Eco v3 (docker/k8s/dedup/bench) & modular harness_doctor",
         ux_ok73 and a11y_ok73 and filter_ok73
         and p_bench.returncode == 0 and "static_tokens_per_turn" in bench_j and "cache_hit_pct" in bench_j
-        and doc73.get("ok") is True and doc73.get("version") == "7.5.0"
+        and doc73.get("ok") is True and doc73.get("version") == "8.0.0"
         and "/api/squad-export" in cli_txt73
         and p_sh73.returncode == 0 and sh73_j.get("dedup_applied") is True
         and len(office_files) == 19 and max_lines < 220 and em_cnt632 == 0,
@@ -1353,6 +1353,48 @@ runChecks().catch(err => { console.error(err); process.exit(1); });
         and "active_run" in st_js75
         and len(office_files) == 19 and max_lines < 220 and em_cnt632 == 0,
         f"cyc={r_cyc.get('ok')} nxt={nxt1}/{nxt2} apr={ver_ok.get('valid')}/{ver_bad.get('reason')} mem={m_sec.get('ok')}/{m_poi.get('ok')}/{len(q_a)}/{len(q_b)}",
+    )
+
+    # 24. v8.0.0 Project Understanding Engine (analyze), Evaluation Lab L1-L3 (A-E + compare) & Data Engineering Lab
+    import harness_data_lab as _dl80  # noqa: E402
+    import harness_eval_lab as _el80  # noqa: E402
+    import harness_intel as _in80  # noqa: E402
+
+    with tempfile.TemporaryDirectory() as tmp80:
+        t80 = Path(tmp80)
+        intel_md = t80 / "REPO-INTEL.md"
+        an_res = _in80.analyze_repository(ROOT, out_path=intel_md)
+        intel_exists = intel_md.is_file()
+        ev_json = t80 / "ev80.json"
+        ev_res = _el80.run_eval_lab(ROOT, out_path=ev_json)
+        ev_bad = json.loads(ev_json.read_text(encoding="utf-8"))
+        ev_bad["scenarios"][0]["ok"] = False
+        ev_bad_p = t80 / "ev80_bad.json"
+        ev_bad_p.write_text(json.dumps(ev_bad), encoding="utf-8", newline="\n")
+        cmp_ok = _el80.compare_eval_reports(ev_json, ev_json)
+        cmp_reg = _el80.compare_eval_reports(ev_json, ev_bad_p)
+
+        csv_p = t80 / "sales.csv"
+        csv_p.write_text(
+            "id,amount,active,created_at\n1,10.5,true,2026-01-01\n2,,false,2026-01-02\n2,,false,2026-01-02\n",
+            encoding="utf-8", newline="\n",
+        )
+        dp = _dl80.profile_dataset(csv_p)
+        dq = _dl80.run_data_quality(csv_p, max_null_pct=10.0)
+        ds = _dl80.suggest_schema(csv_p, table_name="sales_orders")
+        sq_l = _dl80.lint_sql("SELECT * FROM users; DELETE FROM users;")
+
+    check(
+        "v8.0.0 Project Intel (analyze), Eval Lab L1-L3 (A-E + compare) & Data Lab (profile/quality/schema/sql-lint)",
+        an_res.get("ok") is True and intel_exists and an_res["summary"]["total_files"] >= 50
+        and ev_res.get("ok") is True and ev_res.get("passed") == 8 and ev_res.get("failed") == 0
+        and cmp_ok.get("ok") is True and cmp_reg.get("ok") is False and len(cmp_reg.get("regressions") or []) == 1
+        and dp.get("row_count") == 3 and dp.get("column_count") == 4
+        and dq.get("ok") is False and dq.get("duplicate_rows") == 1
+        and "CREATE TABLE sales_orders" in ds.get("ddl", "")
+        and sq_l.get("ok") is False and sq_l.get("errors") == 1
+        and len(office_files) == 19 and max_lines < 220 and em_cnt632 == 0,
+        f"an={an_res.get('ok')} ev={ev_res.get('passed')}/{ev_res.get('failed')} cmp={cmp_ok.get('ok')}/{cmp_reg.get('ok')} dq={dq.get('issues')} sql={sq_l.get('findings')}",
     )
 
 

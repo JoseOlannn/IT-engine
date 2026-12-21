@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""IT Engine Lab — Universal Cross-IDE / Multi-CLI Utility CLI (v7.5.0).
+"""IT Engine Lab — Universal Cross-IDE / Multi-CLI Utility CLI (v8.0.0).
 
 Works standalone in any terminal, VS Code Tasks, Cursor, Gemini CLI, Antigravity CLI (agy),
 Claude Code, Codex, or CI pipelines using pure Python 3 stdlib.
@@ -578,6 +578,99 @@ def cmd_memory(args: argparse.Namespace) -> int:
         title=f"Project Memory ({args.project})",
     ))
     return 0
+
+
+def cmd_analyze(args: argparse.Namespace) -> int:
+    from harness_intel import analyze_repository  # noqa: E402
+
+    target = Path(args.repo).resolve() if getattr(args, "repo", None) else find_roots(args.workspace)[0]
+    out_p = Path(args.out).resolve() if getattr(args, "out", None) else None
+    rep = analyze_repository(target, write_report=bool(getattr(args, "write", False)), out_path=out_p)
+    if args.json:
+        print(json.dumps(rep, indent=2, ensure_ascii=False))
+        return 0 if rep.get("ok") else 1
+    if not rep.get("ok"):
+        print(f"ERROR: {rep.get('error')}", file=sys.stderr)
+        return 1
+    s = rep["summary"]
+    langs = ", ".join(f"{r['language']} ({r['lines']:,}L)" for r in (rep.get("languages") or [])[:4]) or "-"
+    print(ui.header(f"IT Engine Lab v{HARNESS_VERSION} — Project Intelligence", rep["repo"], "0 TOKENS", "ok"))
+    print(ui.kv_box(
+        rep["repo_name"],
+        [
+            ("RESUMEN", f"{s['total_files']} archivos · {s['total_loc']:,} LOC · {s['test_files']} tests · CI={'si' if s['has_ci'] else 'no'}"),
+            ("LENGUAJES", langs),
+            ("HOTSPOTS >600L", str(s["hotspots_count"])),
+            ("RIESGOS", "; ".join(rep.get("risks") or []) or "ninguno"),
+            ("REPORTE", rep.get("report_path") or "(solo stdout; usa --write)"),
+        ],
+        accent="ok" if not rep.get("risks") else "warn",
+    ))
+    return 0
+
+
+def cmd_eval(args: argparse.Namespace) -> int:
+    from harness_eval_lab import compare_eval_reports, run_eval_lab  # noqa: E402
+
+    _, harness_root = find_roots(args.workspace)
+    if args.eval_cmd == "compare":
+        rep = compare_eval_reports(Path(args.base), Path(args.curr))
+        if args.json:
+            print(json.dumps(rep, indent=2, ensure_ascii=False))
+            return 0 if rep.get("ok") else 1
+        print(ui.kv_box(
+            "Evaluation Lab Compare",
+            [
+                ("VERSIONES", f"{rep.get('base_version')} -> {rep.get('curr_version')}"),
+                ("DELTA", str(rep.get("delta_passed"))),
+                ("REGRESIONES", ", ".join(rep.get("regressions") or []) or "ninguna"),
+                ("MEJORAS", ", ".join(rep.get("improvements") or []) or "ninguna"),
+            ],
+            accent="ok" if rep.get("ok") else "err",
+        ))
+        return 0 if rep.get("ok") else 1
+
+    out_p = Path(args.out).resolve() if getattr(args, "out", None) else None
+    rep = run_eval_lab(harness_root, out_path=out_p)
+    if args.json:
+        print(json.dumps(rep, indent=2, ensure_ascii=False))
+        return 0 if rep.get("ok") else 1
+    rows = [
+        [ui.badge("PASS" if s["ok"] else "FAIL", "ok" if s["ok"] else "err"), s["level"], s["id"], s["detail"]]
+        for s in rep["scenarios"]
+    ]
+    print(ui.header(f"IT Engine Lab v{HARNESS_VERSION} — Evaluation Lab (L1-L3)", f"{rep['passed']}/{rep['passed'] + rep['failed']} PASS", "PASS" if rep["ok"] else "FAIL", "ok" if rep["ok"] else "err"))
+    print(ui.table(["Estado", "Nivel", "Escenario", "Detalle"], rows))
+    return 0 if rep.get("ok") else 1
+
+
+def cmd_data(args: argparse.Namespace) -> int:
+    from harness_data_lab import lint_sql, profile_dataset, run_data_quality, suggest_schema  # noqa: E402
+
+    act = args.data_cmd
+    target = Path(args.target)
+    try:
+        if act == "profile":
+            rep = profile_dataset(target)
+        elif act == "quality":
+            rep = run_data_quality(target, max_null_pct=float(args.max_null_pct))
+        elif act == "schema":
+            rep = suggest_schema(target, table_name=args.table or "")
+        else:
+            rep = lint_sql(target if target.is_file() else args.target)
+    except Exception as exc:
+        rep = {"ok": False, "error": str(exc)}
+    if args.json:
+        print(json.dumps(rep, indent=2, ensure_ascii=False))
+        return 0 if rep.get("ok") else 1
+    if not rep.get("ok") and rep.get("error"):
+        print(f"ERROR: {rep['error']}", file=sys.stderr)
+        return 1
+    if act == "schema":
+        print(rep["ddl"])
+        return 0
+    print(json.dumps(rep, indent=2, ensure_ascii=False))
+    return 0 if rep.get("ok") else 1
 
 
 def cmd_docs(args: argparse.Namespace) -> int:
@@ -2310,6 +2403,32 @@ def main(argv: list[str] | None = None) -> int:
     p_mem.add_argument("--workspace", help="Workspace directory")
     p_mem.add_argument("--json", action="store_true", help="Emit JSON output")
     p_mem.set_defaults(func=cmd_memory)
+
+    p_an = sub.add_parser("analyze", help="Project Understanding Engine: zero-token repo architecture analysis")
+    p_an.add_argument("repo", nargs="?", default="", help="Repository path (defaults to workspace)")
+    p_an.add_argument("--write", action="store_true", help="Write REPO-INTEL.md report")
+    p_an.add_argument("--out", default="", help="Custom output markdown path")
+    p_an.add_argument("--workspace", help="Workspace directory")
+    p_an.add_argument("--json", action="store_true", help="Emit JSON output")
+    p_an.set_defaults(func=cmd_analyze)
+
+    p_evl = sub.add_parser("eval", help="Evaluation Lab L1-L3 (run|compare)")
+    p_evl.add_argument("eval_cmd", choices=["run", "compare"])
+    p_evl.add_argument("base", nargs="?", default="", help="Baseline JSON report (for compare)")
+    p_evl.add_argument("curr", nargs="?", default="", help="Current JSON report (for compare)")
+    p_evl.add_argument("--out", default="", help="Save JSON report path")
+    p_evl.add_argument("--workspace", help="Workspace directory")
+    p_evl.add_argument("--json", action="store_true", help="Emit JSON output")
+    p_evl.set_defaults(func=cmd_eval)
+
+    p_dl = sub.add_parser("data", help="Data Engineering Lab (profile|quality|schema|sql-lint)")
+    p_dl.add_argument("data_cmd", choices=["profile", "quality", "schema", "sql-lint"])
+    p_dl.add_argument("target", help="Dataset file (.csv/.tsv/.json/.jsonl) or SQL file/query")
+    p_dl.add_argument("--max-null-pct", dest="max_null_pct", type=float, default=10.0)
+    p_dl.add_argument("--table", default="", help="Target SQL table name (for schema)")
+    p_dl.add_argument("--workspace", help="Workspace directory")
+    p_dl.add_argument("--json", action="store_true", help="Emit JSON output")
+    p_dl.set_defaults(func=cmd_data)
 
     p_sh = sub.add_parser("ship", help="1-command onboarding: install harness, optional company context, git hooks & Office register")
     p_sh.add_argument("target", help="Target repository directory")

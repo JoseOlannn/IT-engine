@@ -2,6 +2,12 @@
 
 All notable changes to **IT Engine Lab** are documented in this file.
 
+## [8.0.0] - 2026-12-21
+### Added & Improved
+- **Project Understanding Engine (`scripts/harness_intel.py`, `it-engine analyze`)**: Zero-token static architecture analyzer for any repository — detects languages/LOC, manifests, entry points, monolith hotspots (`>600L`), internal Python import fan-in, risks, recommendations, and writes `REPO-INTEL.md` (`--write`).
+- **Evaluation Lab L1–L3 (`scripts/harness_eval_lab.py`, `it-engine eval run|compare`)**: Executes L1 static checks, L2 Router 2.0 behavioral checks, and L3 integration scenarios A–E in isolated temp git repos (normal run, rejected/tampered SHA-256 approval, pause/resume checkpoint recovery, failed test blocking G6, prompt-injection & secret memory isolation), plus regression comparison (`eval compare`).
+- **Data Engineering Lab (`scripts/harness_data_lab.py`, `it-engine data profile|quality|schema|sql-lint`)**: Pure-stdlib local dataset profiler (`.csv/.tsv/.json/.jsonl`), quality validator (emptiness, duplicates, nulls, mixed types), PostgreSQL `CREATE TABLE` DDL generator, and static SQL anti-pattern linter.
+
 ## [7.5.0] - 2026-12-21
 ### Added & Improved
 - **Task Graph DAG & Run Ledger (`scripts/harness_runs.py`)**: Parses `tasks.md` as a dependency DAG with 3-color cycle detection and missing-dep checks, persists recoverable `RUN-YYYYMMDD-XXXXXX` executions in `harness/state/runs.jsonl` (`create|list|show|next|pause|resume|cancel|complete`), and enforces SHA-256 argument-bound human approvals (`harness/state/approvals.jsonl`, rejecting tampered payloads).

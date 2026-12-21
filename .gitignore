@@ -21,6 +21,8 @@ harness/state/evidence.jsonl
 harness/state/runs.jsonl
 harness/state/memory.jsonl
 harness/state/approvals.jsonl
+harness/state/REPO-INTEL.md
+harness/state/eval-report.json
 PROJECT-REPORT.md
 office_*_check.html
 office_rendered.html
