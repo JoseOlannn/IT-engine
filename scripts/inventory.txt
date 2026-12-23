@@ -4,6 +4,10 @@ CONSTITUTION.md
 .agents/scripts/agy_hooks.py
 .agents/scripts/harness_meta.py
 .agents/scripts/harness_secrets.py
+.agents/scripts/hooks_core.py
+.agents/scripts/hooks_exec.py
+.agents/scripts/hooks_guards.py
+.agents/scripts/hooks_session.py
 .agents/scripts/harness_hookify.py
 .agents/scripts/harness_instincts.py
 .agents/scripts/harness_audit.py
@@ -12,7 +16,10 @@ CONSTITUTION.md
 .agents/scripts/runtime_detector.py
 .agents/scripts/office_roster.py
 .agents/scripts/office_data.py
+.agents/scripts/office_mcp_schema.py
+.agents/scripts/office_mcp_handlers.py
 .agents/scripts/office_mcp_server.py
+.agents/scripts/office_http_server.py
 .agents/scripts/render_office_snapshot.py
 .agents/scripts/harness_gates.py
 .agents/scripts/harness_scaffold.py
@@ -21,9 +28,15 @@ CONSTITUTION.md
 .agents/scripts/harness_evidence.py
 .agents/scripts/harness_runs.py
 .agents/scripts/harness_memory.py
+.agents/scripts/intel_impact.py
+.agents/scripts/intel_scanner.py
+.agents/scripts/intel_slice.py
 .agents/scripts/harness_intel.py
 .agents/scripts/harness_eval_lab.py
 .agents/scripts/harness_data_lab.py
+.agents/scripts/eco_audit.py
+.agents/scripts/eco_pruning.py
+.agents/scripts/eco_benchmarks.py
 .agents/scripts/harness_eco.py
 .agents/scripts/harness_cli.py
 .agents/assets/office/index.html

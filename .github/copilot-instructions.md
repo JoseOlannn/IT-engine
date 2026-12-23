@@ -1,4 +1,4 @@
-# IT Engine Lab — VS Code Copilot & Multi-Agent Instructions (v8.1.1)
+# IT Engine Lab — VS Code Copilot & Multi-Agent Instructions (v8.2.0)
 
 Aplica las reglas de `CONSTITUTION.md` y el flujo `spec.md -> plan.md -> tasks.md` (`AGENTS.md`).
 

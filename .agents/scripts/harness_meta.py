@@ -10,12 +10,16 @@ from pathlib import Path
 from typing import Any
 
 
-HARNESS_VERSION = "8.1.1"
-HARNESS_SHORT_VERSION = "8.1"
+HARNESS_VERSION = "8.2.0"
+HARNESS_SHORT_VERSION = "8.2"
 
 RUNTIME_SCRIPT_FILES: tuple[str, ...] = (
     "harness_meta.py",
     "harness_secrets.py",
+    "hooks_core.py",
+    "hooks_exec.py",
+    "hooks_guards.py",
+    "hooks_session.py",
     "harness_hookify.py",
     "harness_instincts.py",
     "harness_audit.py",
@@ -24,7 +28,10 @@ RUNTIME_SCRIPT_FILES: tuple[str, ...] = (
     "runtime_detector.py",
     "office_roster.py",
     "office_data.py",
+    "office_mcp_schema.py",
+    "office_mcp_handlers.py",
     "office_mcp_server.py",
+    "office_http_server.py",
     "render_office_snapshot.py",
     "harness_gates.py",
     "harness_scaffold.py",
@@ -33,9 +40,15 @@ RUNTIME_SCRIPT_FILES: tuple[str, ...] = (
     "harness_evidence.py",
     "harness_runs.py",
     "harness_memory.py",
+    "intel_impact.py",
+    "intel_scanner.py",
+    "intel_slice.py",
     "harness_intel.py",
     "harness_eval_lab.py",
     "harness_data_lab.py",
+    "eco_audit.py",
+    "eco_pruning.py",
+    "eco_benchmarks.py",
     "harness_eco.py",
     "harness_cli.py",
 )

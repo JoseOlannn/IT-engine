@@ -20,7 +20,34 @@ function _mcpRequest(method, params) {
   });
 }
 
-function mcpCallTool(name, args) { return _mcpRequest("tools/call", { name: name, arguments: args || {} }); }
+const _MCP_DISPATCH = {
+  open_virtual_office: ["office_view", "open"],
+  office_read_artifact: ["office_view", "read_artifact"],
+  office_copy_text: ["office_view", "copy_text"],
+  office_get_state: ["office_state", "get_state"],
+  office_select_workspace: ["office_state", "select_workspace"],
+  office_switch_project: ["office_state", "switch_project"],
+  office_set_mode: ["office_state", "set_mode"],
+  office_set_hook_profile: ["office_state", "set_hook_profile"],
+  office_set_company: ["office_state", "set_company"],
+  office_generate_handoff: ["office_action", "generate_handoff"],
+  office_export_report: ["office_action", "export_report"],
+  office_checkpoint: ["office_action", "checkpoint"],
+  office_manage_instincts: ["office_action", "manage_instincts"],
+  office_run_squad: ["office_action", "run_squad"],
+  office_run_doctor: ["office_audit", "run_doctor"],
+  office_run_gate_check: ["office_audit", "run_gate_check"],
+  office_token_audit: ["office_audit", "token_audit"],
+  office_test_guard: ["office_audit", "test_guard"],
+  office_run_audit: ["office_audit", "run_audit"],
+  office_detect_runtimes: ["office_audit", "detect_runtimes"],
+};
+
+function mcpCallTool(name, args) {
+  const mapped = _MCP_DISPATCH[name];
+  if (mapped) return _mcpRequest("tools/call", { name: mapped[0], arguments: Object.assign({ op: mapped[1] }, args || {}) });
+  return _mcpRequest("tools/call", { name: name, arguments: args || {} });
+}
 function mcpSendMessage(text) { return _mcpRequest("ui/message", { role: "user", content: [{ type: "text", text: String(text || "") }] }); }
 function mcpOpenWorkspaceFile(fileUri) { return _mcpRequest("com.google.antigravity/toggle-aux-pane", { tabType: "fileView", uri: String(fileUri || "") }); }
 
@@ -74,7 +101,7 @@ function initMcpBridge() {
     method: "ui/initialize",
     params: {
       protocolVersion: "2026-01-26",
-      appInfo: { name: "IT Engine Office", version: "8.0.0" },
+      appInfo: { name: "IT Engine Office", version: "8.2.0" },
       appCapabilities: {}
     }
   });
