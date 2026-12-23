@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "it-engine-office": {
+      "command": "python",
+      "args": [
+        ".agents/scripts/office_mcp_server.py"
+      ]
+    }
+  }
+}

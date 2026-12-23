@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - name: Checkout repository
@@ -25,6 +25,11 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "20"
+
+      - name: Run platform profile & preflight
+        run: |
+          python scripts/install_antigravity.py --preflight
+          python scripts/harness_cli.py platform --json
 
       - name: Run harness self-check
         run: python scripts/install_antigravity.py --check
@@ -44,7 +49,75 @@ jobs:
       - name: Verify strict G1-G7 gate contract
         run: python scripts/harness_cli.py gate check --strict
 
+      - name: Verify isolated CLI shim install/run/uninstall lifecycle
+        shell: python
+        run: |
+          import pathlib, subprocess, sys, tempfile
+          with tempfile.TemporaryDirectory() as td:
+              bin_dir = pathlib.Path(td) / "bin"
+              subprocess.run([sys.executable, "scripts/install_antigravity.py", "--install-cli", "--cli-dir", str(bin_dir)], check=True)
+              shim = bin_dir / ("it-engine.cmd" if sys.platform.startswith("win") else "it-engine")
+              assert shim.is_file(), f"Missing shim: {shim}"
+              subprocess.run([str(shim), "health", "--json"], check=True)
+              subprocess.run([sys.executable, "scripts/install_antigravity.py", "--uninstall-cli", "--cli-dir", str(bin_dir)], check=True)
+              assert not shim.exists(), f"Shim not removed: {shim}"
+
       - name: Check live health & token benchmark
         run: |
           python scripts/harness_cli.py health --json
           python scripts/benchmark_tokens.py --json
+
+  verify-linux-families:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - family: debian
+            image: python:3.12-slim-bookworm
+            setup: "apt-get update && apt-get install -y --no-install-recommends git"
+          - family: redhat
+            image: fedora:41
+            setup: "dnf install -y python3 git-core"
+          - family: arch
+            image: archlinux:base
+            setup: "pacman -Syu --noconfirm python git"
+          - family: suse
+            image: opensuse/leap:15.6
+            setup: "zypper --non-interactive install python311 git-core"
+          - family: alpine
+            image: python:3.12-alpine
+            setup: "apk add --no-cache git"
+    container:
+      image: ${{ matrix.image }}
+    steps:
+      - name: Install Python 3.11+ & git (${{ matrix.family }})
+        run: |
+          ${{ matrix.setup }}
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify distro profile, self-check, evals, drift & isolated installs
+        env:
+          IT_ENGINE_LAB_AUTO_HANDOFF: "0"
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: |
+          set -eu
+          PY="$(command -v python3.12 || command -v python3.11 || command -v python3 || command -v python)"
+          "$PY" --version
+          "$PY" -B scripts/install_antigravity.py --preflight
+          "$PY" -B scripts/harness_cli.py platform --json
+          "$PY" -B scripts/install_antigravity.py --check
+          "$PY" -B scripts/run_evals_offline.py
+          "$PY" -B scripts/harness_cli.py drift
+          TMP_DIR="$(mktemp -d)"
+          trap 'rm -rf "$TMP_DIR"' EXIT
+          mkdir -p "$TMP_DIR/lean" "$TMP_DIR/ent" "$TMP_DIR/bin"
+          "$PY" -B scripts/install_antigravity.py --into "$TMP_DIR/lean" --profile lean
+          "$PY" -B "$TMP_DIR/lean/.agents/skills/harness-doctor/scripts/validate.py" "$TMP_DIR/lean"
+          "$PY" -B scripts/install_antigravity.py --into "$TMP_DIR/ent" --profile enterprise
+          "$PY" -B "$TMP_DIR/ent/.agents/skills/harness-doctor/scripts/validate.py" "$TMP_DIR/ent"
+          "$PY" -B scripts/install_antigravity.py --install-cli --cli-dir "$TMP_DIR/bin"
+          /bin/sh "$TMP_DIR/bin/it-engine" health --json
+          "$PY" -B scripts/install_antigravity.py --uninstall-cli --cli-dir "$TMP_DIR/bin"

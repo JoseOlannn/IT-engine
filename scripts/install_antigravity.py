@@ -150,6 +150,20 @@ def cmd_preflight() -> int:
         print(f"  FAIL  Python {v.major}.{v.minor} < 3.11 required")
         fails += 1
 
+    try:
+        from runtime_detector import detect_platform_profile  # noqa: E402
+
+        prof = detect_platform_profile()
+        distro_lbl = f"{prof['distro_name']} ({prof['linux_family']})" if prof["os_family"] == "linux" else prof["os_family"]
+        print(
+            f"  INFO  platform: {distro_lbl} | arch={prof['arch']} | libc={prof['libc']} | "
+            f"init={prof['init_system']} | desktop={prof['desktop_env']} | clipboard={prof['clipboard_backend']}"
+        )
+        if prof["is_headless"]:
+            print("  INFO  headless session detected (browser auto-open disabled; use HTTP URL manually)")
+    except Exception:
+        pass
+
     for tool, required in (("git", True), ("node", False)):
         path = shutil.which(tool)
         if path:
@@ -253,11 +267,15 @@ def ensure_gitignore_lines(target_repo: Path) -> None:
         "harness/state/active-mode.json",
         "harness/state/workspace.json",
         "harness/state/checkpoints.jsonl",
+        "harness/state/orchestration.jsonl",
+        "harness/state/agent-memory/",
+        "harness/state/orchestration-artifacts/",
+        ".harness-universal.local.json",
         "PROJECT-REPORT.md",
     ]
     added = [line for line in needed if line not in existing]
     if added:
-        with gi.open("a", encoding="utf-8") as fh:
+        with gi.open("a", encoding="utf-8", newline="\n") as fh:
             if existing and existing[-1] != "":
                 fh.write("\n")
             fh.write("# IT Engine Lab runtime state\n")
@@ -308,6 +326,7 @@ def copy_ide_bridges(src_root: Path, target: Path) -> None:
         Path(".vscode/tasks.json"),
         Path(".github/copilot-instructions.md"),
         Path(".cursor/mcp.json"),
+        Path(".windsurf/mcp_config.json"),
     ):
         src_f = src_root / rel_file
         if src_f.is_file():
@@ -315,7 +334,7 @@ def copy_ide_bridges(src_root: Path, target: Path) -> None:
             dst_f.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(src_f, dst_f)
 
-    for rel_dir in (Path(".github/instructions"), Path(".cursor/rules")):
+    for rel_dir in (Path(".github/instructions"), Path(".cursor/rules"), Path(".windsurf/rules")):
         src_d = src_root / rel_dir
         if src_d.is_dir():
             copy_tree_with_backup(src_d, target / rel_dir)
@@ -381,7 +400,34 @@ def cmd_into(target_str: str, profile: str = "enterprise", no_duplicate: bool = 
         return 1
     print(f"Embedding Antigravity IT Engine Lab into {target} ...")
     backups = 0
-    backups += copy_tree_with_backup(ROOT / ".agents", target / ".agents")
+    plugin_layout = (ROOT / "plugin.json").is_file() and not (ROOT / ".agents").is_dir()
+    if plugin_layout:
+        dst_ag = target / ".agents"
+        dst_ag.mkdir(parents=True, exist_ok=True)
+        for sub_name in ("agents", "skills", "rules", "scripts"):
+            src_sub = ROOT / sub_name
+            if not src_sub.is_dir():
+                continue
+            for item in src_sub.rglob("*"):
+                if item.is_dir() or item.name in (".DS_Store",) or "__pycache__" in item.parts or item.suffix in (".pyc", ".pyo"):
+                    continue
+                if sub_name == "rules" and item.name == "AGENTS.md":
+                    continue
+                if sub_name == "scripts" and item.name == "install_antigravity.py":
+                    continue
+                rel = item.relative_to(src_sub)
+                dst_f = dst_ag / sub_name / rel
+                dst_f.parent.mkdir(parents=True, exist_ok=True)
+                if dst_f.is_file() and dst_f.read_bytes() != item.read_bytes():
+                    shutil.copy2(dst_f, Path(str(dst_f) + ".bak"))
+                    backups += 1
+                shutil.copy2(item, dst_f)
+        if (ROOT / "assets" / "office").is_dir():
+            backups += copy_tree_with_backup(ROOT / "assets" / "office", dst_ag / "assets" / "office")
+        if (ROOT / "hooks.json").is_file():
+            shutil.copy2(ROOT / "hooks.json", dst_ag / "hooks.json")
+    else:
+        backups += copy_tree_with_backup(ROOT / ".agents", target / ".agents")
     for sub in ("protocol", "guardrails", "context", "loop", "stack", "repos", "workflows"):
         sub_dir = ROOT / "harness" / sub
         if sub_dir.is_dir():
@@ -449,12 +495,13 @@ def cmd_into(target_str: str, profile: str = "enterprise", no_duplicate: bool = 
         backups += 1
     shutil.copy2(ROOT / "CONSTITUTION.md", const_dst)
 
+    agents_src = (ROOT / "rules" / "AGENTS.md") if plugin_layout else (ROOT / "AGENTS.md")
     agents_dst = target / "AGENTS.md"
     if agents_dst.is_file() and "# IT Engine Lab" not in agents_dst.read_text(encoding="utf-8", errors="replace"):
-        shutil.copy2(ROOT / "AGENTS.md", target / "AGENTS.harness.md")
+        shutil.copy2(agents_src, target / "AGENTS.harness.md")
         print("  AGENTS.md exists — wrote harness router as AGENTS.harness.md (include it from AGENTS.md)")
     else:
-        shutil.copy2(ROOT / "AGENTS.md", agents_dst)
+        shutil.copy2(agents_src, agents_dst)
 
     copy_ide_bridges(ROOT, target)
     apply_profile_filter(target, profile)
@@ -615,6 +662,25 @@ def cmd_toggle_plugin(disabled: bool) -> int:
     return 0
 
 
+def _resolve_cli_bin_dir(cli_dir: str | None = None) -> Path:
+    if cli_dir:
+        return Path(cli_dir).expanduser().resolve()
+    if os.name == "nt":
+        sc_dir = Path(sysconfig.get_path("scripts") or str(Path.home() / "AppData" / "Local" / "Programs" / "it-engine-lab" / "bin"))
+        try:
+            sc_dir.mkdir(parents=True, exist_ok=True)
+            probe = sc_dir / ".it_engine_write_probe"
+            probe.write_text("ok", encoding="utf-8", newline="\n")
+            probe.unlink(missing_ok=True)
+            return sc_dir
+        except Exception:
+            return Path.home() / "AppData" / "Local" / "Programs" / "it-engine-lab" / "bin"
+    xdg_bin = os.environ.get("XDG_BIN_HOME", "").strip()
+    if xdg_bin:
+        return Path(xdg_bin).expanduser().resolve()
+    return Path.home() / ".local" / "bin"
+
+
 def cmd_install_cli(cli_dir: str | None = None) -> int:
     cli_script = ROOT / "scripts" / "harness_cli.py"
     if not cli_script.is_file():
@@ -623,21 +689,7 @@ def cmd_install_cli(cli_dir: str | None = None) -> int:
         print(f"ERROR: harness_cli.py not found under {ROOT}", file=sys.stderr)
         return 1
 
-    if cli_dir:
-        bin_dir = Path(cli_dir).expanduser().resolve()
-    elif os.name == "nt":
-        sc_dir = Path(sysconfig.get_path("scripts") or str(Path.home() / "AppData" / "Local" / "Programs" / "it-engine-lab" / "bin"))
-        bin_dir = sc_dir
-        try:
-            bin_dir.mkdir(parents=True, exist_ok=True)
-            probe = bin_dir / ".it_engine_write_probe"
-            probe.write_text("ok", encoding="utf-8", newline="\n")
-            probe.unlink(missing_ok=True)
-        except Exception:
-            bin_dir = Path.home() / "AppData" / "Local" / "Programs" / "it-engine-lab" / "bin"
-    else:
-        bin_dir = Path.home() / ".local" / "bin"
-
+    bin_dir = _resolve_cli_bin_dir(cli_dir)
     bin_dir.mkdir(parents=True, exist_ok=True)
     installed: list[str] = []
     posix_script = str(cli_script.resolve()).replace("\\", "/")
@@ -646,8 +698,11 @@ def cmd_install_cli(cli_dir: str | None = None) -> int:
         "PY=\"\"\n"
         "if command -v python3 >/dev/null 2>&1 && python3 -c \"import sys\" >/dev/null 2>&1; then\n"
         "  PY=python3\n"
-        "elif command -v python >/dev/null 2>&1; then\n"
+        "elif command -v python >/dev/null 2>&1 && python -c \"import sys\" >/dev/null 2>&1; then\n"
         "  PY=python\n"
+        "else\n"
+        "  printf '%s\\n' 'ERROR: python3/python (>=3.11) not found on PATH.' >&2\n"
+        "  exit 127\n"
         "fi\n"
         f'exec "$PY" "{posix_script}" "$@"\n'
     )
@@ -680,6 +735,23 @@ def cmd_install_cli(cli_dir: str | None = None) -> int:
     return 0
 
 
+def cmd_uninstall_cli(cli_dir: str | None = None) -> int:
+    bin_dir = _resolve_cli_bin_dir(cli_dir)
+    removed: list[str] = []
+    for name in ("it-engine", "it-engine.cmd"):
+        fp = bin_dir / name
+        if fp.is_file() or fp.is_symlink():
+            fp.unlink()
+            removed.append(str(fp))
+    if removed:
+        print(f"Removed global 'it-engine' CLI shim(s) from {bin_dir}:")
+        for rp in removed:
+            print(f"  -> {rp}")
+    else:
+        print(f"No 'it-engine' CLI shims found in {bin_dir}")
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="IT Engine Lab Antigravity installer & repair CLI")
     parser.add_argument("--preflight", action="store_true", help="Check machine prerequisites")
@@ -688,7 +760,8 @@ def main() -> int:
     parser.add_argument("--install-plugin", action="store_true", help="Install global Antigravity plugin")
     parser.add_argument("--uninstall-plugin", action="store_true", help="Remove global Antigravity plugin")
     parser.add_argument("--install-cli", action="store_true", help="Install global 'it-engine' command shim (Linux/Windows/macOS)")
-    parser.add_argument("--cli-dir", metavar="DIR", help="Custom target bin directory for --install-cli")
+    parser.add_argument("--uninstall-cli", action="store_true", help="Remove global 'it-engine' command shim")
+    parser.add_argument("--cli-dir", metavar="DIR", help="Custom target bin directory for --install-cli / --uninstall-cli")
     parser.add_argument("--pause-plugin", action="store_true", help="Disable global plugin (disabled=true) without removing files")
     parser.add_argument("--resume-plugin", action="store_true", help="Re-enable paused global plugin")
     parser.add_argument("--into", metavar="REPO", help="Embed full harness + Multi-IDE bridges into another repo")
@@ -713,6 +786,8 @@ def main() -> int:
         return cmd_uninstall_plugin()
     if args.install_cli:
         return cmd_install_cli(cli_dir=args.cli_dir)
+    if args.uninstall_cli:
+        return cmd_uninstall_cli(cli_dir=args.cli_dir)
     if args.pause_plugin:
         return cmd_toggle_plugin(disabled=True)
     if args.resume_plugin:

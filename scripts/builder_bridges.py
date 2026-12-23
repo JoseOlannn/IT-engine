@@ -200,8 +200,32 @@ def _write_copilot_and_cursor_bridges(root: Path) -> None:
         (cursor_rules / f"{rf.stem}.mdc").write_text(mdc_txt, encoding="utf-8", newline="\n")
 
 
+def _write_windsurf_bridge(root: Path) -> None:
+    ws_dir = root / ".windsurf"
+    ws_rules = ws_dir / "rules"
+    ws_rules.mkdir(parents=True, exist_ok=True)
+    ws_mcp = {
+        "mcpServers": {
+            "it-engine-office": {
+                "command": "python",
+                "args": [".agents/scripts/office_mcp_server.py"],
+            }
+        }
+    }
+    (ws_dir / "mcp_config.json").write_text(json.dumps(ws_mcp, indent=2) + "\n", encoding="utf-8", newline="\n")
+    ws_core = (
+        f"# IT Engine Lab — Windsurf Rules (v{HARNESS_VERSION})\n\n"
+        "- Follow `CONSTITUTION.md` (11 articles) and `AGENTS.md`: `spec.md -> plan.md -> tasks.md`.\n"
+        "- Evidence required (`path:line` or command output); mark `UNVERIFIED` otherwise.\n"
+        "- Never print, log, or commit secrets; use `.env.example` only.\n"
+        "- Route tasks via `it-engine route` / `it-engine adapters` (`T0..T3`).\n"
+    )
+    (ws_rules / "it-engine-core.md").write_text(ws_core, encoding="utf-8", newline="\n")
+
+
 def build_multi_ide_bridges(root: Path) -> None:
-    """Generate native Gemini CLI, VS Code (MCP/Tasks/Copilot), Cursor, and universal CLI configs."""
+    """Generate native Gemini CLI, VS Code (MCP/Tasks/Copilot), Cursor, Windsurf, and universal CLI configs."""
     _write_gemini_bridge(root)
     _write_vscode_bridge(root)
     _write_copilot_and_cursor_bridges(root)
+    _write_windsurf_bridge(root)

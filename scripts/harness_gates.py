@@ -490,6 +490,32 @@ def upgrade_target_repo(source_root: Path, target_root: Path, apply: bool = Fals
             if apply:
                 df.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(sf, df)
+
+    gitignore_updated = False
+    needed_gi = (
+        "harness/state/.preinv-*.json",
+        "harness/state/.session-state-seed.json",
+        "harness/state/active-mode.json",
+        "harness/state/workspace.json",
+        "harness/state/checkpoints.jsonl",
+        "harness/state/orchestration.jsonl",
+        "harness/state/agent-memory/",
+        "harness/state/orchestration-artifacts/",
+        ".harness-universal.local.json",
+    )
+    gi_path = dst / ".gitignore"
+    existing_gi = gi_path.read_text(encoding="utf-8", errors="replace").splitlines() if gi_path.is_file() else []
+    missing_gi = [ln for ln in needed_gi if ln not in existing_gi]
+    if missing_gi and apply:
+        merged = list(existing_gi)
+        if merged and merged[-1] != "":
+            merged.append("")
+        if "# IT Engine Lab runtime state" not in merged:
+            merged.append("# IT Engine Lab runtime state")
+        merged.extend(missing_gi)
+        gi_path.write_text("\n".join(merged) + "\n", encoding="utf-8", newline="\n")
+        gitignore_updated = True
+
     return {
         "target": str(dst),
         "profile": profile,
@@ -497,6 +523,8 @@ def upgrade_target_repo(source_root: Path, target_root: Path, apply: bool = Fals
         "dry_run": not apply,
         "updated": updated,
         "preserved": preserved,
+        "gitignore_updated": gitignore_updated,
+        "gitignore_missing": missing_gi if not apply else [],
         "ok": True,
     }
 
