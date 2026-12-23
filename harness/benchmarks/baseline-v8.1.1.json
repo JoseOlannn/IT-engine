@@ -1,0 +1,124 @@
+{
+  "meta": {
+    "schema_version": "1.0",
+    "immutable": true,
+    "harness_version": "8.1.1",
+    "commit_short": "b29e191",
+    "commit_full": "b29e1910cc26f9036ae0343cf20a8665a71cae1f",
+    "measured_at": "2026-12-21T21:49:08Z",
+    "estimator": "ceil(bytes/4)_heuristic_not_exact_tokenizer",
+    "note": "Immutable baseline captured from exact git commit b29e191 (v8.1.1) before v8.2.0 changes. Do not edit."
+  },
+  "static_workspace": {
+    "agents_md_bytes": 2522,
+    "agents_md_est_tokens": 631,
+    "gemini_md_bytes": 345,
+    "gemini_md_est_tokens": 87,
+    "skills_count": 59,
+    "skills_desc_bytes": 5640,
+    "skills_desc_est_tokens": 1410,
+    "agents_count": 17,
+    "agents_desc_bytes": 1376,
+    "agents_desc_est_tokens": 344,
+    "total_bytes": 9883,
+    "total_est_tokens": 2471
+  },
+  "skill_abs_paths_overhead": {
+    "workspace_skills_path_bytes": 5848,
+    "workspace_skills_path_est_tokens": 1462,
+    "duplicate_plugin_path_bytes": 5317,
+    "duplicate_plugin_path_est_tokens": 1330
+  },
+  "mcp_surface": {
+    "mode": "legacy_20",
+    "tools_count": 20,
+    "handlers_internal": 20,
+    "schema_json_bytes": 5968,
+    "schema_json_est_tokens": 1492,
+    "names_list_bytes": 400,
+    "names_list_est_tokens": 100
+  },
+  "duplicate_and_third_party_plugins": {
+    "duplicate_it_engine_lab": true,
+    "duplicate_plugin_bytes": 8168,
+    "duplicate_plugin_est_tokens": 2042,
+    "third_party_plugins_bytes": 2903,
+    "third_party_plugins_est_tokens": 726
+  },
+  "dynamic_outputs": {
+    "exec_test_sample": {
+      "raw_bytes": 11645,
+      "filtered_bytes": 878,
+      "saved_bytes": 10767,
+      "raw_tokens": 2912,
+      "filtered_tokens": 220,
+      "saved_tokens": 2692,
+      "saved_pct": 92.5
+    },
+    "benchmark_static_vs_97427ec": {
+      "agents_md": {
+        "before_bytes": 9286,
+        "after_bytes": 2522,
+        "saved_bytes": 6764,
+        "before_tokens": 2322,
+        "after_tokens": 631,
+        "saved_tokens": 1691,
+        "saved_pct": 72.8
+      },
+      "gemini_md": {
+        "before_bytes": 1588,
+        "after_bytes": 345,
+        "saved_bytes": 1243,
+        "before_tokens": 397,
+        "after_tokens": 87,
+        "saved_tokens": 310,
+        "saved_pct": 78.3
+      },
+      "skill_descs": {
+        "before_bytes": 13657,
+        "after_bytes": 4630,
+        "saved_bytes": 9027,
+        "before_tokens": 3415,
+        "after_tokens": 1158,
+        "saved_tokens": 2257,
+        "saved_pct": 66.1
+      },
+      "total": {
+        "before_bytes": 24531,
+        "after_bytes": 7497,
+        "saved_bytes": 17034,
+        "before_tokens": 6133,
+        "after_tokens": 1875,
+        "saved_tokens": 4258,
+        "saved_pct": 69.4
+      },
+      "session_20_turns": {
+        "before_tokens": 122660,
+        "after_tokens": 37500,
+        "saved_tokens": 85160,
+        "saved_pct": 69.4
+      },
+      "duplicate_vs_single_turn": {
+        "before_bytes": 47474,
+        "after_bytes": 7497,
+        "saved_bytes": 39977,
+        "before_tokens": 11869,
+        "after_tokens": 1875,
+        "saved_tokens": 9994,
+        "saved_pct": 84.2
+      }
+    }
+  },
+  "observed_cache_telemetry": {
+    "live_model": "Gemini Helium",
+    "cache_hit_pct": 91.5,
+    "input_tokens": 1218823,
+    "cache_read_tokens": 13037361,
+    "output_tokens": 65620,
+    "log_raw_bytes": 0,
+    "log_saved_bytes": 0,
+    "log_est_saved_tokens": 0,
+    "routing_saved_usd_reported": 0.0,
+    "route_counts": {}
+  }
+}

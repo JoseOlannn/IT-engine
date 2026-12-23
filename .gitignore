@@ -11,6 +11,7 @@ harness/state/audit.jsonl
 harness/state/live-activity.json
 harness/state/last-test-output.log
 harness/state/.preinv-*.json
+harness/state/.session-state-seed.json
 harness/state/compact-snapshot.md
 harness/state/.unverified
 harness/state/.pending-lint-errors
