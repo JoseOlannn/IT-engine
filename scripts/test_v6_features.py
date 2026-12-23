@@ -85,10 +85,10 @@ def run_v6_checks(check: Callable[[str, bool, str], None]) -> None:
         g_meta_after = harness_meta.read_plugin_meta(fake_global)
         check(
             "v6.0.0 harness_meta SSOT & CLI drift --fix repairs stale plugin preserving disabled flag",
-            harness_meta.HARNESS_VERSION == "8.1.1"
+            harness_meta.HARNESS_VERSION == "8.2.0"
             and p_dr1.returncode == 1 and dr1.get("drift_count", 0) >= 1
             and p_dr2.returncode == 0 and dr2.get("ok") is True
-            and g_meta_after["version"] == "8.1.1" and g_meta_after["disabled"] is True,
+            and g_meta_after["version"] == "8.2.0" and g_meta_after["disabled"] is True,
             f"rc1={p_dr1.returncode} rc2={p_dr2.returncode} after={g_meta_after}",
         )
 
@@ -156,9 +156,9 @@ def run_v6_checks(check: Callable[[str, bool, str], None]) -> None:
         ho_sc = mres.get(6, {}).get("result", {}).get("structuredContent", {})
         cp_sc = mres.get(7, {}).get("result", {}).get("structuredContent", {})
         check(
-            "v6.0.0 MCP Control Center exposes 20 tools (incl. company, squads, runtimes & Office Control), runs actions & blocks traversal",
-            len(tnames) == 20
-            and {"office_token_audit", "office_generate_handoff", "office_test_guard", "office_read_artifact", "office_copy_text", "office_switch_project", "office_export_report", "office_run_audit", "office_set_mode", "office_select_workspace", "office_set_hook_profile", "office_checkpoint", "office_manage_instincts", "office_detect_runtimes", "office_run_squad", "office_set_company"} <= tnames
+            "v6.0.0 MCP Control Center exposes 4 compact dispatchers (20 internal handlers), runs actions & blocks traversal",
+            len(tnames) == 4
+            and {"office_view", "office_state", "office_action", "office_audit"} == tnames
             and int(ta_sc.get("total_tokens_per_turn", 0)) > 0
             and gd_sc.get("decision") == "deny"
             and ar_ok.get("ok") is True and "project:" in ar_ok.get("content", "") and str(ar_ok.get("file_uri", "")).startswith("file://")
@@ -431,7 +431,7 @@ async function runChecks() {
   results.iframeSendsInit = postedMsgs.some(m => m && m.method === "ui/initialize");
   _MCP_READY = true;
   copySelectedPrompt(els["btn-copy-prompt"]);
-  results.iframeCallsMcpCopy = postedMsgs.some(m => m && m.method === "tools/call" && m.params && m.params.name === "office_copy_text");
+  results.iframeCallsMcpCopy = postedMsgs.some(m => m && m.method === "tools/call" && m.params && (m.params.name === "office_copy_text" || (m.params.name === "office_view" && m.params.arguments && m.params.arguments.op === "copy_text")));
 
   // 9. v6.3.0 True 3D drawScene + 1-click project switcher never throw
   rotateCam(1);
@@ -441,7 +441,7 @@ async function runChecks() {
 
   // 10. v6.3.1 Mode switch uses renderDrawer, _isLiveRecent 45s cooldown & workspace switcher
   setOfficeWorkMode("dev");
-  results.modeCallsMcp = postedMsgs.some(m => m && m.method === "tools/call" && m.params && m.params.name === "office_set_mode");
+  results.modeCallsMcp = postedMsgs.some(m => m && m.method === "tools/call" && m.params && (m.params.name === "office_set_mode" || (m.params.name === "office_state" && m.params.arguments && m.params.arguments.op === "set_mode")));
   STATE.live = { status: "idle", last_agent: "tester", last_summary: "Leyendo app.py", stale_seconds: 12 };
   results.liveRecentOk = _isLiveRecent() === true;
   STATE.workspaces_list = [{ workspace: "C:\\demo", name: "demo", active: true, pinned: false }];
@@ -450,8 +450,8 @@ async function runChecks() {
   // 11. v6.4.0 Office Control extras (hook-profile, checkpoints, instincts)
   setOfficeHookProfile("strict");
   runOfficeCheckpoint("list");
-  results.v64CtrlCalls = postedMsgs.some(m => m && m.method === "tools/call" && m.params && m.params.name === "office_set_hook_profile")
-    && postedMsgs.some(m => m && m.method === "tools/call" && m.params && m.params.name === "office_checkpoint")
+  results.v64CtrlCalls = postedMsgs.some(m => m && m.method === "tools/call" && m.params && (m.params.name === "office_set_hook_profile" || (m.params.name === "office_state" && m.params.arguments && m.params.arguments.op === "set_hook_profile")))
+    && postedMsgs.some(m => m && m.method === "tools/call" && m.params && (m.params.name === "office_checkpoint" || (m.params.name === "office_action" && m.params.arguments && m.params.arguments.op === "checkpoint")))
     && renderControlExtrasHtml(STATE.control || {}).includes("Checkpoints Git");
 
   console.log(JSON.stringify(results));
@@ -761,7 +761,11 @@ runChecks().catch(err => { console.error(err); process.exit(1); });
     stg_txt = (ROOT / "assets" / "office" / "components" / "stage.html").read_text(encoding="utf-8")
     uflow_txt = (ROOT / "assets" / "office" / "js" / "ui-flow.js").read_text(encoding="utf-8")
     upan_txt = (ROOT / "assets" / "office" / "js" / "ui-panels.js").read_text(encoding="utf-8")
-    oms_txt = (ROOT / "scripts" / "office_mcp_server.py").read_text(encoding="utf-8")
+    oms_txt = (
+        (ROOT / "scripts" / "office_mcp_server.py").read_text(encoding="utf-8")
+        + "\n"
+        + (ROOT / "scripts" / "office_mcp_schema.py").read_text(encoding="utf-8")
+    )
     em_cnt632 = sum(
         1 for p in office_files for ch in p.read_text(encoding="utf-8")
         if ord(ch) >= 0x1F300 or 0x2600 <= ord(ch) <= 0x27BF or ord(ch) == 0xFE0F
@@ -1047,7 +1051,7 @@ runChecks().catch(err => { console.error(err); process.exit(1); });
         and t1f_row.get("gemini4") == "Gemini Helium"
         and norm_hel[0] == "Gemini Helium" and norm_orch[0] == "Orchestrator (Neon)"
         and leg_bkt == "Gemini Helium [flash]"
-        and len(tools660) == 20 and mcp_desc_bytes < 1020
+        and len(tools660) == 4 and len(_oms660.tools_definition(compact=False)) == 20 and mcp_desc_bytes < 400
         and p_nano.returncode == 0 and nano_sk <= 3 and nano_ag <= 3 and nano_agents_b <= 700
         and res_empty != (ROOT / "harness" / "state").resolve()
         and res_case == ws_case
@@ -1128,7 +1132,7 @@ runChecks().catch(err => { console.error(err); process.exit(1); });
         and rd_ok.get("ok") is True and rd_bad.get("ok") is False
         and p_ship.returncode == 0 and ship_j.get("ok") is True and brand_copied and prof_auto_ok
         and len(vs_71) >= 24 and all(t.get("command") == "python3" and (t.get("windows") or {}).get("command") == "python" for t in vs_71)
-        and "RELEASE v8.1.1" in banner_71
+        and "RELEASE v8.2.0" in banner_71
         and all(k in wiz_71.stdout for k in ("[7]", "[8]", "[9]"))
         and len(office_files) == 19 and max_lines < 220 and em_cnt632 == 0,
         f"wfs={len(wf_list)} co={r_co.get('isError')} rd={rd_ok.get('ok')}/{rd_bad.get('ok')} ship={p_ship.returncode} vs={len(vs_71)}",
@@ -1213,7 +1217,7 @@ runChecks().catch(err => { console.error(err); process.exit(1); });
     p_bench = subprocess.run([sys.executable, str(cli), "eco", "--bench", "--json"], capture_output=True, text=True, timeout=20)
     bench_j = json.loads(p_bench.stdout) if p_bench.returncode == 0 and p_bench.stdout.strip() else {}
     doc73 = run_deep_doctor(ROOT, ROOT, deep=True)
-    cli_txt73 = cli.read_text(encoding="utf-8")
+    import office_http_server as _ohs73  # noqa: E402
     with tempfile.TemporaryDirectory() as tmp73:
         ws73 = Path(tmp73) / "dedup_repo"
         ws73.mkdir()
@@ -1224,8 +1228,8 @@ runChecks().catch(err => { console.error(err); process.exit(1); });
         "v7.3.0 UX/UI WCAG 2.2 AA, aria-live + PDF btn, Ultra-Eco v3 (docker/k8s/dedup/bench) & modular harness_doctor",
         ux_ok73 and a11y_ok73 and filter_ok73
         and p_bench.returncode == 0 and "static_tokens_per_turn" in bench_j and "cache_hit_pct" in bench_j
-        and doc73.get("ok") is True and doc73.get("version") == "8.1.1"
-        and "/api/squad-export" in cli_txt73
+        and doc73.get("ok") is True and doc73.get("version") == "8.2.0"
+        and "/api/squad-export" in _ohs73._POST_ROUTES
         and p_sh73.returncode == 0 and sh73_j.get("dedup_applied") is True
         and len(office_files) == 19 and max_lines < 220 and em_cnt632 == 0,
         f"ux={ux_ok73} a11y={a11y_ok73} filt={filter_ok73} bench={p_bench.returncode} doc={doc73.get('ok')} sh={sh73_j.get('dedup_applied')} maxL={max_lines}",
@@ -1285,7 +1289,7 @@ runChecks().catch(err => { console.error(err); process.exit(1); });
         and g_pass.get("G5") == "PASS"
         and ex_neg.get("negated_risks") is True and ex_neg.get("tier") == "T0"
         and ex_mix.get("tier") == "T2" and len(ex_mix.get("reasons") or []) >= 1
-        and inv_j.get("skills") == 59 and inv_j.get("roles") == 38 and inv_j.get("specialists_office") == 56 and inv_j.get("mcp_tools") == 20 and inv_j.get("guardrails") == 124
+        and inv_j.get("skills") == 59 and inv_j.get("roles") == 38 and inv_j.get("specialists_office") == 56 and inv_j.get("mcp_tools") == 4 and inv_j.get("mcp_handlers_internal") == 20 and inv_j.get("guardrails") == 124
         and p_da.returncode == 0 and da_j.get("ok") is True and not da_j.get("issues"),
         f"before={g_before.get('G2')} stale={g_stale.get('G5')}/{g_stale.get('G6')} fail={g_fail.get('G5')}/{g_fail.get('G6')} pass={g_pass.get('G5')} neg={ex_neg.get('tier')}/{ex_neg.get('negated_risks')} mix={ex_mix.get('tier')} da={da_j.get('issues')}",
     )
@@ -1649,6 +1653,458 @@ runChecks().catch(err => { console.error(err); process.exit(1); });
         and p_eol.returncode == 0
         and not bad_eol_lines,
         f"pipe=({p_pipe.returncode}, {dt_pipe:.2f}s) tree=({p_tree.returncode}, {dt_tree:.2f}s) bad_eol={bad_eol_lines[:5]}",
+    )
+
+    # 27. v8.2.0 Ultra-Eco v4 — read_file guardrail, AST slice, reversible pruning, compact MCP, Context Pack, output compression, cache hygiene & token-audit compare
+    from harness_eco import (  # noqa: E402
+        audit_token_footprint as _atf82,
+        benchmark_session_savings as _bss82,
+        capture_eco_snapshot as _ces82,
+        compare_eco_baselines as _ceb82,
+        prune_skills_reversible as _psr82,
+        restore_pruned_skills as _rps82,
+    )
+
+    with tempfile.TemporaryDirectory() as tmp82:
+        t82 = Path(tmp82)
+        ws82 = t82 / "eco_ws"
+        (ws82 / ".agents" / "skills" / "protocol").mkdir(parents=True)
+        (ws82 / ".agents" / "skills" / "role-mobile").mkdir(parents=True)
+        (ws82 / ".agents" / "skills" / "protocol" / "SKILL.md").write_text("---\nname: protocol\ndescription: Core\n---\n", encoding="utf-8")
+        (ws82 / ".agents" / "skills" / "role-mobile" / "SKILL.md").write_text("---\nname: role-mobile\ndescription: Mobile\n---\n", encoding="utf-8")
+        (ws82 / "harness" / "state").mkdir(parents=True)
+        (ws82 / "harness" / "state" / "hook-profile.json").write_text('{"profile":"standard"}\n', encoding="utf-8")
+        (ws82 / ".harness-profile.json").write_text('{"profile":"custom","skills":["protocol"],"agents":[]}\n', encoding="utf-8")
+
+        # (1) Guardrail read_file in standard mode (<=400L allow, >400L force_ask, lockfile/csv force_ask, range/env allow)
+        small_py = ws82 / "small.py"
+        small_py.write_text("x = 1\n" * 20, encoding="utf-8")
+        big_py = ws82 / "big.py"
+        big_py.write_text("def fn():\n    return 1\n" * 220, encoding="utf-8")
+        big_csv = ws82 / "data.csv"
+        big_csv.write_text("a,b\n" + ("1,2\n" * 250), encoding="utf-8")
+
+        g_small = agy_hooks_src.handle_protect_files(agy_hooks_src.Context("protect-files", {"cwd": str(ws82), "toolCall": {"name": "read_file", "args": {"Path": str(small_py)}}}))
+        g_big = agy_hooks_src.handle_protect_files(agy_hooks_src.Context("protect-files", {"cwd": str(ws82), "toolCall": {"name": "read_file", "args": {"Path": str(big_py)}}}))
+        g_csv = agy_hooks_src.handle_protect_files(agy_hooks_src.Context("protect-files", {"cwd": str(ws82), "toolCall": {"name": "read_file", "args": {"Path": str(big_csv)}}}))
+        g_rng = agy_hooks_src.handle_protect_files(agy_hooks_src.Context("protect-files", {"cwd": str(ws82), "toolCall": {"name": "read_file", "args": {"Path": str(big_py), "StartLine": 1, "EndLine": 15}}}))
+        old_afr = os.environ.get("IT_ENGINE_LAB_ALLOW_FULL_READ")
+        os.environ["IT_ENGINE_LAB_ALLOW_FULL_READ"] = "1"
+        try:
+            g_auth = agy_hooks_src.handle_protect_files(agy_hooks_src.Context("protect-files", {"cwd": str(ws82), "toolCall": {"name": "read_file", "args": {"Path": str(big_py)}}}))
+        finally:
+            if old_afr is None:
+                os.environ.pop("IT_ENGINE_LAB_ALLOW_FULL_READ", None)
+            else:
+                os.environ["IT_ENGINE_LAB_ALLOW_FULL_READ"] = old_afr
+        guard82_ok = (
+            g_small.get("decision", "allow") == "allow"
+            and g_big.get("decision") == "force_ask" and "slice" in g_big.get("reason", "")
+            and g_csv.get("decision") == "force_ask"
+            and g_rng.get("decision", "allow") == "allow"
+            and g_auth.get("decision", "allow") == "allow"
+        )
+
+        # (2) AST Outline & Symbol Slice (Python + TS)
+        mod_py = ws82 / "mod.py"
+        mod_py.write_text("class Calc:\n    def add(self, a, b):\n        return a + b\n\ndef greet():\n    return 'hi'\n", encoding="utf-8")
+        mod_ts = ws82 / "mod.ts"
+        mod_ts.write_text("export function hello(name: string) {\n  return name;\n}\n", encoding="utf-8")
+        out_py = _in80.outline_file(ws82, "mod.py")
+        sl_py = _in80.slice_symbol(ws82, "mod.py", "Calc.add")
+        out_ts = _in80.outline_file(ws82, "mod.ts")
+        p_sl_cli = subprocess.run([sys.executable, str(cli), "slice", "mod.py", "--symbol", "greet", "--workspace", str(ws82), "--json"], capture_output=True, text=True, timeout=15)
+        slice82_ok = (
+            out_py.get("ok") is True and out_py.get("symbols_count") == 3
+            and sl_py.get("ok") is True and "return a + b" in sl_py.get("content", "")
+            and out_ts.get("ok") is True and any(s["name"] == "hello" for s in (out_ts.get("symbols") or []))
+            and p_sl_cli.returncode == 0
+        )
+
+        # (3) Reversible skill pruning (protects source repo, archives & restores external repo)
+        pr_src = _psr82(ROOT, dry_run=True)
+        pr_app = _psr82(ws82, dry_run=False)
+        pr_res = _rps82(ws82, dry_run=False)
+        prune82_ok = (
+            pr_src.get("ok") is False and pr_src.get("protected") is True
+            and pr_app.get("ok") is True and pr_app.get("after_skills") == 1
+            and pr_res.get("ok") is True and (ws82 / ".agents" / "skills" / "role-mobile").is_dir()
+        )
+
+        # (4) Compact MCP default (4 tools, <2500 B schema) + legacy env mode (20 tools) + dispatcher call
+        t_cmp = _oms660.tools_definition()
+        t_leg = _oms660.tools_definition(compact=False)
+        cmp_bytes = len(json.dumps(t_cmp, ensure_ascii=False).encode("utf-8"))
+        d_call = _oms660.handle_tool_call("office_audit", {"op": "run_gate_check", "workspace_path": str(ROOT)})
+        d_bad = _oms660.handle_tool_call("office_audit", {"op": "nope"})
+        old_mcp_env = os.environ.get("IT_ENGINE_LAB_MCP_COMPACT")
+        os.environ["IT_ENGINE_LAB_MCP_COMPACT"] = "0"
+        try:
+            t_env_leg = _oms660.tools_definition()
+        finally:
+            if old_mcp_env is None:
+                os.environ.pop("IT_ENGINE_LAB_MCP_COMPACT", None)
+            else:
+                os.environ["IT_ENGINE_LAB_MCP_COMPACT"] = old_mcp_env
+        mcp82_ok = (
+            len(t_cmp) == 4 and cmp_bytes < 3200
+            and len(t_leg) == 20 and len(t_env_leg) == 20
+            and not d_call.get("isError") and len((d_call.get("structuredContent") or {}).get("gates", [])) == 7
+            and d_bad.get("isError") is True
+        )
+
+        # (5) Context Pack from Change Impact
+        (ws82 / "caller.py").write_text("from mod import greet\nprint(greet())\n", encoding="utf-8")
+        (ws82 / "test_mod.py").write_text("from mod import greet\nassert greet() == 'hi'\n", encoding="utf-8")
+        cp82 = _in80.build_context_pack(ws82, "mod.py", max_lines=60)
+        p_cp_cli = subprocess.run([sys.executable, str(cli), "impact", "mod.py", "--context-pack", "--workspace", str(ws82), "--json"], capture_output=True, text=True, timeout=15)
+        pack82_ok = (
+            cp82.get("ok") is True and cp82.get("is_exhaustive") is False
+            and cp82.get("lines_used", 0) <= 60
+            and any(e["role"] == "confirmed_dependent" for e in (cp82.get("entries") or []))
+            and p_cp_cli.returncode == 0
+        )
+
+        # (6) Stacktrace collapse + large git diff compaction
+        tb_lines = [
+            "Traceback (most recent call last):",
+            '  File "C:/venv/site-packages/a.py", line 1, in f',
+            "    pass",
+            '  File "C:/venv/site-packages/b.py", line 2, in g',
+            "    pass",
+            '  File "C:/venv/site-packages/c.py", line 3, in h',
+            "    pass",
+            '  File "src/app.py", line 9, in main',
+            "    raise ValueError('boom')",
+        ]
+        tb_out = agy_hooks_src._collapse_stacktraces(tb_lines)
+        big_diff = "diff --git a/x.py b/x.py\n--- a/x.py\n+++ b/x.py\n" + ("+line = 1234567890\n" * 800)
+        dc_out = agy_hooks_src._compact_large_diff(big_diff, t82 / "d.log")
+        comp82_ok = (
+            any("vendor/stdlib frames omitted" in ln for ln in tb_out)
+            and any("src/app.py" in ln for ln in tb_out)
+            and dc_out is not None and "large git diff compacted" in dc_out
+        )
+
+        # (7) Prompt Cache hygiene: SessionStart omits snapshot timestamp & seeds PreInvocation turn 1
+        (ws82 / "harness" / "state" / "PROGRESS.md").write_text("---\nproject: cache-p\nslug: cache-p\nphase: 5\nphase_status: in_progress\n---\n", encoding="utf-8")
+        (ws82 / "harness" / "state" / "compact-snapshot.md").write_text("snapshot: 2026-12-21T00:00:00Z\nproject: cache-p\n", encoding="utf-8")
+        ss_out = agy_hooks_src.handle_session_start(agy_hooks_src.Context("session-start", {"cwd": str(ws82)}))
+        ss_txt = json.dumps(ss_out)
+        pi_out = agy_hooks_src.handle_pre_invocation(agy_hooks_src.Context("pre-invocation", {"cwd": str(ws82), "conversationId": "c82-cache", "lastUserInput": "hola"}))
+        pi_txt = json.dumps(pi_out)
+        cache82_ok = "snapshot: 2026-" not in ss_txt and "project=cache-p phase=5/7" not in pi_txt
+
+        # (8) Full token-audit breakdown + immutable v8.1.1 baseline compare + non-zero routing_saved_usd
+        (ws82 / "harness" / "state" / "audit.jsonl").write_text(
+            json.dumps({"event": "route", "tier": "T0"}) + "\n" + json.dumps({"event": "route", "tier": "T1"}) + "\n",
+            encoding="utf-8",
+        )
+        ta82 = _atf82(ROOT, ROOT)
+        eb82 = _bss82(ws82, ROOT)
+        base_v811 = ROOT / "harness" / "benchmarks" / "baseline-v8.1.1.json"
+        cmp82 = _ceb82(base_v811, _ces82(ROOT, ROOT)) if base_v811.is_file() else {"ok": False}
+        audit82_ok = (
+            "breakdown" in ta82 and "mcp_surface" in ta82["breakdown"] and "skill_abs_paths" in ta82["breakdown"]
+            and float(eb82.get("routing_saved_usd") or 0) > 0.0
+            and cmp82.get("ok") is True and "mcp_schema_bytes" in (cmp82.get("categories") or {})
+        )
+
+    check(
+        "v8.2.0 Ultra-Eco v4 (read_file force_ask, AST slice, reversible prune, compact MCP, context pack, diff/tb compress, cache hygiene & baseline compare)",
+        guard82_ok and slice82_ok and prune82_ok and mcp82_ok and pack82_ok and comp82_ok and cache82_ok and audit82_ok
+        and len(office_files) == 19 and max_lines < 220 and em_cnt632 == 0,
+        f"guard={guard82_ok} slice={slice82_ok} prune={prune82_ok} mcp={mcp82_ok}(cmpB={cmp_bytes}) pack={pack82_ok} comp={comp82_ok} cache={cache82_ok} audit={audit82_ok} maxL={max_lines}",
+    )
+
+    # 28. v8.2.0 P1 Regressions: SEC-001, INTEL-001, CON-001, CRLF-001, ARCH-001
+    import hashlib as _hl28
+    import io as _io28
+    import threading as _th28
+    import office_http_server as _ohs28
+    import office_mcp_server as _oms28
+    import office_mcp_handlers as _omh28
+    import intel_impact as _ii28
+    import eco_pruning as _ep28
+    import extra_pack_v4 as _ep428
+    import enterprise_pack_v5 as _ep528
+    import hooks_session as _hs28
+    import hooks_core as _hc28
+
+    # 28a. SEC-001: CSRF (Origin/Host/Content-Type), strict JSON body & 65536B limit
+    sec_ok = False
+    sec_detail = ""
+    with tempfile.TemporaryDirectory() as tmp_sec:
+        sec_ws = Path(tmp_sec)
+        (sec_ws / "harness" / "state").mkdir(parents=True)
+        (sec_ws / "harness" / "state" / "PROGRESS.md").write_text("---\nproject: sec-demo\nslug: sec-demo\nphase: 1\n---\n", encoding="utf-8", newline="\n")
+        hp_file = sec_ws / "harness" / "state" / "hook-profile.json"
+        hp_file.write_text('{"profile":"standard"}\n', encoding="utf-8", newline="\n")
+        prev_dry = os.environ.get("IT_ENGINE_LAB_CLIPBOARD_DRYRUN")
+        os.environ["IT_ENGINE_LAB_CLIPBOARD_DRYRUN"] = "1"
+        srv28 = _ohs28.create_office_http_server(str(sec_ws), port=0)
+        srv_port = int(srv28.server_address[1])
+        srv_thr = _th28.Thread(target=srv28.serve_forever, daemon=True)
+        srv_thr.start()
+        try:
+            def _raw_http(req_bytes: bytes) -> tuple[int, dict]:
+                with socket.create_connection(("127.0.0.1", srv_port), timeout=5) as sk:
+                    sk.sendall(req_bytes)
+                    chunks_r: list[bytes] = []
+                    while True:
+                        blk = sk.recv(4096)
+                        if not blk:
+                            break
+                        chunks_r.append(blk)
+                resp_raw = b"".join(chunks_r)
+                head_b, _, body_b = resp_raw.partition(b"\r\n\r\n")
+                status_line = head_b.split(b"\r\n", 1)[0].decode("ascii", errors="replace")
+                code = int(status_line.split()[1]) if len(status_line.split()) >= 2 else 0
+                try:
+                    jdata = json.loads(body_b.decode("utf-8", errors="replace")) if body_b.strip() else {}
+                except Exception:
+                    jdata = {"raw": body_b.decode("utf-8", errors="replace")[:120]}
+                return code, jdata
+
+            def _mk_post(path: str, body_bytes: bytes, *, host: str | None = None, origin: str | None = None, ct: str | None = "application/json", cl: str | None = None) -> tuple[int, dict]:
+                hdrs = [f"POST {path} HTTP/1.1", f"Host: {host if host is not None else f'127.0.0.1:{srv_port}'}", "Connection: close"]
+                if origin is not None:
+                    hdrs.append(f"Origin: {origin}")
+                if ct is not None:
+                    hdrs.append(f"Content-Type: {ct}")
+                hdrs.append(f"Content-Length: {cl if cl is not None else str(len(body_bytes))}")
+                return _raw_http(("\r\n".join(hdrs) + "\r\n\r\n").encode("ascii") + body_bytes)
+
+            c_ok_org, j_ok_org = _mk_post("/api/guard", json.dumps({"command": "git status"}).encode("utf-8"), origin=f"http://127.0.0.1:{srv_port}", ct="application/json; charset=utf-8")
+            c_evil_org, _ = _mk_post("/api/hook-profile", b'{"profile":"minimal"}', origin="https://evil.example")
+            c_spoof_org, _ = _mk_post("/api/hook-profile", b'{"profile":"minimal"}', origin=f"http://localhost.evil.com:{srv_port}")
+            c_null_org, _ = _mk_post("/api/hook-profile", b'{"profile":"minimal"}', origin="null")
+            c_no_org_lh, _ = _mk_post("/api/guard", b'{"command":"git status"}', host=f"localhost:{srv_port}")
+            c_no_org_v6, _ = _mk_post("/api/guard", b'{"command":"git status"}', host=f"[::1]:{srv_port}")
+            c_evil_host, _ = _mk_post("/api/hook-profile", b'{"profile":"minimal"}', host="evil.com")
+            c_ct_txt, _ = _mk_post("/api/hook-profile", b'{"profile":"minimal"}', ct="text/plain")
+            c_ct_form, _ = _mk_post("/api/hook-profile", b'profile=minimal', ct="application/x-www-form-urlencoded")
+            c_bad_json, _ = _mk_post("/api/hook-profile", b"{bad")
+            c_empty_ok, j_empty_ok = _mk_post("/api/handoff", b"")
+            c_bad_cl, _ = _mk_post("/api/hook-profile", b"{}", cl="abc")
+            txt_12k = "A" * 12000
+            c_12k, j_12k = _mk_post("/api/copy", json.dumps({"text": txt_12k}).encode("utf-8"))
+            txt_60k = "B" * 60000
+            c_60k, j_60k = _mk_post("/api/copy", json.dumps({"text": txt_60k}).encode("utf-8"))
+            c_70k, _ = _mk_post("/api/copy", json.dumps({"text": "C" * 70000}).encode("utf-8"))
+            c_404, _ = _mk_post("/api/nonexistent", b"{}")
+            hp_after = json.loads(hp_file.read_text(encoding="utf-8")).get("profile")
+            sec_ok = (
+                c_ok_org == 200 and j_ok_org.get("decision") == "allow"
+                and c_evil_org == 403 and c_spoof_org == 403 and c_null_org == 403
+                and c_no_org_lh == 200 and c_no_org_v6 == 200 and c_evil_host == 403
+                and c_ct_txt == 415 and c_ct_form == 415
+                and c_bad_json == 400 and c_empty_ok == 200 and j_empty_ok.get("ok") is True
+                and c_bad_cl == 400
+                and c_12k == 200 and j_12k.get("length") == 12000
+                and c_60k == 200 and j_60k.get("length") == 60000
+                and c_70k == 413 and c_404 == 404
+                and hp_after == "standard"
+            )
+            sec_detail = f"codes={(c_ok_org,c_evil_org,c_spoof_org,c_null_org,c_no_org_lh,c_no_org_v6,c_evil_host,c_ct_txt,c_ct_form,c_bad_json,c_empty_ok,c_bad_cl,c_12k,c_60k,c_70k,c_404)} hp={hp_after}"
+        finally:
+            srv28.shutdown()
+            srv28.server_close()
+            if prev_dry is None:
+                os.environ.pop("IT_ENGINE_LAB_CLIPBOARD_DRYRUN", None)
+            else:
+                os.environ["IT_ENGINE_LAB_CLIPBOARD_DRYRUN"] = prev_dry
+
+    # 28b. INTEL-001: deterministic flat/sibling/mirror/ambiguous/relative Python import resolution
+    intel_ok = False
+    intel_detail = ""
+    with tempfile.TemporaryDirectory() as tmp_int:
+        ir = Path(tmp_int)
+        # Cases A-E: scripts/ + mirrored .agents/scripts/
+        (ir / "scripts").mkdir(parents=True)
+        (ir / ".agents" / "scripts").mkdir(parents=True)
+        (ir / "scripts" / "harness_meta.py").write_text("HARNESS_VERSION = '8.2.0'\n", encoding="utf-8", newline="\n")
+        (ir / "scripts" / "a.py").write_text("from harness_meta import HARNESS_VERSION\nimport b\n", encoding="utf-8", newline="\n")
+        (ir / "scripts" / "b.py").write_text("import harness_meta\n", encoding="utf-8", newline="\n")
+        (ir / "scripts" / "ghost.py").write_text("import nonexistent_xyz_mod\n", encoding="utf-8", newline="\n")
+        for fn in ("harness_meta.py", "a.py", "b.py"):
+            (ir / ".agents" / "scripts" / fn).write_text((ir / "scripts" / fn).read_text(encoding="utf-8"), encoding="utf-8", newline="\n")
+        imp_meta_t = _ii28.analyze_impact(ir, "scripts/harness_meta.py")
+        meta_conf = {r["path"] for r in imp_meta_t["confirmed_dependents"]}
+        imp_b_t = _ii28.analyze_impact(ir, "scripts/b.py")
+        b_conf = {r["path"] for r in imp_b_t["confirmed_dependents"]}
+
+        # Case F: true ambiguity across two distinct non-mirror packages
+        (ir / "pkg_a").mkdir()
+        (ir / "pkg_b").mkdir()
+        (ir / "pkg_a" / "__init__.py").write_text("", encoding="utf-8", newline="\n")
+        (ir / "pkg_b" / "__init__.py").write_text("", encoding="utf-8", newline="\n")
+        (ir / "pkg_a" / "util.py").write_text("X = 1\n", encoding="utf-8", newline="\n")
+        (ir / "pkg_b" / "util.py").write_text("X = 2\n", encoding="utf-8", newline="\n")
+        (ir / "pkg_a" / "rel_user.py").write_text("from .util import X\n", encoding="utf-8", newline="\n")
+        (ir / "scripts" / "ambig_caller.py").write_text("from util import X\n", encoding="utf-8", newline="\n")
+        imp_amb = _ii28.analyze_impact(ir, "pkg_a/util.py")
+        amb_conf = {r["path"] for r in imp_amb["confirmed_dependents"]}
+        amb_list = imp_amb.get("ambiguous_imports") or []
+
+        # Case H: repo with ONLY .agents/scripts/ (NO mirror pair) must still resolve!
+        with tempfile.TemporaryDirectory() as tmp_nomir:
+            nm = Path(tmp_nomir)
+            (nm / ".agents" / "scripts").mkdir(parents=True)
+            (nm / ".agents" / "scripts" / "core.py").write_text("V = 1\n", encoding="utf-8", newline="\n")
+            (nm / ".agents" / "scripts" / "app.py").write_text("from core import V\n", encoding="utf-8", newline="\n")
+            imp_nm = _ii28.analyze_impact(nm, ".agents/scripts/core.py")
+            nm_conf = {r["path"] for r in imp_nm["confirmed_dependents"]}
+
+        # Case J: real workspace scripts/harness_meta.py
+        imp_real = _ii28.analyze_impact(ROOT, "scripts/harness_meta.py")
+        real_conf = {r["path"] for r in imp_real["confirmed_dependents"]}
+        real_mirrors = [p for p in real_conf if p.startswith(".agents/scripts/")]
+
+        intel_ok = (
+            meta_conf == {"scripts/a.py", "scripts/b.py"}
+            and b_conf == {"scripts/a.py"}
+            and "pkg_a/rel_user.py" in amb_conf
+            and "scripts/ambig_caller.py" not in amb_conf
+            and any(a.get("path") == "scripts/ambig_caller.py" for a in amb_list)
+            and nm_conf == {".agents/scripts/app.py"}
+            and {"scripts/harness_cli.py", "scripts/harness_doctor.py", "scripts/harness_gates.py"} <= real_conf
+            and len(real_conf) >= 12
+            and not real_mirrors
+        )
+        intel_detail = f"meta={sorted(meta_conf)} b={sorted(b_conf)} amb_conf={sorted(amb_conf)} amb={len(amb_list)} nm={sorted(nm_conf)} real_n={len(real_conf)} mirrors={real_mirrors}"
+
+    # 28c. CON-001: JSON-RPC defensive validation & resources/read error isolation
+    con_ok = False
+    con_detail = ""
+    called_flag = {"n": 0}
+    orig_htc = _oms28.handle_tool_call
+    orig_roh = _oms28.render_office_html
+    try:
+        def _boom_htc(name, args):
+            called_flag["n"] += 1
+            raise RuntimeError("controlled boom")
+        def _boom_roh(*a, **kw):
+            raise RuntimeError(r"C:\secret\internal\traceback")
+
+        bad_params_resps = [
+            _oms28.dispatch({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": bp})
+            for bp in (None, [], "bad", 123)
+        ]
+        bad_args_resps = []
+        _oms28.handle_tool_call = _boom_htc
+        for ba in (None, [], "bad", True):
+            bad_args_resps.append(_oms28.dispatch({"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "office_view", "arguments": ba}}))
+        not_called_on_bad = called_flag["n"] == 0
+        exc_resp = _oms28.dispatch({"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "office_view", "arguments": {}}})
+        _oms28.handle_tool_call = orig_htc
+        valid_resp = _oms28.dispatch({"jsonrpc": "2.0", "id": 4, "method": "tools/call", "params": {"name": "office_audit", "arguments": {"op": "gates"}}})
+        res_bad_uri = _oms28.dispatch({"jsonrpc": "2.0", "id": 5, "method": "resources/read", "params": {"uri": "ui://nope"}})
+        res_ok_uri = _oms28.dispatch({"jsonrpc": "2.0", "id": 6, "method": "resources/read", "params": {"uri": _oms28.APP_URI}})
+        _oms28.render_office_html = _boom_roh
+        res_err_uri = _oms28.dispatch({"jsonrpc": "2.0", "id": 7, "method": "resources/read", "params": {"uri": _oms28.APP_URI}})
+        err_msg_7 = json.dumps(res_err_uri)
+        # Framing round-trip checks (line & CL)
+        line_buf = _io28.BytesIO(b'{"jsonrpc":"2.0","id":1}\n')
+        line_out = _io28.BytesIO()
+        tr_l = _oms28.McpStdioTransport(line_buf, line_out)
+        m_l = tr_l.read_message()
+        tr_l.write_message({"jsonrpc": "2.0", "id": 1, "result": {}})
+        cl_payload = b'{"jsonrpc":"2.0","id":2}'
+        cl_buf = _io28.BytesIO(f"Content-Length: {len(cl_payload)}\r\n\r\n".encode("ascii") + cl_payload)
+        cl_out = _io28.BytesIO()
+        tr_cl = _oms28.McpStdioTransport(cl_buf, cl_out)
+        m_cl = tr_cl.read_message()
+        tr_cl.write_message({"jsonrpc": "2.0", "id": 2, "result": {}})
+
+        con_ok = (
+            all((r or {}).get("error", {}).get("code") == -32602 for r in bad_params_resps)
+            and all((r or {}).get("error", {}).get("code") == -32602 for r in bad_args_resps)
+            and not_called_on_bad
+            and (exc_resp or {}).get("result", {}).get("isError") is True
+            and "result" in (valid_resp or {}) and "error" not in (valid_resp or {})
+            and (res_bad_uri or {}).get("error", {}).get("code") == -32602
+            and len((res_ok_uri or {}).get("result", {}).get("contents", [])) == 1
+            and (res_err_uri or {}).get("error", {}).get("code") == -32603
+            and "secret" not in err_msg_7 and "Traceback" not in err_msg_7
+            and m_l == {"jsonrpc": "2.0", "id": 1} and b"Content-Length:" not in line_out.getvalue()
+            and m_cl == {"jsonrpc": "2.0", "id": 2} and cl_out.getvalue().startswith(b"Content-Length:")
+        )
+        con_detail = f"not_called={not_called_on_bad} exc_isErr={(exc_resp or {}).get('result', {}).get('isError')} r7={(res_err_uri or {}).get('error')}"
+    finally:
+        _oms28.handle_tool_call = orig_htc
+        _oms28.render_office_html = orig_roh
+
+    # 28d. CRLF-001: explicit LF writes in switch_office_project, extra_pack_v4, enterprise_pack_v5 & eco_pruning
+    crlf_ok = False
+    crlf_detail = ""
+    with tempfile.TemporaryDirectory() as tmp_lf:
+        lfr = Path(tmp_lf)
+        (lfr / "harness" / "state").mkdir(parents=True)
+        (lfr / "harness" / "specs" / "projects" / "p2").mkdir(parents=True)
+        prog_lf = lfr / "harness" / "state" / "PROGRESS.md"
+        prog_lf.write_text("---\nproject: p1\nslug: p1\nphase: 1\n---\n", encoding="utf-8", newline="\n")
+        sw_res = _omh28.switch_office_project(lfr, "p2")
+        pack_ag = lfr / "agents"
+        pack_sk = lfr / "skills"
+        pack_co = lfr / "company"
+        _ep428.add_extra_v4_pack(pack_ag, pack_sk)
+        _ep528.add_enterprise_v5_pack(pack_ag, pack_sk, pack_co)
+        _ep28.optimize_token_footprint(lfr, lfr, write_auto_profile=True, dry_run=False)
+        lf_files = [prog_lf, lfr / ".harness-profile.json", *pack_ag.glob("*.md"), *pack_sk.glob("*/SKILL.md"), pack_co / "BRAND-CONTEXT.md"]
+        bad_crlf_f = [str(f.relative_to(lfr)) for f in lf_files if f.is_file() and b"\r\n" in f.read_bytes()]
+        crlf_ok = sw_res.get("ok") is True and "p2" in prog_lf.read_text(encoding="utf-8") and not bad_crlf_f
+        crlf_detail = f"sw={sw_res.get('ok')} bad_crlf={bad_crlf_f} checked={len(lf_files)}"
+
+    # 28e. ARCH-001: IT_ENGINE_LAB_AUTO_HANDOFF=0 opt-out preserves HANDOFF.md without disabling PreInvocation
+    arch_ok = False
+    arch_detail = ""
+    prev_ah = os.environ.get("IT_ENGINE_LAB_AUTO_HANDOFF")
+    try:
+        def _run_ah_case(env_val: str | None) -> tuple[bool, bool, str]:
+            with tempfile.TemporaryDirectory() as tmp_ah:
+                aw = Path(tmp_ah)
+                (aw / "harness" / "state").mkdir(parents=True)
+                (aw / "harness" / "state" / "PROGRESS.md").write_text("---\nproject: ah-demo\nslug: ah-demo\nphase: 3\nphase_status: in_progress\n---\n", encoding="utf-8", newline="\n")
+                ho_f = aw / "harness" / "state" / "HANDOFF.md"
+                ho_f.write_text("# Original Handoff\n", encoding="utf-8", newline="\n")
+                h_before = _hl28.sha256(ho_f.read_bytes()).hexdigest()
+                # 26 audit events trigger long-session FinOps budget alert without huge context
+                aud_lines = [json.dumps({"event": "route", "session": "s-ah", "tier": "T2"}) for _ in range(26)]
+                (aw / "harness" / "state" / "audit.jsonl").write_text("\n".join(aud_lines) + "\n", encoding="utf-8", newline="\n")
+                if env_val is None:
+                    os.environ.pop("IT_ENGINE_LAB_AUTO_HANDOFF", None)
+                else:
+                    os.environ["IT_ENGINE_LAB_AUTO_HANDOFF"] = env_val
+                ctx_ah = _hc28.Context("pre-invocation", {"cwd": str(aw), "conversationId": "s-ah", "lastUserInput": "hola"})
+                out_ah = _hs28.handle_pre_invocation(ctx_ah)
+                out_txt = json.dumps(out_ah)
+                h_after = _hl28.sha256(ho_f.read_bytes()).hexdigest()
+                changed = h_before != h_after
+                still_warns = "[finops]" in out_txt and "ah-demo" in out_txt
+                return changed, still_warns, out_txt
+
+        ch_none, w_none, _ = _run_ah_case(None)
+        ch_zero, w_zero, t_zero = _run_ah_case("0")
+        ch_one, w_one, _ = _run_ah_case("1")
+        ch_other, w_other, _ = _run_ah_case("unexpected")
+        arch_ok = (
+            ch_none and w_none
+            and (not ch_zero) and w_zero and "harness_cli.py handoff" in t_zero
+            and ch_one and w_one
+            and ch_other and w_other
+        )
+        arch_detail = f"none={(ch_none,w_none)} zero={(ch_zero,w_zero)} one={(ch_one,w_one)} other={(ch_other,w_other)}"
+    finally:
+        if prev_ah is None:
+            os.environ.pop("IT_ENGINE_LAB_AUTO_HANDOFF", None)
+        else:
+            os.environ["IT_ENGINE_LAB_AUTO_HANDOFF"] = prev_ah
+
+    check(
+        "v8.2.0 P1 regressions (SEC-001 CSRF/limit, INTEL-001 imports, CON-001 JSON-RPC, CRLF-001 LF, ARCH-001 auto-handoff opt-out)",
+        sec_ok and intel_ok and con_ok and crlf_ok and arch_ok,
+        f"sec={sec_ok}({sec_detail}) intel={intel_ok}({intel_detail}) con={con_ok}({con_detail}) crlf={crlf_ok}({crlf_detail}) arch={arch_ok}({arch_detail})",
     )
 
 

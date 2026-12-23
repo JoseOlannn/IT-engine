@@ -125,7 +125,7 @@ def run_v5_checks(check: Callable[[str, bool, str], None]) -> None:
     g_sc = mcp_resps[1].get("result", {}).get("structuredContent", {}) if len(mcp_resps) >= 2 else {}
     check(
         "v5.3 MCP server exposes and executes office_run_gate_check cleanly",
-        "office_run_gate_check" in tools_names and len(g_sc.get("gates", [])) == 7,
+        "office_audit" in tools_names and len(g_sc.get("gates", [])) == 7,
         f"tools={tools_names} gates={len(g_sc.get('gates', []))}",
     )
 
