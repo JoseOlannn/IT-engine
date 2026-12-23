@@ -105,6 +105,7 @@ _EPHEMERAL_STATE_FILES: tuple[str, ...] = (
     ".pending-lint-errors",
     "compact-snapshot.md",
     ".session-state-seed.json",
+    "orchestration.jsonl",
 )
 
 

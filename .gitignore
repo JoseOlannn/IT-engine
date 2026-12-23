@@ -22,6 +22,10 @@ harness/state/evidence.jsonl
 harness/state/runs.jsonl
 harness/state/memory.jsonl
 harness/state/approvals.jsonl
+harness/state/orchestration.jsonl
+harness/state/agent-memory/
+harness/state/orchestration-artifacts/
+.harness-universal.local.json
 harness/state/REPO-INTEL.md
 harness/state/eval-report.json
 PROJECT-REPORT.md
