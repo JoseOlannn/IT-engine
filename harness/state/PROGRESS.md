@@ -4,8 +4,8 @@ slug: enterprise-v5-pack
 phase: 7
 phase_status: completed
 gates: {G1: passed, G2: passed, G3: passed, G4: passed, G5: passed, G6: passed, G7: passed}
-next: "Proyecto cerrado (v8.1.1: Maintenance Release — Windows CI LF & exec-test Job Object/POSIX process-group hygiene sobre v8.1.0); listo para /protocol start <nuevo-slug>"
-updated: 2026-12-21
+next: "Proyecto cerrado (v8.2.0: Ultra-Eco v4 + modularización E1–E5 — 37 runtime scripts, 0 ciclos AST, higiene de empaquetado); listo para revisión/publicación o /protocol start <nuevo-slug>"
+updated: 2026-12-22
 ---
 
 # Progress
@@ -65,3 +65,5 @@ start each line with the date and time (`YYYY-MM-DD HH:MM`) so phase durations c
 - 2026-12-20: Proyecto activo cambiado a `enterprise-v5-pack` desde Oficina Virtual.
 - 2026-12-21 · v8.1.0-closure · Cierre v8.1.0 verificado: fix `.gitattributes` (`* text=auto eol=lf` para CI `windows-latest`, `crlf=0`), `exec-test` endurecido con Win32 Job Object (`KILL_ON_JOB_CLOSE`) + `os.killpg` para cierre limpio de pipes y árbol de procesos + Test #26 (`pipe` + `tree` + `eol=lf`). Suite real: `283/283` passed (`exit=0`, `2m16s`). Limitaciones conocidas: `it-engine impact` es estático y no exhaustivo (`is_exhaustive=False`); Data Lab reporta límites explícitos cuando supera `MAX_EXACT_DISTINCT=10_000` o `MAX_EXACT_DUPLICATE_HASHES=100_000`.
 - 2026-12-21 · v8.1.1-release · Maintenance Release `v8.1.1` cortada desde `3a518d1` preservando intacto el tag `v8.1.0` (`d44f9ff`).
+- 2026-12-21 · v8.2.0-ultra-eco-v4 · Implementado Ultra-Eco v4 (`harness/benchmarks/baseline-v8.1.1.json` inmutable desde `b29e191`): guardrail `force_ask` en `read_file` (>400L/>45KB/lockfiles/CSV/logs/min), `it-engine slice`, pruning reversible (`eco --prune|--restore`), MCP compacto por defecto (`20 -> 4` dispatchers, `5,968 B -> 2,339 B`, `-60.8%`, `20` handlers internos preservados + `IT_ENGINE_LAB_MCP_COMPACT=0`), `impact --context-pack`, colapso de stacktraces / `git diff` >12KB, higiene Prompt Cache (`SessionStart`->`PreInvocation`) y `token-audit` completo + `eco --compare`. Suite real: `284/284` (`exit=0`, `2m16s`). Sin push ni tag aún.
+- 2026-12-22 · v8.2.0-release-prep · Completada modularización E1–E5 (0 ciclos AST, fachadas compatibles en hooks, builder, office MCP/HTTP, intel y eco; 37 módulos runtime registrados en `harness_meta.py` e `inventory.txt`) y correcciones controladas de preparación de release `v8.2.0`: unificados docstrings `harness_eco.py`/`harness_intel.py` a `v8.2.0`, excluido `.session-state-seed.json` (`.gitignore`, `ensure_gitignore_lines`, `_EPHEMERAL_STATE_FILES`), decodificación UTF-8 en `_git_lines()` para `HANDOFF.md`, y exclusión de `__pycache__`/`*.pyc`/`*.pyo` en `.github/workflows/release.yml`. Sin commit, tag ni push.

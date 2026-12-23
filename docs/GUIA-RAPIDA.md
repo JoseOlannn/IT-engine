@@ -1,4 +1,4 @@
-# Guía Rápida — IT Engine Lab v8.1.1 Enterprise (Linux · Windows · macOS)
+# Guía Rápida — IT Engine Lab v8.2.0 Enterprise (Linux · Windows · macOS)
 
 No necesitas aprender decenas de comandos para usar todo el sistema. Aquí tienes el camino más rápido para aprovechar los **56 especialistas** (Ingeniería + Dirección CTO + Pre-Sales/RFP + Red Team + MLOps + Marketing/GTM + Ventas + Legal + Finanzas), los **niveles de esfuerzo adaptativo Gemini 4** y la **Oficina Virtual**.
 
