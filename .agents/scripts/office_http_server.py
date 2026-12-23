@@ -237,6 +237,18 @@ def create_office_http_server(
     return ReusableThreadingHTTPServer((host, int(port)), OfficeHandler)
 
 
+def _can_open_browser(env: dict[str, str] | None = None, sys_platform: str | None = None) -> bool:
+    """Return False on headless Linux sessions (no DISPLAY / WAYLAND_DISPLAY)."""
+    import os
+    import sys
+
+    plat = str(sys.platform if sys_platform is None else sys_platform).lower()
+    if not plat.startswith("linux"):
+        return True
+    e = os.environ if env is None else env
+    return bool(str(e.get("DISPLAY") or "").strip() or str(e.get("WAYLAND_DISPLAY") or "").strip())
+
+
 def serve_office_http(
     workspace: str | None = None,
     *,
@@ -249,7 +261,10 @@ def serve_office_http(
     url = f"http://127.0.0.1:{int(port)}/"
     print(f"Serving Live 3D Virtual Office v{HARNESS_VERSION} @ {url} (polling /api/state every 1.5s) [Ctrl+C to stop]")
     if open_browser:
-        webbrowser.open(url)
+        if _can_open_browser():
+            webbrowser.open(url)
+        else:
+            print(f"Headless environment detected — open manually: {url}")
     try:
         server.serve_forever()
     except KeyboardInterrupt:

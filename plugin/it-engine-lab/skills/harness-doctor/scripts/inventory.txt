@@ -14,6 +14,12 @@ CONSTITUTION.md
 .agents/scripts/harness_ui.py
 .agents/scripts/routing_engine.py
 .agents/scripts/runtime_detector.py
+.agents/scripts/harness_adapters.py
+.agents/scripts/harness_provider_client.py
+.agents/scripts/harness_agent_runtime.py
+.agents/scripts/harness_universal_config.py
+.agents/scripts/harness_orchestrator.py
+.agents/scripts/harness_benchmarks.py
 .agents/scripts/office_roster.py
 .agents/scripts/office_data.py
 .agents/scripts/office_mcp_schema.py

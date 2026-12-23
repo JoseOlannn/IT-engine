@@ -1606,8 +1606,102 @@ def cmd_office(args: argparse.Namespace) -> int:
     out_path.write_text(html, encoding="utf-8", newline="\n")
     print(f"Rendered Virtual Office ({len(html.encode('utf-8'))} bytes) -> {out_path} [project={state['project']['slug']}]")
     if args.open:
-        opened = webbrowser.open(out_path.as_uri())
-        print(f"Browser open requested: {opened} ({out_path.as_uri()})")
+        if sys.platform.lower().startswith("linux") and not (
+            os.environ.get("DISPLAY", "").strip() or os.environ.get("WAYLAND_DISPLAY", "").strip()
+        ):
+            print(f"Headless environment detected — open manually: {out_path.as_uri()}")
+        else:
+            opened = webbrowser.open(out_path.as_uri())
+            print(f"Browser open requested: {opened} ({out_path.as_uri()})")
+    return 0
+
+
+def cmd_platform(args: argparse.Namespace) -> int:
+    from runtime_detector import detect_platform_profile  # noqa: E402
+
+    prof = detect_platform_profile()
+    if getattr(args, "json", False):
+        print(json.dumps(prof, indent=2, ensure_ascii=False))
+        return 0
+    rows = [
+        ("OS Family", prof["os_family"]),
+        ("Arch", prof["arch"]),
+        ("Distro", f"{prof['distro_name']} ({prof['linux_family']})" if prof["os_family"] == "linux" else prof["sys_platform"]),
+        ("libc / init", f"{prof['libc']} / {prof['init_system']}"),
+        ("Desktop", f"{prof['desktop_env']} (headless={prof['is_headless']})"),
+        ("Clipboard", prof["clipboard_backend"]),
+        ("Browser Open", str(prof["can_open_browser"])),
+        ("Python", f"{prof['python_version']} (ok={prof['python_ok']})"),
+    ]
+    print(ui.kv_box(f"IT Engine Lab v{HARNESS_VERSION} — Platform Profile", rows, accent="info"))
+    return 0
+
+
+def cmd_adapters(args: argparse.Namespace) -> int:
+    from harness_adapters import inspect_ecosystem, resolve_provider_model  # noqa: E402
+
+    project_root, _ = find_roots(getattr(args, "workspace", None))
+    if getattr(args, "probe_local", False):
+        from harness_provider_client import probe_local_providers  # noqa: E402
+
+        rep = probe_local_providers(timeout_s=float(getattr(args, "timeout", 1.5) or 1.5))
+        if getattr(args, "json", False):
+            print(json.dumps(rep, indent=2, ensure_ascii=False))
+        else:
+            for pid, info in rep.get("probes", {}).items():
+                print(f"  {pid:12s}: reachable={info['reachable']} models={info['models_count']} {info['error']}".strip())
+        return 0
+    if getattr(args, "invoke", ""):
+        from harness_provider_client import invoke_with_fallback  # noqa: E402
+
+        prov_csv = str(getattr(args, "providers", "") or getattr(args, "provider", "") or "ollama,lm_studio,google")
+        chain = [p.strip() for p in prov_csv.split(",") if p.strip()]
+        rep = invoke_with_fallback(
+            chain,
+            args.invoke,
+            tier=getattr(args, "tier", "T1") or "T1",
+            max_tokens=int(getattr(args, "max_tokens", 512) or 512),
+            timeout_s=float(getattr(args, "timeout", 15.0) or 15.0),
+            project_root=project_root,
+        )
+        if getattr(args, "json", False):
+            print(json.dumps(rep, indent=2, ensure_ascii=False))
+        elif rep.get("ok"):
+            print(rep.get("text", ""))
+        else:
+            print(f"ERROR [{rep.get('error_code')}]: {rep.get('error')}", file=sys.stderr)
+        return 0 if rep.get("ok") else 1
+    if getattr(args, "provider", ""):
+        res = resolve_provider_model(args.provider, getattr(args, "tier", "T1") or "T1", project_root=project_root)
+        if getattr(args, "json", False):
+            print(json.dumps(res, indent=2, ensure_ascii=False))
+        elif res.get("ok"):
+            print(f"{res['provider']} [{res['tier']}] -> {res['model']} ({res['protocol']})")
+        else:
+            print(f"ERROR: {res.get('error')}", file=sys.stderr)
+        return 0 if res.get("ok") else 1
+
+    eco = inspect_ecosystem(project_root)
+    layer = str(getattr(args, "layer", "all") or "all").lower()
+    if getattr(args, "json", False):
+        out = eco if layer == "all" else {"ok": True, "layer": layer, "data": eco.get(layer), "secrets_exposed": False}
+        print(json.dumps(out, indent=2, ensure_ascii=False))
+        return 0
+    cnt = eco["counts"]
+    print(
+        ui.header(
+            f"IT Engine Lab v{HARNESS_VERSION} — Universal AI Ecosystem",
+            f"Providers={cnt['providers']} ({cnt['providers_configured']} cfg) · Agents={cnt['agents']} · IDEs={cnt['ides']} · Protocols={cnt['protocols']}",
+            "5 LAYERS",
+            "info",
+        )
+    )
+    if layer in ("all", "providers"):
+        rows = [[p["id"], p["kind"], p["protocol"], "OK" if p["configured"] else "-", p["verification"]] for p in eco["providers"]]
+        print(ui.table(["Provider", "Kind", "Protocol", "Configured", "Verification"], rows))
+    if layer in ("all", "ides"):
+        rows = [[i["id"], ", ".join(i.get("capabilities") or []), "OK" if i.get("bridge_present") else "-"] for i in eco["ides"]]
+        print(ui.table(["IDE", "Capabilities", "Bridge"], rows))
     return 0
 
 
@@ -2074,6 +2168,354 @@ def cmd_checkpoint(args: argparse.Namespace) -> int:
     return 0 if res.get("ok") else 1
 
 
+def cmd_orchestrate(args: argparse.Namespace) -> int:
+    from harness_orchestrator import (  # noqa: E402
+        build_default_plan,
+        get_session,
+        inspect_session,
+        list_sessions,
+        run_orchestration,
+    )
+
+    project_root, _ = find_roots(args.workspace)
+    act = args.orch_cmd
+    prov_list = [p.strip() for p in str(getattr(args, "providers", "") or "").split(",") if p.strip()] or None
+    agent_map: dict[str, str] | None = None
+    raw_amap = str(getattr(args, "agent_map", "") or "").strip()
+    if raw_amap:
+        agent_map = {}
+        for pair in raw_amap.split(","):
+            if "=" in pair:
+                k, v = pair.split("=", 1)
+                if k.strip() and v.strip():
+                    agent_map[k.strip()] = v.strip()
+
+    if act == "plan":
+        obj = " ".join(args.objective or []).strip()
+        rep = build_default_plan(
+            obj,
+            project_id=args.project or "",
+            provider_overrides=prov_list,
+            include_security=not bool(getattr(args, "no_security", False)),
+        )
+        if args.json:
+            print(json.dumps(rep, ensure_ascii=False, indent=2))
+            return 0 if rep.get("ok") else 1
+        if not rep.get("ok"):
+            print(f"ERROR: {rep.get('error') or rep.get('validation')}", file=sys.stderr)
+            return 1
+        print(ui.header(f"IT Engine Lab v{HARNESS_VERSION} — Orchestration DAG Plan", rep["objective"][:80], f"{len(rep['tasks'])} tasks", "info"))
+        rows = [[t["id"], t["agent"], t["tier"], ",".join(t["depends_on"]) or "-", ",".join(t["providers"][:3])] for t in rep["tasks"]]
+        print(ui.table(["Task", "Agent", "Tier", "Depends On", "Providers"], rows))
+        return 0
+
+    if act == "run":
+        obj = " ".join(args.objective or []).strip()
+        rep = run_orchestration(
+            project_root,
+            obj,
+            project_id=args.project or "",
+            dry_run=bool(getattr(args, "dry_run", False)),
+            allow_writes=bool(getattr(args, "allow_writes", False)),
+            persist_memory=bool(getattr(args, "persist_memory", False)),
+            provider_overrides=prov_list,
+            include_security=not bool(getattr(args, "no_security", False)),
+            max_workers=int(getattr(args, "max_workers", 3)),
+            max_tokens=int(getattr(args, "max_tokens", 512)),
+            timeout_s=float(getattr(args, "timeout", 15.0)),
+            backend=str(getattr(args, "backend", "http") or "http"),
+            agent_backend_map=agent_map,
+            task_retries=int(getattr(args, "task_retries", 0)),
+            resume_session_id=str(getattr(args, "resume", "") or ""),
+        )
+        if args.json:
+            print(json.dumps(rep, ensure_ascii=False, indent=2))
+            return 0 if rep.get("ok") else 1
+        badge_k = "ok" if rep.get("ok") else ("warn" if rep.get("status") in ("partial", "awaiting_approval") else "err")
+        print(ui.header(f"IT Engine Lab v{HARNESS_VERSION} — Orchestration {rep.get('session_id', '-')}", rep.get("status", "failed").upper(), f"{rep.get('waves', 0)} waves", badge_k))
+        t_rows = [[t["id"], t["agent"], t["status"], t.get("provider") or "-", "yes" if t.get("fallback_used") else "no"] for t in (rep.get("tasks") or [])]
+        if t_rows:
+            print(ui.table(["Task", "Agent", "Status", "Provider", "Fallback"], t_rows))
+        print(ui.dim(f"messages={len(rep.get('messages') or [])} tool_calls={len(rep.get('tool_calls') or [])} mem_reads={rep.get('memory_reads', 0)} mem_writes={rep.get('memory_writes', 0)} secrets_exposed={rep.get('secrets_exposed')}"))
+        return 0 if rep.get("ok") else 1
+
+    if act == "list":
+        rows = list_sessions(project_root, limit=int(getattr(args, "limit", 25)))
+        if args.json:
+            print(json.dumps({"ok": True, "count": len(rows), "sessions": rows}, ensure_ascii=False, indent=2))
+            return 0
+        if not rows:
+            print("No orchestration sessions recorded.")
+            return 0
+        print(ui.table(
+            ["Session ID", "Project", "Status", "Tasks", "Waves", "Providers"],
+            [[r["session_id"], r["project_id"], r["status"], f"{r['completed_count']}/{r['task_count']}", str(r["waves"]), ",".join(r["providers_used"]) or "-"] for r in rows],
+            title=f"Orchestration Sessions ({len(rows)})",
+        ))
+        return 0
+
+    if act == "show":
+        sid = " ".join(args.objective or []).strip()
+        sess = get_session(project_root, sid)
+        if sess is None:
+            err = {"ok": False, "error": f"Session not found: {sid}"}
+            print(json.dumps(err) if args.json else f"ERROR: {err['error']}", file=sys.stderr)
+            return 1
+        if args.json:
+            print(json.dumps({"ok": True, "session": sess}, ensure_ascii=False, indent=2))
+            return 0
+        print(ui.kv_box(
+            sess["session_id"],
+            [
+                ("PROJECT", str(sess.get("project_id", ""))),
+                ("STATUS", str(sess.get("status", ""))),
+                ("OBJECTIVE", str(sess.get("objective", ""))[:120]),
+                ("EVENTS", str(sess.get("event_count", 0))),
+                ("PROVIDERS", ", ".join(sess.get("providers_used") or []) or "-"),
+            ],
+            accent="ok" if sess.get("status") == "completed" else "warn",
+        ))
+        return 0
+
+    if act == "inspect":
+        sid = " ".join(args.objective or []).strip()
+        diag = inspect_session(project_root, sid)
+        if diag is None:
+            err = {"ok": False, "error": f"Session not found: {sid}"}
+            print(json.dumps(err) if args.json else f"ERROR: {err['error']}", file=sys.stderr)
+            return 1
+        if args.json:
+            print(json.dumps({"ok": True, "diagnostics": diag}, ensure_ascii=False, indent=2))
+            return 0
+        print(ui.kv_box(
+            f"Inspect · {diag['session_id']}",
+            [
+                ("STATUS", str(diag["status"])),
+                ("TASKS", str(len(diag["tasks"]))),
+                ("FILES CHANGED", ", ".join(diag["files_changed"][:8]) or "-"),
+                ("CONFLICTS", str(len(diag["conflicts"]))),
+                ("INJECTION WARNS", str(len(diag["injection_warnings"]))),
+                ("ERRORS", str(len(diag["errors"]))),
+                ("COST USD", str(diag["total_cost_usd"]) if diag["total_cost_usd"] is not None else "n/a"),
+            ],
+            accent="ok" if not diag["errors"] and not diag["conflicts"] else "warn",
+        ))
+        return 0
+
+    if act == "workflow":
+        obj = " ".join(args.objective or []).strip()
+        from harness_orchestrator import run_adaptive_workflow  # noqa: E402
+
+        wf_ovr: dict[str, Any] = {}
+        if getattr(args, "mode", ""):
+            wf_ovr["mode"] = args.mode
+        if getattr(args, "strategy", ""):
+            wf_ovr["routing_strategy"] = args.strategy
+        if getattr(args, "primary_provider", ""):
+            wf_ovr["primary_provider"] = args.primary_provider
+        rep = run_adaptive_workflow(
+            project_root,
+            obj,
+            project_id=args.project or "",
+            workflow_overrides=wf_ovr or None,
+            dry_run=bool(getattr(args, "dry_run", False)),
+            allow_writes=bool(getattr(args, "allow_writes", False)),
+            persist_memory=bool(getattr(args, "persist_memory", False)),
+            timeout_s=float(getattr(args, "timeout", 15.0)),
+            task_retries=int(getattr(args, "task_retries", 0)),
+            resume_session_id=str(getattr(args, "resume", "") or ""),
+        )
+        if args.json:
+            print(json.dumps(rep, ensure_ascii=False, indent=2))
+            return 0 if rep.get("ok") else 1
+        print(ui.kv_box(
+            f"Adaptive Workflow · {rep.get('mode', '-')}/{rep.get('strategy', '-')}",
+            [
+                ("STATUS", str(rep.get("status", "failed"))),
+                ("SESSION", str(rep.get("session_id", "-"))),
+                ("STAGES", " -> ".join(rep.get("stages") or [])),
+                ("PROVIDERS", ", ".join(rep.get("providers_used") or []) or "-"),
+                ("ERROR", str(rep.get("error") or "-")),
+            ],
+            accent="ok" if rep.get("ok") else "warn",
+        ))
+        return 0 if rep.get("ok") else 1
+
+    print(f"ERROR: unknown orchestrate action '{act}'", file=sys.stderr)
+    return 1
+
+
+def cmd_config(args: argparse.Namespace) -> int:
+    from harness_universal_config import (  # noqa: E402
+        diagnose_ecosystem,
+        load_universal_config,
+        route_adaptive,
+        update_universal_config,
+    )
+
+    project_root, _ = find_roots(args.workspace)
+    act = args.cfg_cmd
+    if act == "show":
+        rep = load_universal_config(project_root)
+        if args.json:
+            print(json.dumps(rep, ensure_ascii=False, indent=2))
+            return 0
+        cfg = rep["config"]
+        print(ui.kv_box(
+            f"Universal Config (v{HARNESS_VERSION})",
+            [
+                ("MODE", str(cfg["mode"])),
+                ("STRATEGY", str(cfg["routing_strategy"])),
+                ("PRIMARY PROVIDER", str(cfg["primary_provider"] or "-")),
+                ("PRIMARY AGENT", str(cfg["primary_agent"] or "-")),
+                ("LOCAL ONLY", str((cfg.get("privacy") or {}).get("local_only", False))),
+                ("SOURCES", json.dumps(rep["sources"])),
+            ],
+            accent="info",
+        ))
+        return 0
+    if act == "set":
+        key = str(args.key or "").strip()
+        raw_val = str(args.value or "").strip()
+        if not key:
+            print("ERROR: key is required", file=sys.stderr)
+            return 1
+        try:
+            parsed_val: Any = json.loads(raw_val)
+        except Exception:
+            parsed_val = raw_val
+        parts = key.split(".")
+        upd: dict[str, Any] = {}
+        cur = upd
+        for p in parts[:-1]:
+            cur[p] = {}
+            cur = cur[p]
+        cur[parts[-1]] = parsed_val
+        rep = update_universal_config(project_root, upd, scope=args.scope or "project")
+        print(json.dumps(rep, ensure_ascii=False, indent=2) if args.json else (f"Updated {key} -> {rep.get('path')}" if rep.get("ok") else f"ERROR: {rep.get('error')}"))
+        return 0 if rep.get("ok") else 1
+    if act == "diagnose":
+        rep = diagnose_ecosystem(project_root, probe_local=bool(getattr(args, "probe_local", False)))
+        if args.json:
+            print(json.dumps(rep, ensure_ascii=False, indent=2))
+            return 0
+        print(ui.kv_box(
+            f"Ecosystem Diagnostics (v{HARNESS_VERSION})",
+            [
+                ("RECOMMENDED MODE", str(rep["recommended_mode"])),
+                ("AVAILABLE PROVIDERS", ", ".join(rep["available_providers"]) or "none"),
+                ("AVAILABLE AGENTS", ", ".join(rep["available_agents"]) or "none"),
+                ("STATE COUNTS", json.dumps(rep["state_counts"])),
+                ("NEXT", "; ".join(rep["next_steps"])),
+            ],
+            accent="ok" if rep["recommended_mode"] != "unconfigured" else "warn",
+        ))
+        return 0
+    if act == "route":
+        loaded = load_universal_config(project_root)
+        cfg = loaded["config"]
+        if getattr(args, "strategy", ""):
+            cfg["routing_strategy"] = args.strategy
+        diag = diagnose_ecosystem(project_root, config=cfg)
+        caps = [c.strip() for c in str(getattr(args, "caps", "") or "").split(",") if c.strip()] or ["text"]
+        rep = route_adaptive({"agent": args.role or "coding", "required_capabilities": caps}, config=cfg, catalog_or_diag=diag)
+        if args.json:
+            print(json.dumps(rep, ensure_ascii=False, indent=2))
+            return 0 if rep.get("ok") else 1
+        print(rep["explanation"])
+        return 0 if rep.get("ok") else 1
+    return 1
+
+
+def cmd_benchmark(args: argparse.Namespace) -> int:
+    from harness_benchmarks import run_equivalence_benchmark  # noqa: E402
+
+    project_root, _ = find_roots(args.workspace)
+    obj = " ".join(args.objective or []).strip()
+    targets = [t.strip() for t in str(args.targets or "").split(",") if t.strip()]
+    rep = run_equivalence_benchmark(project_root, obj, targets, dry_run=bool(getattr(args, "dry_run", False)))
+    if args.json:
+        print(json.dumps(rep, ensure_ascii=False, indent=2))
+        return 0 if rep.get("ok") else 1
+    if not rep.get("ok"):
+        print(f"ERROR: {rep.get('error')}", file=sys.stderr)
+        return 1
+    print(ui.header(f"IT Engine Lab v{HARNESS_VERSION} — Equivalence Benchmark", f"kind={rep['execution_kind']} · eq={rep['structural_equivalence']}", "BENCH", "info"))
+    rows = [[r["target"], r["status"], f"{r['measured']['stages_completed']}/{r['measured']['stages_total']}", f"{r['measured']['duration_ms']}ms", r["measured"]["output_fingerprint"]] for r in rep["results"]]
+    print(ui.table(["Target", "Status", "Stages", "Latency", "Output FP"], rows))
+    print(ui.dim(f"winner_declaration={rep['winner_declaration']}"))
+    return 0
+
+
+def cmd_agents(args: argparse.Namespace) -> int:
+    from harness_agent_runtime import (  # noqa: E402
+        detect_all_external_agents,
+        run_external_agent,
+        select_execution_route,
+    )
+
+    project_root, _ = find_roots(args.workspace)
+    act = args.ag_cmd
+    if act == "detect":
+        rep = detect_all_external_agents(project_root=project_root, probe_version=not bool(getattr(args, "no_probe", False)))
+        if args.json:
+            print(json.dumps(rep, ensure_ascii=False, indent=2))
+            return 0
+        print(ui.header(f"IT Engine Lab v{HARNESS_VERSION} — External Agents", f"{rep['installed_count']}/{rep['count']} installed · {rep['headless_ready_count']} headless-ready", "AGENTS", "info"))
+        rows = [[a["agent_id"], "YES" if a["installed"] else "no", a["version"] or "-", a["execution_mode"], a["auth_status"], "ready" if a["headless_ready"] else "no"] for a in rep["agents"]]
+        print(ui.table(["Agent", "Installed", "Version", "Mode", "Auth", "Headless"], rows))
+        return 0
+    if act == "route":
+        pref_a = [x.strip() for x in str(getattr(args, "prefer_agents", "") or "").split(",") if x.strip()] or None
+        pref_p = [x.strip() for x in str(getattr(args, "prefer_providers", "") or "").split(",") if x.strip()] or None
+        caps = [x.strip() for x in str(getattr(args, "caps", "") or "").split(",") if x.strip()] or None
+        rep = select_execution_route(
+            args.role or "coding",
+            capabilities=caps,
+            prefer_backend=args.prefer_backend or "auto",
+            preferred_agents=pref_a,
+            preferred_providers=pref_p,
+            max_tier=args.max_tier or "T3",
+            allow_writes=bool(getattr(args, "allow_writes", False)),
+            project_root=project_root,
+        )
+        if args.json:
+            print(json.dumps(rep, ensure_ascii=False, indent=2))
+            return 0 if rep.get("ok") else 1
+        sel = rep.get("selected") or {}
+        print(ui.kv_box(
+            f"Hybrid Route · {rep['role']}",
+            [
+                ("SELECTED", f"{sel.get('backend', 'none')}:{sel.get('id', '-')}" if sel else "none"),
+                ("CLI READY", str(rep["cli_agents_ready"])),
+                ("HTTP READY", str(rep["http_providers_ready"])),
+                ("REASON", "; ".join(rep.get("reasons") or [])),
+            ],
+            accent="ok" if rep.get("ok") else "warn",
+        ))
+        return 0 if rep.get("ok") else 1
+    if act == "run":
+        prompt_txt = " ".join(args.prompt or []).strip()
+        rep = run_external_agent(
+            args.agent_id or "",
+            prompt_txt,
+            project_root,
+            allow_writes=bool(getattr(args, "allow_writes", False)),
+            timeout_s=float(getattr(args, "timeout", 60.0)),
+            max_retries=int(getattr(args, "max_retries", 0)),
+        )
+        if args.json:
+            print(json.dumps(rep, ensure_ascii=False, indent=2))
+            return 0 if rep.get("ok") else 1
+        if rep.get("ok"):
+            print(rep.get("text") or "")
+            return 0
+        print(f"ERROR ({rep.get('error_code')}): {rep.get('error')}", file=sys.stderr)
+        return 1
+    print(f"ERROR: unknown agents action '{act}'", file=sys.stderr)
+    return 1
+
+
 def main(argv: list[str] | None = None) -> int:
     raw_argv = list(sys.argv[1:] if argv is None else argv)
     filtered_argv: list[str] = []
@@ -2460,6 +2902,87 @@ def main(argv: list[str] | None = None) -> int:
     p_sh.add_argument("--workspace", help="Source workspace directory")
     p_sh.add_argument("--json", action="store_true", help="Emit JSON output")
     p_sh.set_defaults(func=cmd_ship)
+
+    p_pl = sub.add_parser("platform", help="Detect OS, Linux distro/family, libc, init, desktop/headless & clipboard profile")
+    p_pl.add_argument("--json", action="store_true", help="Emit JSON output")
+    p_pl.set_defaults(func=cmd_platform)
+
+    p_ad = sub.add_parser("adapters", help="Universal AI Ecosystem: inspect 5 decoupled adapter layers or resolve provider/tier")
+    p_ad.add_argument("--layer", default="all", choices=["all", "providers", "agents", "ides", "protocols", "platform"])
+    p_ad.add_argument("--provider", default="", help="Resolve model mapping for a provider ID")
+    p_ad.add_argument("--providers", default="", help="Comma-separated fallback chain for --invoke (e.g. openai,anthropic,ollama)")
+    p_ad.add_argument("--invoke", default="", help="Send a prompt through the provider client with fallback")
+    p_ad.add_argument("--probe-local", dest="probe_local", action="store_true", help="Read-only loopback probe for Ollama & LM Studio")
+    p_ad.add_argument("--max-tokens", dest="max_tokens", type=int, default=512, help="Max output tokens for --invoke")
+    p_ad.add_argument("--timeout", type=float, default=15.0, help="HTTP timeout in seconds")
+    p_ad.add_argument("--tier", default="T1", choices=["T0", "T1_fast", "T1", "T2", "T3"])
+    p_ad.add_argument("--workspace", help="Workspace directory")
+    p_ad.add_argument("--json", action="store_true", help="Emit JSON output")
+    p_ad.set_defaults(func=cmd_adapters)
+
+    p_or = sub.add_parser("orchestrate", help="Multi-Agent Runtime & Orchestration (plan|run|list|show|inspect|workflow)")
+    p_or.add_argument("orch_cmd", choices=["plan", "run", "list", "show", "inspect", "workflow"])
+    p_or.add_argument("objective", nargs="*", help="Objective text (plan/run/workflow) or session ID (show/inspect)")
+    p_or.add_argument("--project", default="", help="Project slug for memory isolation")
+    p_or.add_argument("--providers", default="", help="Optional comma-separated provider fallback chain")
+    p_or.add_argument("--backend", default="http", choices=["auto", "http", "cli", "dry_run"], help="Execution backend mode")
+    p_or.add_argument("--mode", default="", help="Adaptive workflow mode override (auto|single|hybrid|multi)")
+    p_or.add_argument("--strategy", default="", help="Adaptive routing strategy override")
+    p_or.add_argument("--primary-provider", dest="primary_provider", default="", help="Primary provider override for workflow")
+    p_or.add_argument("--agent-map", dest="agent_map", default="", help="Comma-separated role=agent_id overrides (e.g. coding=codex_cli)")
+    p_or.add_argument("--resume", default="", help="Resume prior session ID skipping completed tasks")
+    p_or.add_argument("--task-retries", dest="task_retries", type=int, default=0, help="Retries per external CLI task (0..3)")
+    p_or.add_argument("--dry-run", dest="dry_run", action="store_true", help="Run offline deterministic DAG without HTTP/CLI calls")
+    p_or.add_argument("--allow-writes", dest="allow_writes", action="store_true", help="Permit gated write_artifact tool inside workspace")
+    p_or.add_argument("--persist-memory", dest="persist_memory", action="store_true", help="Persist verified findings into project memory.jsonl")
+    p_or.add_argument("--no-security", dest="no_security", action="store_true", help="Omit T4_SECURITY node from default DAG")
+    p_or.add_argument("--max-workers", dest="max_workers", type=int, default=3, help="Max parallel agents per wave (1..4)")
+    p_or.add_argument("--max-tokens", dest="max_tokens", type=int, default=512, help="Max output tokens per agent call")
+    p_or.add_argument("--timeout", type=float, default=15.0, help="HTTP timeout in seconds per agent call")
+    p_or.add_argument("--limit", type=int, default=25, help="Max sessions for list")
+    p_or.add_argument("--workspace", help="Workspace directory")
+    p_or.add_argument("--json", action="store_true", help="Emit JSON output")
+    p_or.set_defaults(func=cmd_orchestrate)
+
+    p_ag = sub.add_parser("agents", help="External Agent Runtime: detect, hybrid route, or run official coding CLIs")
+    p_ag.add_argument("ag_cmd", choices=["detect", "route", "run"])
+    p_ag.add_argument("agent_id", nargs="?", default="", help="Agent ID (for run: codex_cli|claude_code|gemini_cli|antigravity_cli|cursor_agent)")
+    p_ag.add_argument("prompt", nargs="*", help="Prompt text (for run)")
+    p_ag.add_argument("--role", default="coding", help="Target role for route")
+    p_ag.add_argument("--caps", default="", help="Required comma-separated capabilities")
+    p_ag.add_argument("--prefer-backend", dest="prefer_backend", default="auto", choices=["auto", "cli", "http"])
+    p_ag.add_argument("--prefer-agents", dest="prefer_agents", default="", help="Preferred CLI agent IDs")
+    p_ag.add_argument("--prefer-providers", dest="prefer_providers", default="", help="Preferred HTTP provider IDs")
+    p_ag.add_argument("--max-tier", dest="max_tier", default="T3", choices=["T0", "T1_fast", "T1", "T2", "T3"])
+    p_ag.add_argument("--allow-writes", dest="allow_writes", action="store_true", help="Permit workspace writes")
+    p_ag.add_argument("--no-probe", dest="no_probe", action="store_true", help="Skip --version probing during detect")
+    p_ag.add_argument("--timeout", type=float, default=60.0, help="Subprocess timeout in seconds")
+    p_ag.add_argument("--max-retries", dest="max_retries", type=int, default=0, help="Retries on transient failure (0..3)")
+    p_ag.add_argument("--workspace", help="Workspace directory")
+    p_ag.add_argument("--json", action="store_true", help="Emit JSON output")
+    p_ag.set_defaults(func=cmd_agents)
+
+    p_cf = sub.add_parser("config", help="Universal Agent Configuration & Adaptive Routing (show|set|diagnose|route)")
+    p_cf.add_argument("cfg_cmd", choices=["show", "set", "diagnose", "route"])
+    p_cf.add_argument("key", nargs="?", default="", help="Dot-path key for set (e.g. mode, routing_strategy, privacy.local_only)")
+    p_cf.add_argument("value", nargs="?", default="", help="Value for set (JSON or string)")
+    p_cf.add_argument("--scope", default="project", choices=["global", "project", "project_local"])
+    p_cf.add_argument("--role", default="coding", help="Role for route")
+    p_cf.add_argument("--caps", default="", help="Required comma-separated capabilities for route")
+    p_cf.add_argument("--strategy", default="", help="Strategy override for route")
+    p_cf.add_argument("--probe-local", dest="probe_local", action="store_true", help="Probe Ollama/LM Studio loopback endpoints")
+    p_cf.add_argument("--workspace", help="Workspace directory")
+    p_cf.add_argument("--json", action="store_true", help="Emit JSON output")
+    p_cf.set_defaults(func=cmd_config)
+
+    p_bm = sub.add_parser("benchmark", help="Provider-agnostic equivalence benchmarks")
+    p_bm.add_argument("bm_cmd", choices=["equivalence"])
+    p_bm.add_argument("objective", nargs="*", help="Benchmark objective")
+    p_bm.add_argument("--targets", required=True, help="Comma-separated targets (e.g. provider:google,provider:openai)")
+    p_bm.add_argument("--dry-run", dest="dry_run", action="store_true", help="Run structural dry-run equivalence check")
+    p_bm.add_argument("--workspace", help="Workspace directory")
+    p_bm.add_argument("--json", action="store_true", help="Emit JSON output")
+    p_bm.set_defaults(func=cmd_benchmark)
 
     ns = parser.parse_args(filtered_argv)
     return int(ns.func(ns))

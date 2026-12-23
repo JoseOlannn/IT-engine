@@ -11,12 +11,219 @@ from __future__ import annotations
 
 import json
 import os
+import platform
 import re
 import shutil
 import subprocess
+import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+
+
+def parse_os_release_text(text: str) -> dict[str, str]:
+    """Parse `/etc/os-release` key=value content using pure stdlib."""
+    out: dict[str, str] = {}
+    for raw_line in (text or "").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        k, v = line.split("=", 1)
+        key = k.strip().upper()
+        val = v.strip()
+        if len(val) >= 2 and val[0] == val[-1] and val[0] in ("'", '"'):
+            val = val[1:-1]
+        out[key] = val
+    return out
+
+
+_LINUX_FAMILY_MAP: dict[str, str] = {
+    "debian": "debian",
+    "ubuntu": "debian",
+    "linuxmint": "debian",
+    "pop": "debian",
+    "kali": "debian",
+    "raspbian": "debian",
+    "elementary": "debian",
+    "zorin": "debian",
+    "mx": "debian",
+    "fedora": "redhat",
+    "rhel": "redhat",
+    "rocky": "redhat",
+    "almalinux": "redhat",
+    "centos": "redhat",
+    "ol": "redhat",
+    "nobara": "redhat",
+    "arch": "arch",
+    "manjaro": "arch",
+    "endeavouros": "arch",
+    "garuda": "arch",
+    "cachyos": "arch",
+    "steamos": "arch",
+    "opensuse": "suse",
+    "opensuse-leap": "suse",
+    "opensuse-tumbleweed": "suse",
+    "sles": "suse",
+    "sled": "suse",
+    "suse": "suse",
+    "alpine": "alpine",
+    "nixos": "nixos",
+    "gentoo": "gentoo",
+}
+
+
+def classify_linux_family(os_id: str, id_like: str = "") -> str:
+    """Classify a Linux distribution into a canonical family from ID / ID_LIKE tokens."""
+    primary = str(os_id or "").strip().lower()
+    if primary in _LINUX_FAMILY_MAP:
+        return _LINUX_FAMILY_MAP[primary]
+    for tok in str(id_like or "").lower().replace(",", " ").split():
+        if tok in _LINUX_FAMILY_MAP:
+            return _LINUX_FAMILY_MAP[tok]
+    return "independent"
+
+
+def detect_platform_profile(
+    *,
+    os_release_path: Path | None = None,
+    env: dict[str, str] | None = None,
+    sys_platform: str | None = None,
+    machine: str | None = None,
+    systemd_path: Path | None = None,
+    which_fn: Any = None,
+) -> dict[str, Any]:
+    """Detect OS family, Linux distribution/libc/init/desktop, arch, and clipboard/browser capabilities."""
+    e = dict(os.environ if env is None else env)
+    plat = str(sys.platform if sys_platform is None else sys_platform).lower()
+    raw_arch = str(platform.machine() if machine is None else machine).strip().lower()
+    which = which_fn if which_fn is not None else shutil.which
+
+    if raw_arch in ("amd64", "x86_64", "x64"):
+        arch = "x86_64"
+    elif raw_arch in ("aarch64", "arm64"):
+        arch = "arm64"
+    else:
+        arch = raw_arch or "unknown"
+
+    if plat.startswith("win"):
+        os_family = "windows"
+    elif plat == "darwin":
+        os_family = "macos"
+    elif plat.startswith("linux"):
+        os_family = "linux"
+    else:
+        os_family = "other"
+
+    distro_id = ""
+    distro_name = ""
+    distro_version = ""
+    linux_family = "n/a"
+    libc = "unknown"
+    init_system = "unknown"
+    desktop_env = "headless"
+    is_headless = True
+    clipboard_backend = "none"
+    can_open_browser = False
+
+    if os_family == "windows":
+        libc = "win32"
+        init_system = "win32"
+        desktop_env = "windows"
+        is_headless = False
+        clipboard_backend = "win32"
+        can_open_browser = True
+    elif os_family == "macos":
+        libc = "darwin"
+        init_system = "launchd"
+        desktop_env = "macos"
+        is_headless = False
+        clipboard_backend = "pbcopy" if which("pbcopy") else "none"
+        can_open_browser = True
+    elif os_family == "linux":
+        os_rel_p = os_release_path if os_release_path is not None else Path("/etc/os-release")
+        os_rel: dict[str, str] = {}
+        if os_rel_p.is_file():
+            try:
+                os_rel = parse_os_release_text(os_rel_p.read_text(encoding="utf-8", errors="replace"))
+            except OSError:
+                os_rel = {}
+        distro_id = os_rel.get("ID", "").lower() or "linux"
+        distro_name = os_rel.get("PRETTY_NAME") or os_rel.get("NAME") or distro_id
+        distro_version = os_rel.get("VERSION_ID", "")
+        linux_family = classify_linux_family(distro_id, os_rel.get("ID_LIKE", ""))
+
+        # Detect libc without external binaries when possible
+        if os_release_path is None:
+            libc_name, _ = platform.libc_ver()
+            if "glibc" in libc_name.lower():
+                libc = "glibc"
+            elif distro_id == "alpine" or any(Path("/lib").glob("ld-musl-*.so.*")):
+                libc = "musl"
+            else:
+                libc = libc_name.lower() or "unknown"
+        else:
+            libc = "musl" if distro_id == "alpine" else "glibc"
+
+        sd_p = systemd_path if systemd_path is not None else Path("/run/systemd/system")
+        init_system = "systemd" if sd_p.exists() else "non-systemd"
+
+        has_wayland = bool(str(e.get("WAYLAND_DISPLAY") or "").strip())
+        has_x11 = bool(str(e.get("DISPLAY") or "").strip())
+        is_headless = not (has_wayland or has_x11)
+        can_open_browser = not is_headless
+
+        raw_desk = " ".join(
+            str(e.get(k) or "") for k in ("XDG_CURRENT_DESKTOP", "DESKTOP_SESSION", "XDG_SESSION_DESKTOP")
+        ).lower()
+        if is_headless:
+            desktop_env = "headless"
+        elif "hyprland" in raw_desk:
+            desktop_env = "hyprland"
+        elif "sway" in raw_desk:
+            desktop_env = "sway"
+        elif "gnome" in raw_desk:
+            desktop_env = "gnome"
+        elif "kde" in raw_desk or "plasma" in raw_desk:
+            desktop_env = "kde"
+        elif "xfce" in raw_desk:
+            desktop_env = "xfce"
+        elif has_wayland:
+            desktop_env = "wayland"
+        else:
+            desktop_env = "x11"
+
+        if has_wayland and which("wl-copy"):
+            clipboard_backend = "wl-copy"
+        elif which("xclip"):
+            clipboard_backend = "xclip"
+        elif which("xsel"):
+            clipboard_backend = "xsel"
+        elif which("wl-copy"):
+            clipboard_backend = "wl-copy"
+        else:
+            clipboard_backend = "none"
+
+    pv = sys.version_info
+    return {
+        "os_family": os_family,
+        "sys_platform": plat,
+        "arch": arch,
+        "distro_id": distro_id,
+        "distro_name": distro_name,
+        "distro_version": distro_version,
+        "linux_family": linux_family,
+        "libc": libc,
+        "init_system": init_system,
+        "desktop_env": desktop_env,
+        "is_headless": is_headless,
+        "clipboard_backend": clipboard_backend,
+        "can_open_browser": can_open_browser,
+        "python_version": f"{pv.major}.{pv.minor}.{pv.micro}",
+        "python_ok": (pv.major, pv.minor) >= (3, 11),
+        "requires_glibc": False,
+        "requires_systemd": False,
+        "requires_package_manager": False,
+    }
 
 
 OVERRIDES_FILENAME = ".harness-models.json"
@@ -486,6 +693,7 @@ def detect_local_runtimes(
 
     return {
         "detected_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "platform": detect_platform_profile(),
         "runtimes": runtimes,
         "installed_ids": [r["id"] for r in runtimes if r["installed"]],
         "antigravity_live": live,
