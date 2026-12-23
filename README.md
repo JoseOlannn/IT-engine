@@ -467,6 +467,15 @@ python scripts/harness_cli.py install-git-hooks                    # Instalar pr
 | [`docs/CATALOGO-AGENTES.md`](docs/CATALOGO-AGENTES.md) | Detalle de los 56 especialistas, 17 subagentes, 59 skills (38 roles) y matriz Gemini 4 |
 | [`docs/OFICINA-VIRTUAL.md`](docs/OFICINA-VIRTUAL.md) | Arquitectura de los 19 módulos, matriz interactivo vs estático, Control Center (4 dispatchers MCP / 20 handlers) y sincronización en vivo |
 | [`docs/ARQUITECTURA-Y-CUSTOMIZACION.md`](docs/ARQUITECTURA-Y-CUSTOMIZACION.md) | Extensión de reglas, skills, `routing_engine.py`, `--ide-into`, rotación y CI |
+| [`docs/COMPATIBILIDAD-MULTIPLATAFORMA.md`](docs/COMPATIBILIDAD-MULTIPLATAFORMA.md) | Matriz Windows/macOS/5 familias Linux (Debian, Red Hat, Arch, SUSE, Alpine `musl`), headless y ciclo de vida CLI |
+| [`docs/ARQUITECTURA-UNIVERSAL-IA.md`](docs/ARQUITECTURA-UNIVERSAL-IA.md) | Ecosistema Universal de IA: 5 capas de adaptadores (11 proveedores, 6 agentes, 5 IDEs incl. Windsurf, 5 protocolos) y `.harness-adapters.json` |
+| [`docs/ORQUESTACION-MULTIAGENTE.md`](docs/ORQUESTACION-MULTIAGENTE.md) | Runtime multi-agente (Fase 5): DAG con olas paralelas, bus de mensajes, memoria compartida, permisos, aprobaciones Art. III y CLI `orchestrate` |
+| [`docs/EXTERNAL-AGENT-RUNTIME.md`](docs/EXTERNAL-AGENT-RUNTIME.md) | Runtime de agentes externos (Fase 6): adaptadores oficiales (`codex`, `claude`, `gemini`, `agy`, `cursor`, `code`, `windsurf`), router híbrido, memoria privada, *prompt-injection* y CLI `agents` |
+| [`docs/UNIVERSAL-AGENT-CONFIGURATION.md`](docs/UNIVERSAL-AGENT-CONFIGURATION.md) | Configuración universal (Fase 7): modos `single`/`hybrid`/`multi`/`auto`, separación `provider_http`/`agent_cli`/`ide_bridge` y diagnóstico de 6 estados |
+| [`docs/ADAPTIVE-AI-ROUTING.md`](docs/ADAPTIVE-AI-ROUTING.md) | Router adaptativo (8 estrategias, compuertas de privacidad/autorización y compatibilidad segura de fallback) |
+| [`docs/PROVIDER-COMPATIBILITY-MATRIX.md`](docs/PROVIDER-COMPATIBILITY-MATRIX.md) | Matriz honesta de compatibilidad y nivel real de verificación por proveedor, agente CLI y SO |
+| [`docs/USER-CONFIGURATION.md`](docs/USER-CONFIGURATION.md) | Jerarquía de precedencia (`defaults → task`), referencias seguras de credenciales y ejemplos single/hybrid/local |
+| [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md) | Benchmarks de equivalencia estructural con separación `measured`/`estimated`/`unavailable` |
 
 ---
 
