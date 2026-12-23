@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""IT Engine Lab — Universal Cross-IDE / Multi-CLI Utility CLI (v8.1.1).
+"""IT Engine Lab — Universal Cross-IDE / Multi-CLI Utility CLI (v8.2.0).
 
 Works standalone in any terminal, VS Code Tasks, Cursor, Gemini CLI, Antigravity CLI (agy),
 Claude Code, Codex, or CI pipelines using pure Python 3 stdlib.
@@ -34,10 +34,8 @@ import subprocess
 import sys
 import webbrowser
 from datetime import date
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
-from urllib.parse import parse_qs, urlparse
 
 
 SCRIPT_DIR = Path(__file__).resolve().parent
@@ -90,14 +88,10 @@ from harness_scaffold import (  # noqa: E402
     generate_project_report,
 )
 from office_data import STAFF_DEFS, collect_office_state  # noqa: E402
-from office_mcp_server import (  # noqa: E402
-    copy_text_to_os_clipboard,
-    export_office_report,
-    read_whitelisted_artifact,
-    run_office_doctor,
-    run_office_guard_test,
-    switch_office_project,
-)
+try:
+    from office_http_server import serve_office_http  # noqa: E402
+except ImportError:
+    from .office_http_server import serve_office_http  # noqa: E402
 from render_office_snapshot import find_roots, render_office_html  # noqa: E402
 from routing_engine import (  # noqa: E402
     CRITICAL_TOUCHES,
@@ -186,9 +180,78 @@ def cmd_models(args: argparse.Namespace) -> int:
 
 
 def cmd_eco(args: argparse.Namespace) -> int:
-    from harness_eco import benchmark_session_savings, optimize_token_footprint  # noqa: E402
+    from harness_eco import (  # noqa: E402
+        benchmark_session_savings,
+        capture_eco_snapshot,
+        compare_eco_baselines,
+        optimize_token_footprint,
+        prune_skills_reversible,
+        restore_pruned_skills,
+    )
 
     project_root, harness_root = find_roots(args.workspace)
+    dry_run = not bool(args.apply)
+
+    if getattr(args, "save_baseline", None):
+        snap = capture_eco_snapshot(project_root, harness_root)
+        dest = Path(args.save_baseline).resolve()
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_text(json.dumps(snap, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
+        if args.json:
+            print(json.dumps({"ok": True, "path": str(dest), "snapshot": snap}, indent=2, ensure_ascii=False))
+        else:
+            print(f"Eco snapshot saved -> {dest}")
+        return 0
+
+    if getattr(args, "compare", None):
+        curr = capture_eco_snapshot(project_root, harness_root)
+        rep = compare_eco_baselines(Path(args.compare).resolve(), curr)
+        if args.json:
+            print(json.dumps(rep, indent=2, ensure_ascii=False))
+            return 0 if rep.get("ok") else 1
+        if not rep.get("ok"):
+            print(f"ERROR: {rep.get('error')}", file=sys.stderr)
+            return 1
+        rows = [
+            [k, str(v["before"]), str(v["after"]), f"{v['delta']:+d}", f"{v['delta_pct']:+.1f}%"]
+            for k, v in (rep.get("categories") or {}).items()
+        ]
+        print(ui.header(f"IT Engine Lab v{HARNESS_VERSION} — Eco Compare", f"vs v{rep.get('baseline_version')} ({rep.get('baseline_commit')})", "~4 B/tok est", "info"))
+        print(ui.table(["Categoria", "Antes", "Despues", "Delta", "%"], rows))
+        ch = rep.get("observed_cache_hit_pct") or {}
+        print(ui.dim(f"Cache observado: {ch.get('before')}% -> {ch.get('after')}%"))
+        return 0
+
+    if getattr(args, "prune", False):
+        rep = prune_skills_reversible(project_root, dry_run=dry_run, force_source_repo=bool(getattr(args, "force_source", False)))
+        if args.json:
+            print(json.dumps(rep, indent=2, ensure_ascii=False))
+            return 0 if rep.get("ok") else 1
+        if not rep.get("ok"):
+            print(f"ERROR: {rep.get('error')}", file=sys.stderr)
+            return 1
+        mode = "APPLY" if not dry_run else "DRY-RUN"
+        print(ui.kv_box(
+            f"Skill Pruning Reversible [{mode}]",
+            [
+                ("SKILLS", f"{rep['before_skills']} -> {rep['after_skills']} (archivadas: {len(rep['archived_skills'])})"),
+                ("AGENTS", f"{rep['before_agents']} -> {rep['after_agents']} (archivados: {len(rep['archived_agents'])})"),
+                ("AHORRO EST.", f"~{rep['est_saved_tokens_incl_paths']} tok/turno ({rep['est_saved_bytes_incl_paths']} B incl. rutas)"),
+                ("REVERTIR", "it-engine eco --restore --apply"),
+            ],
+            accent="ok" if not dry_run else "info",
+        ))
+        return 0
+
+    if getattr(args, "restore", False):
+        rep = restore_pruned_skills(project_root, dry_run=dry_run)
+        if args.json:
+            print(json.dumps(rep, indent=2, ensure_ascii=False))
+            return 0
+        mode = "APPLY" if not dry_run else "DRY-RUN"
+        print(f"Skill Restore [{mode}]: skills={len(rep['restored_skills'])}, agents={len(rep['restored_agents'])}")
+        return 0
+
     if getattr(args, "bench", False):
         b = benchmark_session_savings(project_root, harness_root)
         if args.json:
@@ -206,7 +269,6 @@ def cmd_eco(args: argparse.Namespace) -> int:
             accent="ok",
         ))
         return 0
-    dry_run = not bool(args.apply)
     rep = optimize_token_footprint(
         project_root,
         harness_root,
@@ -640,9 +702,25 @@ def cmd_analyze(args: argparse.Namespace) -> int:
 
 
 def cmd_impact(args: argparse.Namespace) -> int:
-    from harness_intel import analyze_impact  # noqa: E402
+    from harness_intel import analyze_impact, build_context_pack  # noqa: E402
 
     project_root, _ = find_roots(args.workspace)
+    if getattr(args, "context_pack", False):
+        pack = build_context_pack(project_root, args.target, max_lines=int(getattr(args, "max_lines", 250)))
+        if args.json:
+            print(json.dumps(pack, indent=2, ensure_ascii=False))
+            return 0 if pack.get("ok") else 1
+        if not pack.get("ok"):
+            print(f"ERROR: {pack.get('error')}", file=sys.stderr)
+            return 1
+        print(ui.header(f"IT Engine Lab v{HARNESS_VERSION} — Impact Context Pack", pack["target"], f"-{pack['saved_pct']}% est", "ok"))
+        print(ui.dim(f"Lines: {pack['lines_used']}/{pack['max_lines']} · Pack ~{pack['estimated_pack_tokens']} tok vs naive ~{pack['naive_full_tokens']} tok (is_exhaustive=False)"))
+        for ent in pack["entries"]:
+            print(f"\n[{ent['role']}] {ent['path']} ({ent['lines_included']}/{ent['total_lines']}L)")
+            for ln in ent["excerpt"][:20]:
+                print(f"  {ln}")
+        return 0
+
     rep = analyze_impact(project_root, args.target)
     if args.json:
         print(json.dumps(rep, indent=2, ensure_ascii=False))
@@ -678,6 +756,39 @@ def cmd_impact(args: argparse.Namespace) -> int:
         print(ui.table(["Test Candidato", "Confianza"], [[r["path"], r["confidence"]] for r in tests[:20]], title="Pruebas Sugeridas"))
     for cav in (rep.get("caveats") or []):
         print(f"  ! {cav}")
+    return 0
+
+
+def cmd_slice(args: argparse.Namespace) -> int:
+    from harness_intel import outline_file, slice_symbol  # noqa: E402
+
+    project_root, _ = find_roots(args.workspace)
+    if getattr(args, "symbol", "") or getattr(args, "line_range", ""):
+        rep = slice_symbol(project_root, args.target, args.symbol or "", line_range=args.line_range or "")
+        if args.json:
+            print(json.dumps(rep, indent=2, ensure_ascii=False))
+            return 0 if rep.get("ok") else 1
+        if not rep.get("ok"):
+            print(f"ERROR: {rep.get('error')}", file=sys.stderr)
+            if rep.get("suggestions"):
+                print("Suggestions: " + ", ".join(rep["suggestions"]), file=sys.stderr)
+            return 1
+        print(f"# {rep['path']} :: {rep['symbol']} (L{rep['start_line']}-L{rep['end_line']}, ~{rep['est_tokens']} tok vs ~{rep['full_file_est_tokens']} tok, -{rep['saved_pct']}%)")
+        print(rep["content"])
+        return 0
+
+    rep = outline_file(project_root, args.target)
+    if args.json:
+        print(json.dumps(rep, indent=2, ensure_ascii=False))
+        return 0 if rep.get("ok") else 1
+    if not rep.get("ok"):
+        print(f"ERROR: {rep.get('error')}", file=sys.stderr)
+        return 1
+    print(ui.header(f"Outline — {rep['path']}", f"{rep['symbols_count']} symbols · {rep['total_lines']}L", f"-{rep['saved_pct']}% est", "ok"))
+    print(ui.table(
+        ["Tipo", "Simbolo", "Rango", "Lineas", "Firma"],
+        [[s["kind"], s["qualified_name"], f"L{s['start_line']}-L{s['end_line']}", str(s["lines"]), s["signature"][:56]] for s in rep["symbols"][:80]],
+    ))
     return 0
 
 
@@ -923,7 +1034,7 @@ def _reset_live_activity_file(project_root: Path, summary: str = "Protocolo rein
     }
     try:
         tmp = live_path.parent / f".{live_path.name}.tmp.{os.getpid()}"
-        tmp.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+        tmp.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8", newline="\n")
         os.replace(tmp, live_path)
     except Exception:
         pass
@@ -999,7 +1110,7 @@ def _update_progress_frontmatter(
     if not text.endswith("\n"):
         text += "\n"
     text += entry
-    progress_path.write_text(text, encoding="utf-8")
+    progress_path.write_text(text, encoding="utf-8", newline="\n")
 
 
 START_TEMPLATES: dict[str, dict[str, str]] = {
@@ -1190,7 +1301,7 @@ def cmd_start(args: argparse.Namespace) -> int:
         if fpath.exists() and not args.force:
             skipped.append(fname)
         else:
-            fpath.write_text(content, encoding="utf-8")
+            fpath.write_text(content, encoding="utf-8", newline="\n")
             written.append(fname)
 
     progress_path = project_root / "harness" / "state" / "PROGRESS.md"
@@ -1482,215 +1593,17 @@ def cmd_office(args: argparse.Namespace) -> int:
     if getattr(args, "serve", False):
         port = int(getattr(args, "port", 8765) or 8765)
         compact = bool(args.compact)
-
-        class OfficeHandler(BaseHTTPRequestHandler):
-            def log_message(self, format: str, *msg_args: Any) -> None:
-                return
-
-            def _send_json(self, code: int, obj: Any) -> None:
-                payload = json.dumps(obj, ensure_ascii=False).encode("utf-8")
-                self.send_response(code)
-                self.send_header("Content-Type", "application/json; charset=utf-8")
-                self.send_header("Cache-Control", "no-store")
-                self.send_header("Content-Length", str(len(payload)))
-                self.end_headers()
-                self.wfile.write(payload)
-
-            def _read_json_body(self) -> dict[str, Any]:
-                try:
-                    raw_len = min(8192, max(0, int(self.headers.get("Content-Length") or "0")))
-                except ValueError:
-                    raw_len = 0
-                if raw_len == 0:
-                    return {}
-                try:
-                    data = json.loads(self.rfile.read(raw_len).decode("utf-8", errors="replace"))
-                    return data if isinstance(data, dict) else {}
-                except Exception:
-                    return {}
-
-            def do_GET(self) -> None:  # noqa: N802
-                req_ws, req_hr = find_roots(args.workspace, follow_active=(args.workspace is None))
-                parsed = urlparse(self.path)
-                req_path = parsed.path
-                if req_path == "/api/state":
-                    self._send_json(200, collect_office_state(req_ws, req_hr))
-                    return
-                if req_path == "/api/gates":
-                    self._send_json(200, evaluate_gates(req_ws))
-                    return
-                if req_path == "/api/doctor":
-                    self._send_json(200, run_office_doctor(req_ws, req_hr))
-                    return
-                if req_path == "/api/token-audit":
-                    self._send_json(200, audit_token_footprint(req_ws, req_hr))
-                    return
-                if req_path == "/api/artifact":
-                    qs = parse_qs(parsed.query)
-                    aname = (qs.get("name") or [""])[0]
-                    rep = read_whitelisted_artifact(req_ws, aname)
-                    self._send_json(200 if rep.get("ok") else 400, rep)
-                    return
-                if req_path == "/api/audit":
-                    self._send_json(200, run_harness_audit(req_ws, req_hr))
-                    return
-                if req_path == "/api/runtimes":
-                    from runtime_detector import detect_local_runtimes  # noqa: E402
-
-                    self._send_json(200, detect_local_runtimes(include_ollama=False))
-                    return
-
-                html, _ = render_office_html(args.workspace, compact=compact, follow_active=(args.workspace is None))
-                body = html.encode("utf-8")
-                self.send_response(200)
-                self.send_header("Content-Type", "text/html; charset=utf-8")
-                self.send_header("Cache-Control", "no-store")
-                self.send_header("Content-Length", str(len(body)))
-                self.end_headers()
-                self.wfile.write(body)
-
-            def do_POST(self) -> None:  # noqa: N802
-                req_ws, req_hr = find_roots(args.workspace, follow_active=(args.workspace is None))
-                req_path = urlparse(self.path).path
-                body = self._read_json_body()
-                if req_path == "/api/handoff":
-                    rep = generate_handoff_snapshot(req_ws, req_hr)
-                    try:
-                        rep["content"] = Path(rep["path"]).read_text(encoding="utf-8", errors="replace")
-                    except OSError:
-                        rep["content"] = ""
-                    self._send_json(200, rep)
-                    return
-                if req_path == "/api/guard":
-                    cmd_str = str(body.get("command") or "")
-                    self._send_json(200, run_office_guard_test(req_ws, req_hr, cmd_str))
-                    return
-                if req_path == "/api/copy":
-                    self._send_json(200, copy_text_to_os_clipboard(str(body.get("text") or "")))
-                    return
-                if req_path == "/api/project/switch":
-                    rep = switch_office_project(req_ws, str(body.get("slug") or ""))
-                    self._send_json(200 if rep.get("ok") else 400, rep)
-                    return
-                if req_path == "/api/workspace/select":
-                    ws_sel = str(body.get("workspace") or body.get("workspace_path") or "").strip() or None
-                    rep = set_pinned_office_workspace(ws_sel)
-                    self._send_json(200 if rep.get("ok") else 400, rep)
-                    return
-                if req_path == "/api/report":
-                    self._send_json(200, export_office_report(req_ws, req_hr))
-                    return
-                if req_path == "/api/audit":
-                    self._send_json(200, run_harness_audit(req_ws, req_hr))
-                    return
-                if req_path == "/api/mode":
-                    rep = set_work_mode(req_ws, str(body.get("mode") or "auto"))
-                    self._send_json(200 if rep.get("ok") else 400, rep)
-                    return
-                if req_path == "/api/squad":
-                    from harness_company import run_squad  # noqa: E402
-
-                    rep = run_squad(
-                        req_ws,
-                        str(body.get("squad") or "proposal"),
-                        str(body.get("target") or "demo"),
-                        apply=bool(body.get("apply", True)),
-                    )
-                    self._send_json(200 if rep.get("ok") else 400, rep)
-                    return
-                if req_path == "/api/run-action":
-                    from harness_runs import transition_run  # noqa: E402
-
-                    rep = transition_run(
-                        req_ws,
-                        str(body.get("run_id") or ""),
-                        str(body.get("action") or "pause"),
-                    )
-                    self._send_json(200 if rep.get("ok") else 400, rep)
-                    return
-                if req_path == "/api/squad-export":
-                    from harness_company import export_deliverable_html  # noqa: E402
-
-                    fname = str(body.get("file") or "").strip()
-                    if not fname or "/" in fname or "\\" in fname or ".." in fname or not fname.endswith(".md"):
-                        self._send_json(400, {"ok": False, "error": "Invalid squad deliverable filename."})
-                        return
-                    src_md = (req_ws / "harness" / "specs" / "squads" / fname).resolve()
-                    squads_root = (req_ws / "harness" / "specs" / "squads").resolve()
-                    if not src_md.is_relative_to(squads_root) or not src_md.is_file():
-                        self._send_json(404, {"ok": False, "error": f"Deliverable not found: {fname}"})
-                        return
-                    rep = export_deliverable_html(req_ws, src_md)
-                    self._send_json(200 if rep.get("ok") else 400, rep)
-                    return
-                if req_path == "/api/company":
-                    from harness_company import write_company_context  # noqa: E402
-
-                    rep = write_company_context(
-                        req_ws,
-                        name=str(body.get("name") or ""),
-                        stack=str(body.get("stack") or ""),
-                        value_prop=str(body.get("value_prop") or ""),
-                    )
-                    self._send_json(200 if rep.get("ok") else 400, rep)
-                    return
-                if req_path == "/api/hook-profile":
-                    rep = set_hook_profile(req_ws, str(body.get("profile") or "standard"))
-                    self._send_json(200 if rep.get("ok") else 400, rep)
-                    return
-                if req_path == "/api/checkpoint":
-                    from datetime import datetime, timezone  # noqa: E402
-
-                    act = str(body.get("action") or "list").strip().lower()
-                    cp_name = str(body.get("name") or "").strip()
-                    if act == "create":
-                        if not cp_name:
-                            cp_name = "cp-" + datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
-                        rep = create_checkpoint(req_ws, req_hr, cp_name)
-                    elif act == "verify":
-                        if not cp_name:
-                            cps = list_checkpoints(req_ws)
-                            cp_name = str(cps[-1].get("name") or "") if cps else ""
-                        rep = verify_checkpoint(req_ws, req_hr, cp_name)
-                    else:
-                        cps = list_checkpoints(req_ws)
-                        rep = {"ok": True, "checkpoints": cps[-10:], "count": len(cps)}
-                    self._send_json(200 if rep.get("ok") else 400, rep)
-                    return
-                if req_path == "/api/instincts":
-                    act = str(body.get("action") or "list").strip().lower()
-                    iid = str(body.get("id") or "").strip()
-                    if act == "add":
-                        trig = str(body.get("trigger") or f"when working in {req_ws.name}").strip()
-                        rule_txt = str(body.get("rule") or body.get("action_text") or "").strip()
-                        dom = str(body.get("domain") or "workflow").strip()
-                        rep = add_instinct(req_ws, iid, trig, rule_txt, domain=dom)
-                    elif act == "reinforce":
-                        rep = reinforce_instinct(req_ws, iid)
-                    else:
-                        items = list_instincts(req_ws)
-                        rep = {"ok": True, "instincts": items[:20], "count": len(items)}
-                    self._send_json(200 if rep.get("ok") else 400, rep)
-                    return
-                self._send_json(404, {"ok": False, "error": f"Unknown endpoint: {req_path}"})
-
-        server = ThreadingHTTPServer(("127.0.0.1", port), OfficeHandler)
-        url = f"http://127.0.0.1:{port}/"
-        print(f"Serving Live 3D Virtual Office v{HARNESS_VERSION} @ {url} (polling /api/state every 1.5s) [Ctrl+C to stop]")
-        if args.open:
-            webbrowser.open(url)
-        try:
-            server.serve_forever()
-        except KeyboardInterrupt:
-            print("\nStopped Virtual Office server.")
-        finally:
-            server.server_close()
-        return 0
+        return serve_office_http(
+            args.workspace,
+            port=port,
+            compact=compact,
+            open_browser=bool(args.open),
+        )
 
     html, state = render_office_html(str(project_root), compact=args.compact)
     out_path = Path(args.out).resolve() if args.out else (project_root / "office_rendered.html")
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    out_path.write_text(html, encoding="utf-8")
+    out_path.write_text(html, encoding="utf-8", newline="\n")
     print(f"Rendered Virtual Office ({len(html.encode('utf-8'))} bytes) -> {out_path} [project={state['project']['slug']}]")
     if args.open:
         opened = webbrowser.open(out_path.as_uri())
@@ -1917,7 +1830,21 @@ def cmd_token_audit(args: argparse.Namespace) -> int:
             st_b = ui.badge("ON", "ok") if s["enabled"] else ui.badge("OFF", "dim")
             t_rows.append([st_b, s["name"], f"{s['bytes']} B", f"~{s['tokens']} tok", ui.bar(s["tokens"], max(1, res["total_tokens_per_turn"]), 10, "info")])
         print(ui.table(["Estado", "Fuente", "Tamano", "Tokens/Turno", "Peso"], t_rows, right_cols={2, 3}))
-        print(ui.kv_box("Resumen & Recomendaciones", [("Workspace / Plugins", f"~{res['workspace_tokens_per_turn']} / ~{res['plugins_tokens_per_turn']} tok"), ("Ahorro inmediato", f"~{res['potential_savings_tokens_per_turn']} tok/turno"), *[(f"Rec #{i+1}", rec) for i, rec in enumerate(res["recommendations"])]], accent="gold"))
+        bd = res.get("breakdown") or {}
+        sp = bd.get("skill_abs_paths") or {}
+        ms = bd.get("mcp_surface") or {}
+        extra_kv = [
+            ("Workspace / Plugins", f"~{res['workspace_tokens_per_turn']} / ~{res['plugins_tokens_per_turn']} tok"),
+            ("Ahorro inmediato", f"~{res['potential_savings_tokens_per_turn']} tok/turno"),
+        ]
+        if sp:
+            extra_kv.append(("Rutas abs. SKILL.md", f"{sp.get('workspace_bytes', 0)} B (~{sp.get('workspace_est_tokens', 0)} tok) + dup {sp.get('plugin_dup_bytes', 0)} B"))
+        if ms:
+            extra_kv.append((f"MCP ({ms.get('mode')})", f"{ms.get('tools_count', 0)} tools ({ms.get('handlers_internal', 0)} handlers) · {ms.get('schema_bytes', 0)} B (~{ms.get('schema_est_tokens', 0)} tok)"))
+        if bd.get("estimated_true_total_tokens"):
+            extra_kv.append(("Total real est. (~4B/t)", f"{bd.get('estimated_true_total_bytes', 0)} B (~{bd.get('estimated_true_total_tokens', 0)} tok)"))
+        extra_kv.extend([(f"Rec #{i+1}", rec) for i, rec in enumerate(res["recommendations"])])
+        print(ui.kv_box("Resumen & Recomendaciones", extra_kv, accent="gold"))
     return 0
 
 
@@ -2173,11 +2100,16 @@ def main(argv: list[str] | None = None) -> int:
     p_models.add_argument("--json", action="store_true", help="Emit JSON output")
     p_models.set_defaults(func=cmd_models)
 
-    p_eco = sub.add_parser("eco", help="Ultra-Eco v2 token audit, stack auto-profile & duplicate plugin helper")
+    p_eco = sub.add_parser("eco", help="Ultra-Eco v4 token audit, reversible pruning, auto-profile & baseline compare")
     p_eco.add_argument("--detect", action="store_true", help="Audit footprint and detect optimal stack profile")
     p_eco.add_argument("--plan", action="store_true", help="Show copy-ready token savings plan (nano, auto, agy plugin disable)")
     p_eco.add_argument("--bench", action="store_true", help="Show measured session savings benchmark (tokens, logs, FinOps USD & cache hit pct)")
     p_eco.add_argument("--profile-auto", action="store_true", help="Propose (or write with --apply) minimal .harness-profile.json")
+    p_eco.add_argument("--prune", action="store_true", help="Reversibly archive non-profile skills/agents into .agents/*.archived/")
+    p_eco.add_argument("--restore", action="store_true", help="Restore archived skills/agents from .agents/*.archived/")
+    p_eco.add_argument("--force-source", action="store_true", help="Allow pruning inside source repo (for testing only)")
+    p_eco.add_argument("--save-baseline", default="", help="Save reproducible Eco snapshot JSON to path")
+    p_eco.add_argument("--compare", default="", help="Compare current Eco snapshot against immutable baseline JSON")
     p_eco.add_argument("--pause-duplicate", action="store_true", help="With --apply, pause duplicate global it-engine-lab plugin")
     p_eco.add_argument("--apply", action="store_true", help="Apply requested safe optimizations")
     p_eco.add_argument("--workspace", help="Workspace directory")
@@ -2484,11 +2416,22 @@ def main(argv: list[str] | None = None) -> int:
     p_an.add_argument("--json", action="store_true", help="Emit JSON output")
     p_an.set_defaults(func=cmd_analyze)
 
-    p_im = sub.add_parser("impact", help="Change Impact Analyzer: confirmed/inferred/unknown dependents & candidate tests")
+    p_im = sub.add_parser("impact", help="Change Impact Analyzer: confirmed/inferred/unknown dependents, tests & context pack")
     p_im.add_argument("target", help="Target source file path relative to repo or absolute")
+    p_im.add_argument("--context-pack", action="store_true", help="Build a bounded Context Pack from impact & AST outlines")
+    p_im.add_argument("--max-lines", type=int, default=250, help="Max lines budget for --context-pack")
     p_im.add_argument("--workspace", help="Workspace directory")
     p_im.add_argument("--json", action="store_true", help="Emit JSON output")
     p_im.set_defaults(func=cmd_impact)
+
+    p_sl = sub.add_parser("slice", help="AST Outline & Symbol Slice: inspect structure or extract one symbol/range")
+    p_sl.add_argument("target", help="Target file path relative to repo or absolute")
+    p_sl.add_argument("--outline", action="store_true", help="Show structural symbol outline (default)")
+    p_sl.add_argument("--symbol", default="", help="Extract exact symbol name (e.g. MyClass.method)")
+    p_sl.add_argument("--range", dest="line_range", default="", help="Extract inclusive START:END line range")
+    p_sl.add_argument("--workspace", help="Workspace directory")
+    p_sl.add_argument("--json", action="store_true", help="Emit JSON output")
+    p_sl.set_defaults(func=cmd_slice)
 
     p_evl = sub.add_parser("eval", help="Evaluation Lab L1-L3 (run|compare)")
     p_evl.add_argument("eval_cmd", choices=["run", "compare"])

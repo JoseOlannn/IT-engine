@@ -553,9 +553,9 @@ def add_extra_v4_pack(agents_dst: Path, skills_dst: Path) -> None:
     """Write the 5 extra custom subagents and 14 extra skills cleanly."""
     agents_dst.mkdir(parents=True, exist_ok=True)
     for fname, content in EXTRA_AGENTS_V4.items():
-        (agents_dst / fname).write_text(content, encoding="utf-8")
+        (agents_dst / fname).write_text(content, encoding="utf-8", newline="\n")
 
     for sname, content in EXTRA_SKILLS_V4.items():
         sdir = skills_dst / sname
         sdir.mkdir(parents=True, exist_ok=True)
-        (sdir / "SKILL.md").write_text(content, encoding="utf-8")
+        (sdir / "SKILL.md").write_text(content, encoding="utf-8", newline="\n")

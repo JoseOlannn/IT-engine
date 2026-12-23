@@ -50,6 +50,7 @@ def collect_real_inventory(harness_root: Path) -> dict[str, Any]:
         "workflows": len(wfs),
         "squads": squad_cnt,
         "mcp_tools": len(tools_definition()),
+        "mcp_handlers_internal": len(tools_definition(compact=False)),
         "office_files": len(office_files),
         "runtime_scripts": len(RUNTIME_SCRIPT_FILES),
     }
@@ -83,6 +84,7 @@ def audit_docs_consistency(harness_root: Path) -> dict[str, Any]:
         (_re.compile(r"`50` \(todos\)"), f"stale 50 enterprise skills (real: {inv['skills']})"),
         (_re.compile(r"\b13 tools MCP\b", _re.I), f"stale 13 tools MCP (real: {inv['mcp_tools']})"),
         (_re.compile(r"\b18 tools(?: MCP)?\b", _re.I), f"stale 18 tools MCP (real: {inv['mcp_tools']})"),
+        (_re.compile(r"\b20 tools MCP\b", _re.I), f"stale 20 tools MCP (real: {inv['mcp_tools']} compact dispatchers, {inv['mcp_handlers_internal']} internal handlers)"),
         (_re.compile(r"\bGemini 4 Argon\b"), "stale Gemini 4 Argon (real: Gemini Helium)"),
         (_re.compile(r"\b10/10\b.*evaluaciones|\b10 evaluaciones\b", _re.I), "stale 10 evals count (real: 11)"),
     ]
@@ -106,10 +108,12 @@ def audit_docs_consistency(harness_root: Path) -> dict[str, Any]:
             st = ln.strip()
             # Skip historical changelog bullets in README.md (e.g. "- **`v6.2.0`...") and historical benchmark table rows
             if fp.name == "README.md" and (
-                _re.match(r"^-\s+\*\*`v[0-7]\.|^-\s+\*\*`v8\.0\.", st)
+                _re.match(r"^-\s+\*\*`v[0-7]\.|^-\s+\*\*`v8\.[01]\.", st)
                 or "97427ec" in ln
                 or "v6.2.0" in ln and "|" in ln
                 or "alias legado `argon`" in ln
+                or "IT_ENGINE_LAB_MCP_COMPACT=0" in ln
+                or "legacy" in ln.lower()
             ):
                 continue
             for rx, msg in stale_patterns:

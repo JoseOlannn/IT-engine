@@ -249,6 +249,7 @@ def ensure_gitignore_lines(target_repo: Path) -> None:
         "harness/state/.unverified",
         "harness/state/.pending-lint-errors",
         "harness/state/.preinv-*.json",
+        "harness/state/.session-state-seed.json",
         "harness/state/active-mode.json",
         "harness/state/workspace.json",
         "harness/state/checkpoints.jsonl",

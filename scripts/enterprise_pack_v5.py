@@ -314,15 +314,15 @@ def add_enterprise_v5_pack(
     """Install v5.0 enterprise skills, business/GTM subagents, and reusable brand context."""
     agents_dst.mkdir(parents=True, exist_ok=True)
     for fname, content in ENTERPRISE_AGENTS_V5.items():
-        (agents_dst / fname).write_text(content, encoding="utf-8")
+        (agents_dst / fname).write_text(content, encoding="utf-8", newline="\n")
 
     for sname, content in ENTERPRISE_SKILLS_V5.items():
         sdir = skills_dst / sname
         sdir.mkdir(parents=True, exist_ok=True)
-        (sdir / "SKILL.md").write_text(content, encoding="utf-8")
+        (sdir / "SKILL.md").write_text(content, encoding="utf-8", newline="\n")
 
     if company_dir is not None:
         company_dir.mkdir(parents=True, exist_ok=True)
         brand_file = company_dir / "BRAND-CONTEXT.md"
         if not brand_file.is_file():
-            brand_file.write_text(BRAND_CONTEXT_MD, encoding="utf-8")
+            brand_file.write_text(BRAND_CONTEXT_MD, encoding="utf-8", newline="\n")
