@@ -94,6 +94,7 @@ _GET_ROUTES: dict[str, str] = {
     "/api/audit": "office_run_audit",
     "/api/runtimes": "office_detect_runtimes",
     "/api/universal/diagnose": "office_universal_diagnose",
+    "/api/v9/status": "office_v9_status",
 }
 
 _POST_ROUTES: dict[str, str] = {
@@ -114,6 +115,8 @@ _POST_ROUTES: dict[str, str] = {
     "/api/instincts": "office_manage_instincts",
     "/api/universal/config": "office_set_universal_config",
     "/api/universal/workflow": "office_orchestrate_workflow",
+    "/api/v9/plan": "office_v9_plan",
+    "/api/v9/verify": "office_v9_verify",
 }
 
 

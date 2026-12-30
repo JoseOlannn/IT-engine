@@ -550,6 +550,37 @@ def _collect_company_state(project_root: Path, agent_counts: dict[str, int]) -> 
 _UNIVERSAL_DIAG_CACHE: dict[str, tuple[float, dict[str, Any]]] = {}
 
 
+def _collect_v9_state(project_root: Path) -> dict[str, Any]:
+    """Lightweight (<2ms) v9.0 runtime summary — never runs a cold AST scan on render."""
+    try:
+        from v9_core import V9_ENGINE_VERSION  # noqa: E402
+
+        v9_dir = project_root / "harness" / "state" / "v9"
+        ckpt_p = v9_dir / "checkpoint.json"
+        last_run: dict[str, Any] = {"run_id": None, "status": "idle", "spent_usd": 0.0, "task_count": 0}
+        if ckpt_p.is_file():
+            ckpt = json.loads(ckpt_p.read_text(encoding="utf-8", errors="replace"))
+            last_run = {
+                "run_id": ckpt.get("run_id"),
+                "status": ckpt.get("status", "idle"),
+                "spent_usd": ckpt.get("spent_usd", 0.0),
+                "task_count": len(ckpt.get("tasks") or {}),
+            }
+        aud_p = v9_dir / "audit.jsonl"
+        aud_count = len(aud_p.read_text(encoding="utf-8", errors="replace").splitlines()) if aud_p.is_file() else 0
+        mem_p = v9_dir / "memory.jsonl"
+        mem_count = len(mem_p.read_text(encoding="utf-8", errors="replace").splitlines()) if mem_p.is_file() else 0
+        return {
+            "ok": True,
+            "engine_version": V9_ENGINE_VERSION,
+            "last_run": last_run,
+            "audit_events": aud_count,
+            "memory_events": mem_count,
+        }
+    except Exception:
+        return {"ok": False, "engine_version": "unavailable", "last_run": {"status": "idle"}}
+
+
 def _collect_universal_state(project_root: Path) -> dict[str, Any]:
     try:
         from harness_orchestrator import list_sessions  # noqa: E402
@@ -767,6 +798,7 @@ def collect_office_state(project_root: Path, harness_root: Path) -> dict[str, An
         "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "company": _collect_company_state(project_root, agent_counts),
         "universal": _collect_universal_state(project_root),
+        "v9": _collect_v9_state(project_root),
         "server_version": HARNESS_VERSION,
         "disk_version": read_disk_harness_version(harness_root),
         "workspace": str(project_root),

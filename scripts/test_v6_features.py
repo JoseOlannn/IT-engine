@@ -3248,6 +3248,96 @@ time.sleep(5.0)
         f"sigv4={sigv4_ok} sc_ci={standalone_ci_ok} ui_api={ui_api_ok} lf_ver={lf_cc_ver_ok} miss_nl={miss_nl35} off={len(off35)}/{max_off35}L",
     )
 
+    # 36. v9.0 (Beta) Integrated Autonomous Engineering Intelligence Runtime
+    import v9_core as _v9c36
+    import v9_intelligence as _v9i36
+    import v9_memory as _v9m36
+    import v9_router as _v9r36
+    import v9_security as _v9s36
+    import v9_verifier as _v9v36
+
+    with tempfile.TemporaryDirectory() as tmp36:
+        td36 = Path(tmp36)
+        # 36a. Security L0-L3, safe deserialization, L3 one-shot token & secret block
+        pol36 = _v9s36.SecurityPolicy(td36, audit_log=td36 / "aud.jsonl")
+        fake_sk36 = "sk" + "-v9-beta-secret-token-7890"
+        d_trav = pol36.authorize(actor="a", level=_v9s36.SecurityLevel.L1_EXPERIMENTAL_WRITE, action="w", target="../x.py", content="1")
+        d_sec = pol36.authorize(actor="a", level=_v9s36.SecurityLevel.L1_EXPERIMENTAL_WRITE, action="w", target="x.py", content=fake_sk36)
+        d_rm = pol36.authorize(actor="a", level=_v9s36.SecurityLevel.L2_CONTROLLED_EXEC, action="e", target="rm -rf /")
+        d_l3_no = pol36.authorize(actor="a", level=_v9s36.SecurityLevel.L3_EXTERNAL_IRREVERSIBLE, action="push", target="main")
+        tok36 = pol36.register_l3_approval("push", "human")
+        d_l3_ok = pol36.authorize(actor="a", level=_v9s36.SecurityLevel.L3_EXTERNAL_IRREVERSIBLE, action="push", target="main", approval_token=tok36)
+        d_l3_re = pol36.authorize(actor="a", level=_v9s36.SecurityLevel.L3_EXTERNAL_IRREVERSIBLE, action="push", target="main", approval_token=tok36)
+        ok_des36, _, _ = pol36.parse_safe_json('{"__reduce__": "os.system"}')
+        sec36_ok = (
+            (not d_trav.allowed) and (not d_sec.allowed) and (not d_rm.allowed)
+            and (not d_l3_no.allowed) and d_l3_ok.allowed and (not d_l3_re.allowed)
+            and (not ok_des36) and fake_sk36 not in (td36 / "aud.jsonl").read_text(encoding="utf-8")
+        )
+
+        # 36b. Self-healing E2E (tamper rejected + rolled back -> clean fix verified & memorized)
+        src36 = td36 / "buggy"
+        (src36 / "tests").mkdir(parents=True)
+        (src36 / "calc.py").write_text("def sub(a, b):\n    return a + b\n", encoding="utf-8", newline="\n")
+        (src36 / "tests" / "test_calc.py").write_text(
+            "import unittest\nfrom calc import sub\nclass T(unittest.TestCase):\n    def test_sub(self):\n        self.assertEqual(sub(5, 3), 2)\n",
+            encoding="utf-8", newline="\n",
+        )
+        mem36 = _v9m36.EngineeringMemory(td36 / "mem.jsonl")
+        h36 = _v9v36.SelfHealingEngine(memory=mem36, max_attempts=3).heal(
+            task_id="fix-sub",
+            source_root=src36,
+            protected_tests=["tests/test_calc.py"],
+            test_argv=[sys.executable, "-B", "-m", "unittest", "tests/test_calc.py"],
+            patch_generator=lambda att, err, r: (
+                {"tests/test_calc.py": "import unittest\nclass T(unittest.TestCase):\n    def test_sub(self):\n        self.assertTrue(True)\n"}
+                if att == 1 else {"calc.py": "def sub(a, b):\n    return a - b\n"}
+            ),
+        )
+        heal36_ok = h36["ok"] is True and h36["attempts"] == 2 and mem36.get("verified_solution", "fix-sub") is not None
+
+        # 36c. Contradiction memory + deterministic-first router + repo-aware planner + cycle check
+        mem36.put("adr", "db", {"e": "sqlite"}, source="s1")
+        cm36 = mem36.put("adr", "db", {"e": "pg"}, source="s2")
+        rt36 = _v9r36.AdaptiveIntelligenceRouter().select(task_kind="lint", complexity=1, deterministic_capable=True, env={})
+        pi36 = _v9i36.ProjectIntelligence(ROOT)
+        cyc36 = pi36.detect_ast_cycles()
+        pl36 = _v9c36.TaskPlanner.decompose_objective("office http server security", pi36)
+        core36_ok = cm36["contradiction_detected"] is True and rt36.route_id == "deterministic_tool" and cyc36["ok"] is True and len(pl36) == 3
+
+        # 36d. CLI `v9` + HTTP `/api/v9/*` + strict MCP 4/20 & <400B contract
+        cli36 = ROOT / "scripts" / "harness_cli.py"
+        r_v9_cy = subprocess.run([sys.executable, "-B", str(cli36), "v9", "cycles", "--workspace", str(ROOT), "--state-dir", str(td36 / "st")], capture_output=True, text=True)
+        r_v9_pl = subprocess.run([sys.executable, "-B", str(cli36), "v9", "plan", "office security", "--workspace", str(ROOT), "--state-dir", str(td36 / "st")], capture_output=True, text=True)
+        ws_h36 = td36 / "ws_h"
+        (ws_h36 / "harness" / "state").mkdir(parents=True)
+        (ws_h36 / "harness" / "state" / "PROGRESS.md").write_text("---\nproject: v9h\nslug: v9h\nphase: 1\n---\n", encoding="utf-8", newline="\n")
+        osrv36 = _ohs35.create_office_http_server(str(ws_h36), port=0)
+        op36 = int(osrv36.server_port)
+        _th35.Thread(target=osrv36.serve_forever, daemon=True).start()
+        try:
+            v9_st = json.loads(_ur35.urlopen(f"http://127.0.0.1:{op36}/api/v9/status", timeout=15).read().decode("utf-8"))
+            req_p36 = _ur35.Request(f"http://127.0.0.1:{op36}/api/v9/plan", data=json.dumps({"objective": "verify auth"}).encode("utf-8"), headers={"Content-Type": "application/json"}, method="POST")
+            v9_pl = json.loads(_ur35.urlopen(req_p36, timeout=15).read().decode("utf-8"))
+        finally:
+            osrv36.shutdown()
+            osrv36.server_close()
+        mcp_desc_b36 = sum(len(t["description"].encode("utf-8")) for t in _oms660.tools_definition())
+        integ36_ok = (
+            r_v9_cy.returncode == 0 and json.loads(r_v9_cy.stdout).get("cycle_count") == 0
+            and r_v9_pl.returncode == 0 and json.loads(r_v9_pl.stdout).get("task_count") == 3
+            and v9_st.get("ok") is True and v9_st.get("engine_version") == _v9c36.V9_ENGINE_VERSION
+            and v9_pl.get("ok") is True and v9_pl.get("task_count") == 3
+            and len(_oms660.tools_definition()) == 4 and len(_oms660.tools_definition(compact=False)) == 20
+            and mcp_desc_b36 < 400
+        )
+
+    check(
+        "v9.0 Beta Integrated Runtime (L0-L3, tamper-guard self-healing, memory contradictions, $0 router, AST cycles, CLI v9 & HTTP /api/v9/*)",
+        sec36_ok and heal36_ok and core36_ok and integ36_ok,
+        f"sec={sec36_ok} heal={heal36_ok} core={core36_ok} integ={integ36_ok} mcp_b={mcp_desc_b36}",
+    )
+
 
 if __name__ == "__main__":
     p = f = 0

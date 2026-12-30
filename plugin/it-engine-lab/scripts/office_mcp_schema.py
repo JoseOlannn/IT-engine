@@ -42,6 +42,7 @@ _COMPACT_MAP: dict[str, dict[str, str]] = {
         "manage_instincts": "office_manage_instincts",
         "run_squad": "office_run_squad",
         "orchestrate_workflow": "office_orchestrate_workflow",
+        "v9_plan": "office_v9_plan",
     },
     "office_audit": {
         "run_doctor": "office_run_doctor",
@@ -51,6 +52,8 @@ _COMPACT_MAP: dict[str, dict[str, str]] = {
         "run_audit": "office_run_audit",
         "detect_runtimes": "office_detect_runtimes",
         "universal_diagnose": "office_universal_diagnose",
+        "v9_status": "office_v9_status",
+        "v9_verify": "office_v9_verify",
     },
 }
 
@@ -114,11 +117,11 @@ def _compact_tools_definition() -> list[dict[str, Any]]:
         {
             "name": "office_action",
             "title": "Office Action",
-            "description": "op: generate_handoff|export_report|checkpoint|manage_instincts|run_squad.",
+            "description": "op: generate_handoff|export_report|checkpoint|manage_instincts|run_squad|v9_plan.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
-                    "op": {"type": "string", "enum": ["generate_handoff", "export_report", "checkpoint", "manage_instincts", "run_squad"]},
+                    "op": {"type": "string", "enum": ["generate_handoff", "export_report", "checkpoint", "manage_instincts", "run_squad", "v9_plan"]},
                     "action": {"type": "string"},
                     "name": {"type": "string"},
                     "id": {"type": "string"},
@@ -127,6 +130,7 @@ def _compact_tools_definition() -> list[dict[str, Any]]:
                     "domain": {"type": "string"},
                     "squad": {"type": "string"},
                     "target": {"type": "string"},
+                    "objective": {"type": "string"},
                     "apply": {"type": "boolean"},
                     "workspace_path": {"type": "string"},
                 },
@@ -136,12 +140,13 @@ def _compact_tools_definition() -> list[dict[str, Any]]:
         {
             "name": "office_audit",
             "title": "Office Audit",
-            "description": "op: run_doctor|run_gate_check|token_audit|test_guard|run_audit|detect_runtimes.",
+            "description": "op: run_doctor|run_gate_check|token_audit|test_guard|run_audit|detect_runtimes|v9_status|v9_verify.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
-                    "op": {"type": "string", "enum": ["run_doctor", "run_gate_check", "token_audit", "test_guard", "run_audit", "detect_runtimes"]},
+                    "op": {"type": "string", "enum": ["run_doctor", "run_gate_check", "token_audit", "test_guard", "run_audit", "detect_runtimes", "v9_status", "v9_verify"]},
                     "command": {"type": "string"},
+                    "files": {"type": "array", "items": {"type": "string"}},
                     "include_ollama": {"type": "boolean"},
                     "workspace_path": {"type": "string"},
                 },

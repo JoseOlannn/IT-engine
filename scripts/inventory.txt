@@ -45,6 +45,12 @@ CONSTITUTION.md
 .agents/scripts/eco_benchmarks.py
 .agents/scripts/harness_eco.py
 .agents/scripts/harness_cli.py
+.agents/scripts/v9_security.py
+.agents/scripts/v9_intelligence.py
+.agents/scripts/v9_memory.py
+.agents/scripts/v9_verifier.py
+.agents/scripts/v9_router.py
+.agents/scripts/v9_core.py
 .agents/assets/office/index.html
 .agents/assets/office/js/renderer-details.js
 .agents/assets/office/js/ui-finops.js

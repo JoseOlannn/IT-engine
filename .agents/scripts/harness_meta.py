@@ -57,6 +57,12 @@ RUNTIME_SCRIPT_FILES: tuple[str, ...] = (
     "eco_benchmarks.py",
     "harness_eco.py",
     "harness_cli.py",
+    "v9_security.py",
+    "v9_intelligence.py",
+    "v9_memory.py",
+    "v9_verifier.py",
+    "v9_router.py",
+    "v9_core.py",
 )
 
 ENTERPRISE_SKILL_NAMES: frozenset[str] = frozenset(

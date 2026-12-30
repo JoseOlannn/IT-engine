@@ -2454,6 +2454,49 @@ def cmd_benchmark(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_v9(args: argparse.Namespace) -> int:
+    from v9_core import EngineeringControlCenter  # noqa: E402
+    from v9_verifier import run_static_checks  # noqa: E402
+
+    project_root, _ = find_roots(args.workspace)
+    sd = Path(args.state_dir).resolve() if getattr(args, "state_dir", "") else None
+    cc = EngineeringControlCenter(project_root, state_dir=sd)
+    act = args.v9_cmd
+    target = " ".join(args.target or []).strip()
+
+    if act == "status":
+        rep: dict[str, Any] = cc.status()
+    elif act == "plan":
+        rep = cc.plan_objective(target or "Verify repository health")
+    elif act == "context":
+        rep = cc.intel.retrieve_relevant_context(target or "office security", max_chars=int(args.max_chars))
+    elif act == "impact":
+        rep = cc.intel.impact_analysis(target or "scripts/harness_meta.py")
+    elif act == "cycles":
+        rep = cc.intel.detect_ast_cycles()
+    elif act == "route":
+        rep = cc.router.select(
+            task_kind=target or "analysis",
+            complexity=int(args.complexity),
+            deterministic_capable=bool(args.deterministic),
+            local_only=bool(args.local_only),
+        ).to_dict()
+    elif act == "memory":
+        rep = cc.memory.export_json()
+    elif act == "verify":
+        files = [target] if target else [str(p.relative_to(project_root).as_posix()) for p in sorted((project_root / "scripts").glob("v9_*.py"))]
+        rep = run_static_checks(project_root, files)
+    elif act == "audit":
+        rep = {"ok": True, "entries": cc.policy.read_audit_tail(limit=50)}
+    elif act == "costs":
+        rep = cc.cost_summary()
+    else:
+        return 1
+
+    print(json.dumps(rep, ensure_ascii=False, indent=2))
+    return 0 if rep.get("ok", True) else 1
+
+
 def cmd_agents(args: argparse.Namespace) -> int:
     from harness_agent_runtime import (  # noqa: E402
         detect_all_external_agents,
@@ -2990,6 +3033,18 @@ def main(argv: list[str] | None = None) -> int:
     p_bm.add_argument("--workspace", help="Workspace directory")
     p_bm.add_argument("--json", action="store_true", help="Emit JSON output")
     p_bm.set_defaults(func=cmd_benchmark)
+
+    p_v9 = sub.add_parser("v9", help="IT-ENGINE v9.0 (Beta) Autonomous Engineering Intelligence runtime")
+    p_v9.add_argument("v9_cmd", choices=["status", "plan", "context", "impact", "cycles", "route", "memory", "verify", "audit", "costs"])
+    p_v9.add_argument("target", nargs="*", help="Objective, query, file path or task_kind")
+    p_v9.add_argument("--max-chars", dest="max_chars", type=int, default=4000)
+    p_v9.add_argument("--complexity", type=int, default=2)
+    p_v9.add_argument("--deterministic", action="store_true")
+    p_v9.add_argument("--local-only", dest="local_only", action="store_true")
+    p_v9.add_argument("--state-dir", dest="state_dir", default="")
+    p_v9.add_argument("--workspace", help="Workspace directory")
+    p_v9.add_argument("--json", action="store_true", help="Emit JSON output (always JSON)")
+    p_v9.set_defaults(func=cmd_v9)
 
     ns = parser.parse_args(filtered_argv)
     return int(ns.func(ns))

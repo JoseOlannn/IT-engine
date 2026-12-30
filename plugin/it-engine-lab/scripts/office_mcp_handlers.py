@@ -536,6 +536,36 @@ def _op_orchestrate_workflow(project_root: Path, harness_root: Path, args: dict[
     return _result(rep, txt, is_error=not rep.get("ok"), http_status=200)
 
 
+def _op_v9_status(project_root: Path, harness_root: Path, args: dict[str, Any], default_include_ollama: bool) -> dict[str, Any]:
+    from v9_core import EngineeringControlCenter  # noqa: E402
+
+    rep = EngineeringControlCenter(project_root).status()
+    ri = rep.get("repo_intelligence") or {}
+    txt = f"v9 {rep.get('engine_version')}: {ri.get('file_count', 0)} py files, {ri.get('cycle_count', 0)} cycles, last={rep['last_run']['status']}"
+    return _result(rep, txt, is_error=not rep.get("ok"), http_status=200)
+
+
+def _op_v9_plan(project_root: Path, harness_root: Path, args: dict[str, Any], default_include_ollama: bool) -> dict[str, Any]:
+    from v9_core import EngineeringControlCenter  # noqa: E402
+
+    obj = str(args.get("objective") or args.get("target") or "Audit and verify module").strip()
+    rep = EngineeringControlCenter(project_root).plan_objective(obj)
+    txt = f"v9 Plan: {rep.get('task_count', 0)} tasks, {len(rep.get('conflict_safe_waves') or [])} conflict-safe waves"
+    return _result(rep, txt, is_error=not rep.get("ok"), http_status=200)
+
+
+def _op_v9_verify(project_root: Path, harness_root: Path, args: dict[str, Any], default_include_ollama: bool) -> dict[str, Any]:
+    from v9_verifier import run_static_checks  # noqa: E402
+
+    raw_files = args.get("files") or []
+    files = [str(f) for f in raw_files if str(f).strip()]
+    if not files:
+        files = [str(p.relative_to(project_root).as_posix()) for p in sorted((project_root / "scripts").glob("v9_*.py"))] if (project_root / "scripts").is_dir() else []
+    rep = run_static_checks(project_root, files)
+    txt = f"v9 Static Verify: {rep['checked_files']} file(s), {len(rep['issues'])} issue(s)"
+    return _result(rep, txt, is_error=not rep.get("ok"), http_status=200)
+
+
 def _op_open_or_state(name: str, pr: Path, hr: Path, args: dict[str, Any], inc: bool) -> dict[str, Any]:
     state, summary = op_get_state(pr, hr)
     meta = {"ui": {"resourceUri": "ui://it-engine-lab/office.html"}} if name == "open_virtual_office" else None
@@ -609,6 +639,9 @@ _OP_DISPATCH: dict[str, Any] = {
     "office_universal_diagnose": _op_universal_diagnose,
     "office_set_universal_config": _op_set_universal_config,
     "office_orchestrate_workflow": _op_orchestrate_workflow,
+    "office_v9_status": _op_v9_status,
+    "office_v9_plan": _op_v9_plan,
+    "office_v9_verify": _op_v9_verify,
 }
 
 
