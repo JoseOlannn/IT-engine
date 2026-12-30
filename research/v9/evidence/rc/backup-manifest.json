@@ -1,0 +1,21 @@
+{
+  "created_at": "2026-12-30T18:36:34.602881+00:00",
+  "backup_dir": "C:\\Users\\jose.olan\\.gemini\\antigravity\\brain\\8ad5e4f9-67c5-4c17-a164-e0e1990cb757\\scratch\\rc-backups",
+  "files": {
+    "scripts/v9_security.py": {
+      "backup": "C:\\Users\\jose.olan\\.gemini\\antigravity\\brain\\8ad5e4f9-67c5-4c17-a164-e0e1990cb757\\scratch\\rc-backups\\v9_security.py",
+      "sha256": "e97f7da16600b0e6fc4bb1bec0f368f3a1eb04a1631ce146e8755384fffb59e4",
+      "bytes": 21407
+    },
+    "scripts/v9_verifier.py": {
+      "backup": "C:\\Users\\jose.olan\\.gemini\\antigravity\\brain\\8ad5e4f9-67c5-4c17-a164-e0e1990cb757\\scratch\\rc-backups\\v9_verifier.py",
+      "sha256": "45d3dcc3b574643e85ad1ff7bfd31544a5cfa9ccc0c83c6a9a086b8a4d55a7c4",
+      "bytes": 15921
+    },
+    "scripts/v9_core.py": {
+      "backup": "C:\\Users\\jose.olan\\.gemini\\antigravity\\brain\\8ad5e4f9-67c5-4c17-a164-e0e1990cb757\\scratch\\rc-backups\\v9_core.py",
+      "sha256": "5f2e3b8f7c0147c3fca207b72c273ed2fc6cdcf4b01213235c10f598bb3c20db",
+      "bytes": 24058
+    }
+  }
+}

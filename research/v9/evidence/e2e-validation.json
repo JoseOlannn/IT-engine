@@ -1,0 +1,66 @@
+{
+  "passed": 6,
+  "failed": 0,
+  "total": 6,
+  "flows": [
+    {
+      "flow": "cli_core_planner_exec_verifier",
+      "passed": true,
+      "detail": {
+        "plan_tasks": 3,
+        "static_ok": true,
+        "run_status": "completed"
+      }
+    },
+    {
+      "flow": "http_core_and_csrf",
+      "passed": true,
+      "detail": {
+        "status_ok": true,
+        "plan_tasks": 3,
+        "csrf_http_code": 403
+      }
+    },
+    {
+      "flow": "mcp_core_dispatch",
+      "passed": true,
+      "detail": {
+        "status_err": null,
+        "plan_err": null,
+        "verify_err": null
+      }
+    },
+    {
+      "flow": "memory_persist_and_retrieve",
+      "passed": true,
+      "detail": {
+        "hits": 1
+      }
+    },
+    {
+      "flow": "router_outcome_fallback",
+      "passed": true,
+      "detail": {
+        "chosen": "local_model",
+        "chain": [
+          "local_model",
+          "high_capacity_model",
+          "specialized_agent"
+        ]
+      }
+    },
+    {
+      "flow": "checkpoint_interrupt_resume",
+      "passed": true,
+      "detail": {
+        "counts": {
+          "A": 1,
+          "B": 2
+        },
+        "skipped": [
+          "A"
+        ]
+      }
+    }
+  ]
+}

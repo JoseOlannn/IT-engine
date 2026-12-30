@@ -1,0 +1,86 @@
+{
+  "version": "9.0.0-alpha.1",
+  "passed": 13,
+  "failed": 0,
+  "total": 13,
+  "results": [
+    {
+      "name": "10-state TaskLifecycle enforces valid transitions",
+      "category": "unit",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "DAG rejects cycles & serializes overlapping file scopes",
+      "category": "unit",
+      "passed": true,
+      "detail": "cyc=cycle_detected waves=[['T1', 'T3'], ['T2']]"
+    },
+    {
+      "name": "Completion gate blocks unverified agent claim",
+      "category": "contract",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Checkpoint/resume skips completed tasks without duplicate run",
+      "category": "recovery",
+      "passed": true,
+      "detail": "calls={'A': 1, 'B': 2} skipped=['A']"
+    },
+    {
+      "name": "Budget ceiling & cancellation halt runaway loops",
+      "category": "reliability",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Security L0-L3 gates, one-shot L3 token, secret/injection/deserial guards & redacted audit",
+      "category": "security",
+      "passed": true,
+      "detail": "inj=['instruction_override', 'secret_exfil'] des=['pickle_load']"
+    },
+    {
+      "name": "ExecutionFabric isolates copy, diffs, rolls back & probes real Docker",
+      "category": "integration",
+      "passed": true,
+      "detail": "docker_avail=False"
+    },
+    {
+      "name": "Verifier blocks self-approval & detects test-tampering",
+      "category": "security",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Self-healing reproduces bug, rejects tamper, rolls back, fixes & logs verified solution",
+      "category": "e2e",
+      "passed": true,
+      "detail": "status=healed_and_verified attempts=2"
+    },
+    {
+      "name": "Memory supports 7 stores, provenance, versioning, contradiction, TTL, secret block & persistence",
+      "category": "unit",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "ProjectIntelligence scans repo, caches, estimates impact/risk & trims context >80%",
+      "category": "performance",
+      "passed": true,
+      "detail": "files=83 cold=4166.4ms warm=234.6ms red=99.92%"
+    },
+    {
+      "name": "AdaptiveRouter prefers $0 deterministic, obeys local_only & adapts to failure history",
+      "category": "unit",
+      "passed": true,
+      "detail": "det=deterministic_tool loc=local_model hist=local_model"
+    },
+    {
+      "name": "Control Center CLI, zero v9 AST cycles & v8.3.0 compatibility intact",
+      "category": "compatibility",
+      "passed": true,
+      "detail": "rc=0 cycles=[]"
+    }
+  ]
+}

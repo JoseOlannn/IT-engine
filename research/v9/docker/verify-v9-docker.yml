@@ -1,0 +1,25 @@
+# Local unpublished workflow template for DockerBackend validation on Linux.
+# Intentionally stored under research/v9/docker/ (NOT .github/workflows/) until authorized.
+name: Verify IT-ENGINE v9.0 DockerBackend (Unpublished Template)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  docker-backend-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Pull python:3.12-slim
+        run: docker pull python:3.12-slim
+      - name: Run real DockerBackend validation suite
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+          PYTHONUTF8: "1"
+        run: python -B research/v9/docker/run_docker_validation.py
+      - name: Assert zero leaked containers
+        run: |
+          test -z "$(docker ps -aq --filter 'name=it-v9-')"

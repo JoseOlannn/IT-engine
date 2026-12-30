@@ -1,0 +1,63 @@
+{
+  "suite": "it-engine-v9-integrated-beta",
+  "harness_version": "8.3.0",
+  "v9_engine_version": "9.0.0-beta.1",
+  "runtime_scripts_count": 49,
+  "results": [
+    {
+      "category": "Integrated Repo Intelligence",
+      "mode": "measured_offline",
+      "files_indexed": 83,
+      "cycles": 0,
+      "cold_ms": 8524.8,
+      "warm_ms": 277.1,
+      "cache_hit": true,
+      "context_reduction_pct": 99.92
+    },
+    {
+      "category": "Repo-Aware Task Planning",
+      "mode": "measured_offline",
+      "tasks": 3,
+      "cycles": 0,
+      "waves": [
+        [
+          "T1_ANALYZE"
+        ],
+        [
+          "T2_IMPLEMENT"
+        ],
+        [
+          "T3_VERIFY"
+        ]
+      ],
+      "latency_ms": 6763.1
+    },
+    {
+      "category": "Static Security & AST Verification",
+      "mode": "measured_offline",
+      "checked_files": 6,
+      "issues": 0,
+      "ok": true
+    },
+    {
+      "category": "Self-Healing with Tamper Rejection",
+      "mode": "measured_offline",
+      "ok": true,
+      "attempts": 2,
+      "tamper_rejected_attempt_1": true,
+      "latency_ms": 8011.3
+    },
+    {
+      "category": "Routing & MCP Contract",
+      "mode": "measured_offline",
+      "v8_lint_route": "T1",
+      "v9_lint_route": "deterministic_tool",
+      "v9_cost_per_1k_usd": 0.0,
+      "mcp_compact_tools": 4,
+      "mcp_legacy_tools": 20,
+      "mcp_compact_desc_bytes": 297,
+      "docker_available": false,
+      "real_external_llm": "not_executed_no_credentials"
+    }
+  ]
+}

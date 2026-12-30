@@ -1,0 +1,29 @@
+{
+  "timestamp": "2026-12-30T19:20:29.707195+00:00",
+  "environment": {
+    "run_id": "local-20261230T192024Z",
+    "host_os": "Windows-2025Server-10.0.26100-SP0",
+    "kernel": "2025Server",
+    "python": "3.14.6",
+    "docker_client": "Docker version 29.8.0, build 88096ef",
+    "docker_server": ""
+  },
+  "status": "DOCKER_DAEMON_UNAVAILABLE",
+  "docker_binary": "C:\\Users\\jose.olan\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin\\docker.EXE",
+  "docker_version": "Docker version 29.8.0, build 88096ef",
+  "image": "python:3.12-slim",
+  "daemon_available": false,
+  "hardening_flags": {
+    "has_rm": true,
+    "has_network_none": true,
+    "has_cap_drop_all": true,
+    "has_no_new_privileges": true,
+    "has_pids_limit": true,
+    "has_memory_limit": true,
+    "has_cpu_limit": true,
+    "has_named_cleanup_target": true
+  },
+  "all_hardening_present": true,
+  "live_validation_passed": false,
+  "scenarios": {}
+}

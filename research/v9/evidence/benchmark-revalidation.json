@@ -1,0 +1,53 @@
+{
+  "repetitions": 3,
+  "measurement_type": "real_local_measured",
+  "paid_external_services_used": false,
+  "ast_scan": {
+    "files_indexed": 83,
+    "cycles": 0,
+    "cold_runs_ms": [
+      1627.6,
+      1864.3,
+      1497.0
+    ],
+    "cold_median_ms": 1627.6,
+    "warm_runs_ms": [
+      122.2,
+      132.0,
+      106.5
+    ],
+    "warm_median_ms": 122.2,
+    "speedup_warm_vs_cold": 13.3
+  },
+  "context_reduction_audit": {
+    "previous_claim": "99.92% (compared AST summary strings against lines*38 estimate)",
+    "exact_repo_chars": 1710113,
+    "selected_files_full_chars": 104328,
+    "summary_index_chars": 1108,
+    "file_selection_reduction_pct": 93.9,
+    "summary_index_reduction_pct": 99.94,
+    "selected_files": [
+      "scripts/office_http_server.py",
+      "scripts/office_mcp_server.py",
+      "scripts/office_data.py",
+      "scripts/render_office_snapshot.py",
+      "scripts/routing_engine.py"
+    ]
+  },
+  "v8_3_office_state": {
+    "cold_ms": 3558.3,
+    "warm_ms": 70.7
+  },
+  "routing_comparison": {
+    "v8_lint_route": "T1",
+    "v8_avg_ms": 0.053,
+    "v9_lint_route": "deterministic_tool",
+    "v9_cost_per_1k_usd": 0.0,
+    "v9_avg_ms": 0.014
+  },
+  "mcp_contract": {
+    "compact_tools": 4,
+    "legacy_tools": 20,
+    "compact_desc_bytes": 297
+  }
+}

@@ -1,0 +1,67 @@
+{
+  "captured_at": "2026-12-30T19:20:30.763600+00:00",
+  "host_os": "Windows-2025Server-10.0.26100-SP0",
+  "python": "3.14.6",
+  "verdict": "BETA CONFIRMED",
+  "linux_runner_available": false,
+  "docker_daemon_available": false,
+  "docker_probe_status": "DOCKER_DAEMON_UNAVAILABLE",
+  "docker_client_version": "Docker version 29.8.0, build 88096ef",
+  "wsl_status": {
+    "found": true,
+    "rc": 50,
+    "out": "",
+    "err": "The Windows Subsystem for Linux is not installed. You can install by running 'wsl.exe --install'.\n\n\nFor more information please visit https://aka.ms/wslinstall"
+  },
+  "gh_installed": false,
+  "act_installed": false,
+  "podman_installed": false,
+  "git_state": {
+    "head": "2ba2e33836c46b66d5c7818b433dff32d7a39ac9",
+    "head_equals_v8_3_0": true,
+    "staged": 0,
+    "modified": 23,
+    "untracked": 89
+  },
+  "backups_ok": {
+    "scripts/v9_security.py": true,
+    "scripts/v9_verifier.py": true,
+    "scripts/v9_core.py": true
+  },
+  "baseline_v8_1_1_sha256": "8cef2ebf201a50b823870cbfba79193cde46fc7973b191d6340ca0d1ef1ad22b",
+  "baseline_intact": true,
+  "artifacts_sha256": {
+    "backup-manifest.json": {
+      "bytes": 1056,
+      "sha256": "bdd22be0951da08e545cf7f3abbc111aa5a9f0611a13f49e0efe02093590ed1f"
+    },
+    "closure-audit.json": {
+      "bytes": 4237,
+      "sha256": "0bfa095513e27f73dc26534b5287e9e0fd5c9ed60f32fa9ecc1954e1e8b41ddc"
+    },
+    "docker-probe-20261230T1917Z.json": {
+      "bytes": 932,
+      "sha256": "d88d6c2e2f65381541549f4149654e8293d9b7d5bdfb3865082eeb5f21842604"
+    },
+    "docker-rc-validation.json": {
+      "bytes": 679,
+      "sha256": "ce25eb634497add3f5c095e576b7dedab9a1ce4f67f28a52b26dafac9380ecb1"
+    },
+    "final-state.json": {
+      "bytes": 5705,
+      "sha256": "dfa48254c2d4f3b5208147221937ab90ba81eba7b8c30b7880cd7610cc61b5be"
+    },
+    "initial-state.json": {
+      "bytes": 5430,
+      "sha256": "5433a6c33e396512b6f6e9f8340c7f614502305cd220dd77c87f3bb743740041"
+    },
+    "rc-security-audit.json": {
+      "bytes": 2667,
+      "sha256": "4c375b00c345a06c5e8644778e133ffaa930db0d640ba054dc1d4471051f9328"
+    },
+    "reproducibility-3x.json": {
+      "bytes": 5873,
+      "sha256": "d4617832c8f5b3c7ef9483bca82b0ffa0e3d7a4e94f1fec52fad5d3c7f31145e"
+    }
+  }
+}

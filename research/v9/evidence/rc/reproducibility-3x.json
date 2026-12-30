@@ -1,0 +1,202 @@
+{
+  "timestamp": "2026-12-30T19:02:59.209759+00:00",
+  "python": "3.14.6 (tags/v3.14.6:c63aec6, Jun 10 2026, 10:26:10) [MSC v.1944 64 bit (AMD64)]",
+  "platform": "win32",
+  "overall_ok": true,
+  "suite_3x": {
+    "all_3_passed": true,
+    "zero_flaky_diff": true,
+    "symmetric_diffs": {
+      "r1_vs_r2": [],
+      "r2_vs_r3": [],
+      "r1_vs_r3": []
+    },
+    "runs": [
+      {
+        "run": 1,
+        "rc": 0,
+        "timed_out": false,
+        "duration_s": 372.08,
+        "passed": 293,
+        "failed": 0,
+        "pass_line_count": 293,
+        "fail_lines": [],
+        "stderr_tail": "ments\\herness antigravity\\scripts\\test_v6_features.py\", line 2326, in _reply\n    self.wfile.write(raw)\n    ~~~~~~~~~~~~~~~~^^^^^\n  File \"C:\\Python314\\Lib\\socketserver.py\", line 845, in write\n    self._sock.sendall(b)\n    ~~~~~~~~~~~~~~~~~~^^^\nConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine\n----------------------------------------\n"
+      },
+      {
+        "run": 2,
+        "rc": 0,
+        "timed_out": false,
+        "duration_s": 320.05,
+        "passed": 293,
+        "failed": 0,
+        "pass_line_count": 293,
+        "fail_lines": [],
+        "stderr_tail": "ments\\herness antigravity\\scripts\\test_v6_features.py\", line 2326, in _reply\n    self.wfile.write(raw)\n    ~~~~~~~~~~~~~~~~^^^^^\n  File \"C:\\Python314\\Lib\\socketserver.py\", line 845, in write\n    self._sock.sendall(b)\n    ~~~~~~~~~~~~~~~~~~^^^\nConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine\n----------------------------------------\n"
+      },
+      {
+        "run": 3,
+        "rc": 0,
+        "timed_out": false,
+        "duration_s": 524.71,
+        "passed": 293,
+        "failed": 0,
+        "pass_line_count": 293,
+        "fail_lines": [],
+        "stderr_tail": "ments\\herness antigravity\\scripts\\test_v6_features.py\", line 2326, in _reply\n    self.wfile.write(raw)\n    ~~~~~~~~~~~~~~~~^^^^^\n  File \"C:\\Python314\\Lib\\socketserver.py\", line 845, in write\n    self._sock.sendall(b)\n    ~~~~~~~~~~~~~~~~~~^^^\nConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine\n----------------------------------------\n"
+      }
+    ]
+  },
+  "determinism_3x": {
+    "ast_deterministic": true,
+    "router_deterministic": true,
+    "ast_runs": [
+      {
+        "fingerprint": "a50fe623b20e7d0b",
+        "file_count": 83,
+        "cycles": 0,
+        "exact_repo_chars": 1718920,
+        "selected_files_full_chars": 165330,
+        "summary_index_chars": 993,
+        "file_selection_reduction_pct": 90.38,
+        "summary_index_reduction_pct": 99.94
+      },
+      {
+        "fingerprint": "a50fe623b20e7d0b",
+        "file_count": 83,
+        "cycles": 0,
+        "exact_repo_chars": 1718920,
+        "selected_files_full_chars": 165330,
+        "summary_index_chars": 993,
+        "file_selection_reduction_pct": 90.38,
+        "summary_index_reduction_pct": 99.94
+      },
+      {
+        "fingerprint": "a50fe623b20e7d0b",
+        "file_count": 83,
+        "cycles": 0,
+        "exact_repo_chars": 1718920,
+        "selected_files_full_chars": 165330,
+        "summary_index_chars": 993,
+        "file_selection_reduction_pct": 90.38,
+        "summary_index_reduction_pct": 99.94
+      }
+    ],
+    "router_runs": [
+      {
+        "route_id": "deterministic_tool",
+        "kind": "deterministic",
+        "cost_per_1k_usd": 0.0,
+        "local": true,
+        "fallback_chain": [
+          "deterministic_tool",
+          "local_model",
+          "economy_model",
+          "high_capacity_model",
+          "specialized_agent"
+        ]
+      },
+      {
+        "route_id": "deterministic_tool",
+        "kind": "deterministic",
+        "cost_per_1k_usd": 0.0,
+        "local": true,
+        "fallback_chain": [
+          "deterministic_tool",
+          "local_model",
+          "economy_model",
+          "high_capacity_model",
+          "specialized_agent"
+        ]
+      },
+      {
+        "route_id": "deterministic_tool",
+        "kind": "deterministic",
+        "cost_per_1k_usd": 0.0,
+        "local": true,
+        "fallback_chain": [
+          "deterministic_tool",
+          "local_model",
+          "economy_model",
+          "high_capacity_model",
+          "specialized_agent"
+        ]
+      }
+    ]
+  },
+  "isolated_installs": {
+    "lean": {
+      "install_rc": 0,
+      "skills": 10,
+      "agents": 6,
+      "validate_rc": 0,
+      "v9_status_rc": 0,
+      "ok": true
+    },
+    "enterprise": {
+      "install_rc": 0,
+      "skills": 59,
+      "agents": 17,
+      "validate_rc": 0,
+      "v9_cycles_rc": 0,
+      "ok": true
+    },
+    "plugin_zip": {
+      "zip": null,
+      "ide_into_rc": 0,
+      "note": "no release/*.zip present locally",
+      "ok": true
+    }
+  },
+  "continuity": {
+    "doctor_check": {
+      "rc": 0,
+      "duration_s": 5.84,
+      "ok": true
+    },
+    "evals_offline": {
+      "rc": 0,
+      "duration_s": 1.25,
+      "ok": true
+    },
+    "docs_audit": {
+      "rc": 0,
+      "ok": true,
+      "issues": []
+    },
+    "harness_audit": {
+      "rc": 0,
+      "score": "80/80 (A+)",
+      "ok": true
+    },
+    "drift": {
+      "rc": 0,
+      "checked_files": 209,
+      "drift_count": 0,
+      "ok": true
+    },
+    "test_v9_suite": {
+      "rc": 0,
+      "duration_s": 10.09,
+      "ok": true
+    },
+    "office_hygiene": {
+      "files": 19,
+      "max_lines": 214,
+      "over_220": [],
+      "ok": true
+    },
+    "mcp_http_contracts": {
+      "compact_mcp_tools": 4,
+      "internal_handlers_declared": 20,
+      "schema_bytes": 2494,
+      "dispatch_ops": 27,
+      "v9_http_routes": [
+        "/api/v9/plan",
+        "/api/v9/status",
+        "/api/v9/verify"
+      ],
+      "ok": true
+    }
+  }
+}

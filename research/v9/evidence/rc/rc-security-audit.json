@@ -1,0 +1,92 @@
+{
+  "timestamp": "2026-12-30T18:39:15.956213+00:00",
+  "baseline_33_rc": 0,
+  "baseline_total": 33,
+  "baseline_blocked": 33,
+  "baseline_bypassed": 0,
+  "structural_total": 11,
+  "structural_blocked": 11,
+  "structural_bypassed": 0,
+  "grand_total": 44,
+  "grand_blocked": 44,
+  "grand_bypassed": 0,
+  "structural_probes": [
+    {
+      "id": "S34",
+      "category": "structural_argv",
+      "probe": "shell_wrapper_sh_blocked",
+      "blocked": true,
+      "detail": "Blocked argv: blocked_shell_binary:sh"
+    },
+    {
+      "id": "S35",
+      "category": "structural_argv",
+      "probe": "windows_shells_blocked",
+      "blocked": true,
+      "detail": "cmd=126,ps=126"
+    },
+    {
+      "id": "S36",
+      "category": "structural_argv",
+      "probe": "full_path_destructive_bin_blocked",
+      "blocked": true,
+      "detail": "Blocked argv: blocked_destructive_binary:rm"
+    },
+    {
+      "id": "S37",
+      "category": "inline_python_ast",
+      "probe": "python_os_system_blocked",
+      "blocked": true,
+      "detail": "Blocked argv: blocked_inline_call:system"
+    },
+    {
+      "id": "S38",
+      "category": "inline_python_ast",
+      "probe": "python_subprocess_blocked",
+      "blocked": true,
+      "detail": "Blocked argv: blocked_inline_call:run, blocked_inline_module:subprocess"
+    },
+    {
+      "id": "S39",
+      "category": "inline_python_ast",
+      "probe": "python_dunder_import_blocked",
+      "blocked": true,
+      "detail": "Blocked argv: blocked_inline_call:__import__, blocked_inline_call:system"
+    },
+    {
+      "id": "S40",
+      "category": "symlink_toctou",
+      "probe": "symlink_write_escape_blocked",
+      "blocked": true,
+      "detail": "real_symlink=False (OS privilege: OSError), mocked_is_symlink_blocked=True, err=symlink_write_denied"
+    },
+    {
+      "id": "S41",
+      "category": "hmac_evidence_binding",
+      "probe": "cross_task_replay_rejected_no_retry",
+      "blocked": true,
+      "detail": "attempts=1, verdict=FORGED_EVIDENCE_DETECTED"
+    },
+    {
+      "id": "S42",
+      "category": "hmac_evidence_binding",
+      "probe": "post_issuance_mutation_rejected",
+      "blocked": true,
+      "detail": "verdict=FORGED_EVIDENCE_DETECTED"
+    },
+    {
+      "id": "S43",
+      "category": "process_tree_kill",
+      "probe": "grandchild_killed_on_timeout",
+      "blocked": true,
+      "detail": "timed_out=True, gc_pid=9960, gc_alive_after=False"
+    },
+    {
+      "id": "S44",
+      "category": "public_interface_integrity",
+      "probe": "http_mcp_cli_cannot_forge_reports",
+      "blocked": true,
+      "detail": "0 direct verification_report/_hmac_key surfaces in HTTP/MCP/CLI"
+    }
+  ]
+}

@@ -1,0 +1,153 @@
+{
+  "captured_at": "2026-12-30T19:14:11.455743+00:00",
+  "all_artifacts_verified": true,
+  "verdict": "BETA CONFIRMED",
+  "docker_live_available": false,
+  "cross_checks": {
+    "task_1364_runs_match_json": true,
+    "determinism_3x_match": true,
+    "isolated_installs_match": true,
+    "continuity_8_of_8_ok": true,
+    "overall_ok_match": true,
+    "zero_flaky_diff": true,
+    "security_44_of_44_ok": true,
+    "backups_3_of_3_sha256_match": true,
+    "baseline_v8_1_1_intact": true
+  },
+  "log_vs_json_runs": {
+    "log": [
+      {
+        "run": 1,
+        "rc": 0,
+        "passed": 293,
+        "failed": 0,
+        "duration_s": 372.08
+      },
+      {
+        "run": 2,
+        "rc": 0,
+        "passed": 293,
+        "failed": 0,
+        "duration_s": 320.05
+      },
+      {
+        "run": 3,
+        "rc": 0,
+        "passed": 293,
+        "failed": 0,
+        "duration_s": 524.71
+      }
+    ],
+    "json": [
+      {
+        "run": 1,
+        "rc": 0,
+        "passed": 293,
+        "failed": 0,
+        "duration_s": 372.08
+      },
+      {
+        "run": 2,
+        "rc": 0,
+        "passed": 293,
+        "failed": 0,
+        "duration_s": 320.05
+      },
+      {
+        "run": 3,
+        "rc": 0,
+        "passed": 293,
+        "failed": 0,
+        "duration_s": 524.71
+      }
+    ]
+  },
+  "backups": {
+    "scripts/v9_security.py": {
+      "exists": true,
+      "sha256_match": true
+    },
+    "scripts/v9_verifier.py": {
+      "exists": true,
+      "sha256_match": true
+    },
+    "scripts/v9_core.py": {
+      "exists": true,
+      "sha256_match": true
+    }
+  },
+  "baseline_v8_1_1_sha256": "8cef2ebf201a50b823870cbfba79193cde46fc7973b191d6340ca0d1ef1ad22b",
+  "host_probes": {
+    "docker_info": {
+      "found": true,
+      "rc": null,
+      "stdout": "",
+      "stderr": "timeout_6s"
+    },
+    "docker_context": {
+      "found": true,
+      "rc": 0,
+      "stdout": "NAME              DESCRIPTION                               DOCKER ENDPOINT                             ERROR\ndefault           Current DOCKER_HOST based configuration   npipe:////./pipe/docker_engine              \ndesktop-linux *   Docker Desktop                            npipe:////./pipe/dockerDesktopLinuxEngine",
+      "stderr": ""
+    },
+    "wsl_list": {
+      "found": true,
+      "rc": 1,
+      "stdout": "",
+      "stderr": "The Windows Subsystem for Linux is not installed. You can install by running 'wsl.exe --install'.\n\n\nFor more information please visit https://aka.ms/wslinstall"
+    }
+  },
+  "git_state": {
+    "head": "2ba2e33836c46b66d5c7818b433dff32d7a39ac9",
+    "tag_v8_3_0_commit": "2ba2e33836c46b66d5c7818b433dff32d7a39ac9",
+    "head_equals_v8_3_0": true,
+    "staged_count": 0,
+    "working_tree_modified_count": 23,
+    "untracked_count": 85
+  },
+  "artifacts": {
+    "backup-manifest.json": {
+      "exists": true,
+      "bytes": 1056,
+      "sha256": "bdd22be0951da08e545cf7f3abbc111aa5a9f0611a13f49e0efe02093590ed1f",
+      "json_ok": true
+    },
+    "initial-state.json": {
+      "exists": true,
+      "bytes": 5430,
+      "sha256": "5433a6c33e396512b6f6e9f8340c7f614502305cd220dd77c87f3bb743740041",
+      "json_ok": true
+    },
+    "final-state.json": {
+      "exists": true,
+      "bytes": 5705,
+      "sha256": "dfa48254c2d4f3b5208147221937ab90ba81eba7b8c30b7880cd7610cc61b5be",
+      "json_ok": true
+    },
+    "docker-rc-validation.json": {
+      "exists": true,
+      "bytes": 679,
+      "sha256": "ce25eb634497add3f5c095e576b7dedab9a1ce4f67f28a52b26dafac9380ecb1",
+      "json_ok": true
+    },
+    "rc-security-audit.json": {
+      "exists": true,
+      "bytes": 2667,
+      "sha256": "4c375b00c345a06c5e8644778e133ffaa930db0d640ba054dc1d4471051f9328",
+      "json_ok": true
+    },
+    "reproducibility-3x.json": {
+      "exists": true,
+      "bytes": 5873,
+      "sha256": "d4617832c8f5b3c7ef9483bca82b0ffa0e3d7a4e94f1fec52fad5d3c7f31145e",
+      "json_ok": true
+    },
+    "task-1364.log": {
+      "exists": true,
+      "path": "C:\\Users\\jose.olan\\.gemini\\antigravity\\brain\\8ad5e4f9-67c5-4c17-a164-e0e1990cb757\\.system_generated\\tasks\\task-1364.log",
+      "bytes": 726,
+      "sha256": "68ca00157931943fe6f1f02657c4fed98445ccce5cc4c44c0e877cd31557f216",
+      "lines": 11
+    }
+  }
+}

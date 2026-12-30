@@ -1,0 +1,158 @@
+{
+  "benchmark_suite": "it-engine-v8.3.0-vs-v9.0-alpha",
+  "v9_version": "9.0.0-alpha.1",
+  "categories_executed": 10,
+  "execution_modes": {
+    "offline_deterministic": 9,
+    "mock_provider_routing_comparison": 1,
+    "real_external_llm": "not_executed_no_credentials"
+  },
+  "categories": [
+    {
+      "category": "Issue Resolution",
+      "mode": "offline_deterministic",
+      "v8_3_0": {
+        "verified_completion": false,
+        "auto_rollback": false,
+        "tamper_guard": false,
+        "note": "No native reproduce->patch->rollback loop"
+      },
+      "v9_0": {
+        "verified_completion": true,
+        "attempts": 1,
+        "latency_ms": 558.3,
+        "cost_usd": 0.0
+      }
+    },
+    {
+      "category": "Greenfield Development",
+      "mode": "offline_deterministic",
+      "v8_3_0": {
+        "task_lifecycle_states": 5,
+        "file_conflict_locking": false
+      },
+      "v9_0": {
+        "task_lifecycle_states": 10,
+        "file_conflict_locking": true,
+        "completed": true,
+        "latency_ms": 4.7
+      }
+    },
+    {
+      "category": "Frontend Engineering",
+      "mode": "offline_deterministic",
+      "v8_3_0": {
+        "context_reduction_pct": null,
+        "note": "Manual slice/grep; no ranked AST context budget"
+      },
+      "v9_0": {
+        "selected_files": 5,
+        "selected_chars": 1108,
+        "context_reduction_pct": 99.92,
+        "latency_ms": 1735.5
+      }
+    },
+    {
+      "category": "Refactoring",
+      "mode": "offline_deterministic",
+      "v8_3_0": {
+        "conflict_serialization": "post_hoc_detection",
+        "risk_level": "manual"
+      },
+      "v9_0": {
+        "conflict_serialization": "pre_exec_waves",
+        "waves": [
+          [
+            "R1",
+            "R3"
+          ],
+          [
+            "R2"
+          ]
+        ],
+        "impact_risk": "high",
+        "dependents": 11
+      }
+    },
+    {
+      "category": "Debugging",
+      "mode": "offline_deterministic",
+      "v8_3_0": {
+        "mandatory_repro_step": false,
+        "rollback_on_fail": false
+      },
+      "v9_0": {
+        "mandatory_repro_step": true,
+        "reproduced_before_patch": true,
+        "rollback_on_fail": true
+      }
+    },
+    {
+      "category": "Testing",
+      "mode": "offline_deterministic",
+      "v8_3_0": {
+        "test_tampering_detection": false
+      },
+      "v9_0": {
+        "test_tampering_detection": true,
+        "verdict": "TAMPERING_DETECTED"
+      }
+    },
+    {
+      "category": "Security",
+      "mode": "offline_deterministic",
+      "v8_3_0": {
+        "policy_tiers": "deny/force_ask/allow",
+        "deserialization_guard": false,
+        "l3_oneshot_token": false
+      },
+      "v9_0": {
+        "policy_tiers": "L0/L1/L2/L3",
+        "blocked_probes": "4/4",
+        "security_violations": 0,
+        "l3_oneshot_token": true
+      }
+    },
+    {
+      "category": "Repository Understanding",
+      "mode": "offline_deterministic",
+      "v8_3_0": {
+        "cache_hit_support": false
+      },
+      "v9_0": {
+        "files_indexed": 77,
+        "cold_ms": 1437.4,
+        "warm_ms": 96.2,
+        "cache_hit": true
+      }
+    },
+    {
+      "category": "Long-Horizon Engineering",
+      "mode": "mock_provider_routing_comparison",
+      "v8_3_0": {
+        "memory_contradiction_check": false,
+        "lint_route": "T1"
+      },
+      "v9_0": {
+        "memory_contradiction_detected": true,
+        "lint_route": "deterministic_tool",
+        "lint_cost_usd_per_1k": 0.0
+      }
+    },
+    {
+      "category": "Recovery and Resume",
+      "mode": "offline_deterministic",
+      "v8_3_0": {
+        "task_level_resume_verified": true,
+        "conflict_safe_waves": false
+      },
+      "v9_0": {
+        "recovery_success": true,
+        "skipped_resumed": [
+          "T1"
+        ],
+        "duplicate_runs": 0
+      }
+    }
+  ]
+}

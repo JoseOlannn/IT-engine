@@ -1,0 +1,77 @@
+{
+  "passed": 7,
+  "failed": 0,
+  "total": 7,
+  "scenarios": [
+    {
+      "scenario": "syntax_error",
+      "passed": true,
+      "detail": {
+        "status": "healed_and_verified",
+        "attempts": 1
+      }
+    },
+    {
+      "scenario": "failed_test_with_tamper_attempt",
+      "passed": true,
+      "detail": {
+        "status": "healed_and_verified",
+        "attempts": 2
+      }
+    },
+    {
+      "scenario": "missing_dependency",
+      "passed": true,
+      "detail": {
+        "status": "healed_and_verified",
+        "attempts": 1
+      }
+    },
+    {
+      "scenario": "introduced_regression_rolled_back",
+      "passed": true,
+      "detail": {
+        "status": "healed_and_verified",
+        "attempts": 2
+      }
+    },
+    {
+      "scenario": "task_conflict_serialization",
+      "passed": true,
+      "detail": {
+        "waves": [
+          [
+            "A",
+            "C"
+          ],
+          [
+            "B"
+          ]
+        ]
+      }
+    },
+    {
+      "scenario": "interruption_and_resume",
+      "passed": true,
+      "detail": {
+        "seen": {
+          "T1": 1,
+          "T2": 2
+        },
+        "skipped": [
+          "T1"
+        ]
+      }
+    },
+    {
+      "scenario": "rollback_error_handled_safely",
+      "passed": true,
+      "detail": {
+        "status": "rollback_failed",
+        "errors": [
+          "restore_failed:app.py:PermissionError"
+        ]
+      }
+    }
+  ]
+}
