@@ -30,6 +30,7 @@ from office_roster import DEPARTMENTS, PHASES_META, STAFF_DEFS  # noqa: E402,F40
 
 _GIT_CACHE: dict[str, dict[str, Any]] = {}
 _RUNTIME_CACHE: dict[str, Any] = {"ts": 0.0, "data": None}
+_TOKEN_AUDIT_CACHE: dict[tuple[str, str], tuple[float, dict[str, Any]]] = {}
 
 
 def _get_cached_runtime_telemetry(ttl: float = 30.0) -> dict[str, Any]:
@@ -656,7 +657,14 @@ def _compute_finops_and_health(
     try:
         from harness_eco import audit_token_footprint, estimate_finops_usd  # noqa: E402
 
-        ta_live = audit_token_footprint(project_root, harness_root)
+        ta_key = (str(project_root), str(harness_root))
+        now_ta = time.monotonic()
+        cached_ta = _TOKEN_AUDIT_CACHE.get(ta_key)
+        if cached_ta is not None and (now_ta - cached_ta[0]) < 30.0:
+            ta_live = cached_ta[1]
+        else:
+            ta_live = audit_token_footprint(project_root, harness_root)
+            _TOKEN_AUDIT_CACHE[ta_key] = (now_ta, ta_live)
         static_tokens_val = int(ta_live.get("workspace_tokens_per_turn") or 0)
         total_tokens_val = int(ta_live.get("total_tokens_per_turn") or static_tokens_val)
         potential_savings_val = int(ta_live.get("potential_savings_tokens_per_turn") or 0)

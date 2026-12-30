@@ -1,4 +1,4 @@
-# Equivalence Benchmarks — IT Engine Lab v8.2.0
+# Equivalence Benchmarks — IT Engine Lab v8.3.0
 
 [`scripts/harness_benchmarks.py`](../scripts/harness_benchmarks.py) ejecuta el **mismo workflow independiente del proveedor** (`analyze → plan → execute → verify → report`) contra múltiples targets (`provider:<id>` o `agent:<id>`) sin alterar la estructura del DAG.
 

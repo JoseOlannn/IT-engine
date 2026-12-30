@@ -61,7 +61,7 @@
 - **56 especialistas activos** en **7 departamentos** (Orquestador + **17 subagentes** reales + **38 roles** en **59 skills** y **11 reglas glob**), cubriendo desde arquitectura cloud/DevSecOps y CTO/Pre-Sales/Red Team/MLOps hasta **Marketing PM, Growth/SEO, Copywriting, Sales RevOps, Customer Success, Legal Tech y Finanzas**.
 - **Perfiles por uso (`--profile lean|tech|business|enterprise` + `.harness-profile.json` personalizado por repo) y Contexto de Marca ([`harness/company/BRAND-CONTEXT.md`](harness/company/BRAND-CONTEXT.md))**: instala solo ingeniería (`tech`), negocio/GTM (`business`), ultra-ligero (`lean`), empresa (`enterprise`) o un perfil custom con ahorro de tokens real.
 - **Motor único de esfuerzo y ruteo ([`scripts/routing_engine.py`](scripts/routing_engine.py))** (**`70/70` · `100%` calibrado**) que clasifica tareas desde **Bajo (`T0`)** hasta **Muy Alto (`T3 · /boost`)**, registrando transiciones `event: "route"`, estimando ahorro **FinOps USD** (`replay`) y persistiendo el esfuerzo durante todo el turno hasta `stop-gate`.
-- **Oficina Virtual Architectural Studio Control Center en Vivo** (**19 módulos** HTML/CSS/JS limpios, `< 220` líneas c/u, cero emojis, emblema SVG propio integrado, rotación 360° real, **Control v8.2: `Audit /80`, squads CEO + PDF 1-clic, `aria-live` y selector de modo `auto|dev|review|research`**, **selector de proyectos SDD**, **Abrir IDE**, **Exportar Reporte 1-clic**, **ahorro FinOps USD**, **Doctor**, **Token Audit**, **Handoff**, **simulador de Guardrails**, **lector de artefactos**, **copiado nativo al portapapeles del SO**, **Enviar al chat** y **tablero Kanban SDD**) conectada mediante **4 dispatchers MCP compactos (20 handlers internos, SEP-1865)** o servidor HTTP local (`--serve`).
+- **Oficina Virtual Architectural Studio Control Center en Vivo** (**19 módulos** HTML/CSS/JS limpios, `< 220` líneas c/u, cero emojis, emblema SVG propio integrado, rotación 360° real, **Control v8.3: `Audit /80`, squads CEO + PDF 1-clic, `aria-live`, Universal AI y selector de modo `auto|dev|review|research`**, **selector de proyectos SDD**, **Abrir IDE**, **Exportar Reporte 1-clic**, **ahorro FinOps USD**, **Doctor**, **Token Audit**, **Handoff**, **simulador de Guardrails**, **lector de artefactos**, **copiado nativo al portapapeles del SO**, **Enviar al chat** y **tablero Kanban SDD**) conectada mediante **4 dispatchers MCP compactos (20 handlers internos, SEP-1865)** o servidor HTTP local (`--serve`).
 - **Gobernanza, Aprendizaje Continuo y Defensa Anti-Sabotaje**: **11 Artículos Constitucionales**, **124 guardrails** (`deny` / `force_ask`), protección de configs de linters (`PROTECTED_LINTER_CONFIGS`), anti-bypass Git consciente de comillas (`--no-verify` / `core.hooksPath`), perfiles de hooks (`minimal|standard|strict`) + reglas locales `.agents/hookify/*.md`, instintos atómicos v2 ([`scripts/harness_instincts.py`](scripts/harness_instincts.py)), Scorecard determinista `/80` ([`scripts/harness_audit.py`](scripts/harness_audit.py)), motor unificado de secretos ([`scripts/harness_secrets.py`](scripts/harness_secrets.py)), verificación SHA-256 (`drift --fix`), CLI instalable (`pyproject.toml` -> `it-engine`) y CI + Releases automáticos.
 
 <div align="center">
@@ -264,25 +264,25 @@ Ejemplo de salida real observada:
 
 Para maximizar la eficiencia sin eliminar ninguna capacidad (los **17 subagentes, 59 skills**, 11 reglas, **124 guardrails** y 5 hooks siguen activos), el harness aplica **Modo Silencioso**, **router comprimido**, **compactación de descripciones (`<= 85` chars)**, **auto-handoff** y **Política Eco de subagentes**.
 
-Medición histórica reportada contra el baseline pre-optimización (`git:97427ec`, ~4 bytes/token con saltos LF normalizados; conservar como referencia histórica hasta re-ejecutar benchmark):
+Medición reproducida contra el baseline pre-optimización (`git:97427ec`, ~4 bytes/token con saltos LF normalizados; verificada con `python scripts/benchmark_tokens.py --json`):
 
-| Métrica | Antes (`97427ec`) | Ahora (`v6.2.0`) | Ahorro Medido |
+| Métrica | Antes (`97427ec`) | Ahora (`v8.3.0`) | Ahorro Medido |
 |---|---:|---:|---:|
-| `AGENTS.md` (inyectado por turno) | 9,286 B (~2,322 tok) | 2,471 B (~618 tok) | **-73.4%** (-1,704 tok) |
-| `GEMINI.md` (inyectado por turno) | 1,588 B (~397 tok) | 404 B (~101 tok) | **-74.6%** (-296 tok) |
-| 54 descripciones de skills (`SKILL.md`) | 13,657 B (~3,415 tok) | 4,269 B (~1,068 tok) | **-68.7%** (-2,347 tok) |
-| **Total contexto estático / turno** | **24,531 B (~6,133 tok)** | **7,144 B (~1,786 tok)** | **-70.9%** (-4,347 tok) |
-| **Sesión de 20 turnos** | ~122,660 tok | ~35,720 tok | **-70.9%** (-86,940 tok) |
-| Pausando plugin duplicado (vs doble carga) | ~11,869 tok/turno | ~1,786 tok/turno | **-85.0%** (-10,083 tok) |
-| Filtro `exec-test` (155 pruebas en vivo) | 11,645 B (~2,912 tok) | 3,128 B (~782 tok) | **-73.1%** (-2,130 tok) |
+| `AGENTS.md` (inyectado por turno) | 9,286 B (~2,322 tok) | 2,528 B (~632 tok) | **-72.8%** (-1,690 tok) |
+| `GEMINI.md` (inyectado por turno) | 1,588 B (~397 tok) | 345 B (~87 tok) | **-78.3%** (-310 tok) |
+| 59 descripciones de skills (`SKILL.md`) | 13,657 B (~3,415 tok) | 4,630 B (~1,158 tok) | **-66.1%** (-2,257 tok) |
+| **Total contexto estático / turno** | **24,531 B (~6,133 tok)** | **7,503 B (~1,876 tok)** | **-69.4%** (-4,257 tok) |
+| **Sesión de 20 turnos** | ~122,660 tok | ~37,520 tok | **-69.4%** (-85,140 tok) |
+| Pausando plugin duplicado (vs doble carga) | ~11,869 tok/turno | ~1,876 tok/turno | **-84.2%** (-9,993 tok) |
+| Filtro `exec-test` (suite en vivo) | 11,645 B (~2,912 tok) | 878 B (~220 tok) | **-92.5%** (-2,692 tok) |
 
-> A este ahorro base fijo (**`-70.9%`** en entrada por turno y **`-73.1%`** en salida de pruebas, con ahorro real medido en Windows PowerShell de `~4,135` tokens por corrida completa) se suma el ahorro variable por **Modo Silencioso**, `--pause-plugin` y perfiles `--profile lean|tech|business`.
+> A este ahorro base fijo (**`-69.4%`** en entrada por turno y **`-92.5%`** en salida de pruebas, con ahorro real medido vía `benchmark_tokens.py`) se suma el ahorro variable por **Modo Silencioso**, `--pause-plugin` y perfiles `--profile lean|tech|business|nano`.
 
 Cómo reproducirlo y guía práctica de ahorro:
 
 ### Cómo Usar el Harness Sin Quemar Cuota (Guía Anti-Desperdicio)
 
-El ahorro estático (**`-70.9%`**) baja el costo fijo de entrada, pero **la mayor parte del consumo de cuota en una sesión larga viene de 4 multiplicadores**. Evítalos así:
+El ahorro estático (**`-69.4%`**) baja el costo fijo de entrada, pero **la mayor parte del consumo de cuota en una sesión larga viene de 4 multiplicadores**. Evítalos así:
 
 1. **Abre un chat nuevo por tarea (o usa `/compact` cada `10–15` turnos):** en cualquier modelo LLM, cada llamada a herramientas reenvía todo el historial del chat; un cambio en un chat corto gasta una fracción mínima frente a una sesión larga acumulada.
 2. **Desactiva plugins externos sin uso en *Plugins Manager*:** si estás programando o trabajando marketing, apaga temporalmente plugins pesados de otros dominios (p. ej. ciencia/biología/Android), ya que inyectan sus skills en cada turno y dentro de cada subagente.
@@ -441,7 +441,7 @@ python scripts/harness_cli.py install-git-hooks                    # Instalar pr
 │   ├── run_evals_offline.py        # 11 evaluaciones constitucionales offline (70 prompts calibrados)
 │   └── test_hooks.py / test_v5_features.py / test_v6_features.py  # Suite completa (285 pruebas + E2E Node.js)
 ├── pyproject.toml                  # Empaquetado opcional CLI `it-engine` (0 dependencias externas)
-├── CHANGELOG.md                    # Historial completo de versiones v4.0 -> v8.2
+├── CHANGELOG.md                    # Historial completo de versiones v4.0 -> v8.3
 ├── AGENTS.md                       # Router principal (< 24 KB)
 ├── CONSTITUTION.md                 # 11 Artículos Constitucionales vinculantes
 ├── GEMINI.md                       # Instrucciones para Gemini CLI

@@ -1,4 +1,4 @@
-# Orquestación Multi-Agente — IT Engine Lab v8.2.0 (Fase 5)
+# Orquestación Multi-Agente — IT Engine Lab v8.3.0 (Fase 5)
 
 Este documento describe el runtime de ejecución y coordinación multi-agente implementado en [`scripts/harness_orchestrator.py`](../scripts/harness_orchestrator.py), sin dependencias externas (100% Python 3.11+ stdlib) y sin ciclos AST.
 

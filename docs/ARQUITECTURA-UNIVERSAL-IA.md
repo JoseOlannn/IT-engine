@@ -1,4 +1,4 @@
-# Arquitectura Universal de IA — 5 Capas de Adaptadores (`v8.2.0`)
+# Arquitectura Universal de IA — 5 Capas de Adaptadores (`v8.3.0`)
 
 Para evitar un acoplamiento `N×M` entre proveedores de modelos, agentes, IDEs y sistemas operativos, IT Engine Lab separa el ecosistema en **5 capas independientes** implementadas en Python 3.11+ stdlib ([`scripts/harness_adapters.py`](../scripts/harness_adapters.py) y [`scripts/runtime_detector.py`](../scripts/runtime_detector.py)).
 

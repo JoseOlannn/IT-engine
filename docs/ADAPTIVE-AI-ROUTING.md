@@ -1,4 +1,4 @@
-# Adaptive AI Routing — IT Engine Lab v8.2.0
+# Adaptive AI Routing — IT Engine Lab v8.3.0
 
 El router adaptativo (`route_adaptive` en [`scripts/harness_universal_config.py`](../scripts/harness_universal_config.py)) selecciona el recurso compatible con explicación trazable de cada decisión.
 

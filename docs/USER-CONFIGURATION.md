@@ -1,4 +1,4 @@
-# User Configuration Guide — IT Engine Lab v8.2.0
+# User Configuration Guide — IT Engine Lab v8.3.0
 
 ## 1. Jerarquía y Precedencia de Configuración
 

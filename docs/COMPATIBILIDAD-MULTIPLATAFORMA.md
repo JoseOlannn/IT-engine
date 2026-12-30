@@ -1,4 +1,4 @@
-# Compatibilidad Multiplataforma y Multi-Distro Linux (`v8.2.0`)
+# Compatibilidad Multiplataforma y Multi-Distro Linux (`v8.3.0`)
 
 IT Engine Lab está implementado al **100% con la biblioteca estándar de Python 3.11+ (`dependencies = []`)**: no requiere `glibc`, `systemd`, módulos nativos C ni un gestor de paquetes específico.
 

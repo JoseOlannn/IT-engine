@@ -1,4 +1,4 @@
-# Universal Agent Configuration — IT Engine Lab v8.2.0
+# Universal Agent Configuration — IT Engine Lab v8.3.0
 
 IT Engine Lab se adapta al ecosistema de IA disponible del usuario sin exigir un proveedor, suscripción ni cantidad fija de agentes.
 

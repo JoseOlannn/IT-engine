@@ -1,6 +1,6 @@
 # External Agent Runtime & Autonomous Multi-Agent Execution (Fase 6)
 
-IT Engine Lab v8.2.0 conecta el orquestador interno (`harness_orchestrator.py`) con agentes de programación externos mediante [`scripts/harness_agent_runtime.py`](../scripts/harness_agent_runtime.py), 100% Python 3.11+ stdlib y sin ciclos AST.
+IT Engine Lab v8.3.0 conecta el orquestador interno (`harness_orchestrator.py`) con agentes de programación externos mediante [`scripts/harness_agent_runtime.py`](../scripts/harness_agent_runtime.py), 100% Python 3.11+ stdlib y sin ciclos AST.
 
 ## 1. Arquitectura Híbrida (CLI vs HTTP)
 
