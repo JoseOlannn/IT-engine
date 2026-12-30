@@ -181,3 +181,33 @@ function selectOfficeWorkspace(wsPath) {
     }).catch(() => setMsg('<div class="action-out err">No se pudo cambiar workspace.</div>'));
   }
 }
+
+function renderUniversalEcosystemHtml() {
+  const u = (STATE && STATE.universal) || { mode: "auto", routing_strategy: "hybrid", recommended_mode: "unconfigured", available_providers: [], available_agents: [], recent_sessions: [] };
+  const modes = ["auto", "single", "hybrid", "multi"].map(m => `<button class="tb-btn ${u.mode === m ? "active" : ""}" onclick="setOfficeUniversalMode('${m}')">${m}</button>`).join("");
+  const provs = (u.available_providers || []).join(", ") || "ninguno";
+  const ags = (u.available_agents || []).join(", ") || "ninguno";
+  const sess = (u.recent_sessions || []).slice(0, 3).map(s => `<div style="font-size:10px;color:#6F5A45;">${escHtml(s.session_id)} · ${escHtml(s.status)} (${escHtml(s.completed)})</div>`).join("");
+  return `<div class="card"><div class="card-title">Universal AI & Orquestacion</div>` +
+    `<div style="font-size:10px;color:#6F5A45;margin-bottom:4px;">Estrategia: <b>${escHtml(u.routing_strategy)}</b> · Sugerido: <b>${escHtml(u.recommended_mode)}</b> · Proveedores: ${escHtml(provs)} · CLIs: ${escHtml(ags)}</div>` +
+    `<div class="action-row">${modes}<button class="tb-btn" onclick="runOfficeUniversalWorkflow()">Workflow dry-run</button></div>` +
+    `<div id="universal-status-out" style="margin-top:4px;font-size:10px;color:#6F5A45;"></div>${sess}</div>`;
+}
+
+function setOfficeUniversalMode(mode) {
+  const out = document.getElementById("universal-status-out");
+  if (out) out.textContent = "Configurando modo " + mode + "...";
+  _officeApiCall("POST", "/api/universal/config", "office_set_universal_config", { mode, scope: "project" }).then(rep => {
+    if (rep && rep.ok) { STATE.universal = Object.assign({}, STATE.universal, { mode }); if (out) out.textContent = "Modo universal: " + mode; if (typeof renderDrawer === "function") renderDrawer(); }
+    else if (out) out.textContent = (rep && (rep.error || rep.mcp_error)) || "Requiere --serve o MCP.";
+  }).catch(() => { if (out) out.textContent = "Error al guardar modo universal."; });
+}
+
+function runOfficeUniversalWorkflow() {
+  const out = document.getElementById("universal-status-out");
+  if (out) out.textContent = "Ejecutando workflow adaptativo (dry-run)...";
+  _officeApiCall("POST", "/api/universal/workflow", "office_orchestrate_workflow", { objective: "Office health check", dry_run: true }).then(rep => {
+    if (rep && rep.ok) { if (out) out.textContent = "OK: " + (rep.session_id || "workflow") + " (" + (rep.mode || "dry-run") + ")"; if (typeof pollLiveStateNow === "function") setTimeout(pollLiveStateNow, 150); }
+    else if (out) out.textContent = (rep && (rep.error || rep.mcp_error)) || "No disponible offline.";
+  }).catch(() => { if (out) out.textContent = "Error ejecutando workflow."; });
+}

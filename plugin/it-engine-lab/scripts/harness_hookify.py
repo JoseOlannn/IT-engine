@@ -58,7 +58,7 @@ def set_hook_profile(project_root: Path, profile: str) -> dict[str, Any]:
     tmp = state_dir / f".{cfg.name}.tmp.{os.getpid()}.{time.time_ns()}"
     payload = {"profile": clean, "updated": _utc_now()}
     try:
-        tmp.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+        tmp.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8", newline="\n")
         os.replace(tmp, cfg)
     finally:
         if tmp.exists():
@@ -231,5 +231,5 @@ def scaffold_hookify_rule(
         "---\n\n"
         f"{msg}\n"
     )
-    dst.write_text(content, encoding="utf-8")
+    dst.write_text(content, encoding="utf-8", newline="\n")
     return {"ok": True, "name": slug, "event": ev, "action": act, "path": str(dst)}

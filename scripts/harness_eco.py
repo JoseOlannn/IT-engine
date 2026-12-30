@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""IT Engine Lab v8.2.0 — Ultra-Eco Token Auditor, Pruning & Benchmarks Facade.
+"""IT Engine Lab v8.3.0 — Ultra-Eco Token Auditor, Pruning & Benchmarks Facade.
 
 Pure Python 3 stdlib. Preserves the complete public API while delegating to flat,
 cycle-free sibling modules:

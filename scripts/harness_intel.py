@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""IT Engine Lab v8.2.0 — Project Understanding Engine v2 & Change Impact Facade.
+"""IT Engine Lab v8.3.0 — Project Understanding Engine v2 & Change Impact Facade.
 
 Zero-token, pure Python 3 stdlib static analyzer. Preserves the complete public
 API while delegating implementation to flat sibling modules:

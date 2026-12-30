@@ -31,6 +31,13 @@ from pathlib import Path
 SCRIPT_DIR = Path(__file__).resolve().parent
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
+for _s in (sys.stdout, sys.stderr):
+    _reconf = getattr(_s, "reconfigure", None)
+    if callable(_reconf):
+        try:
+            _reconf(encoding="utf-8", errors="replace")
+        except Exception:
+            pass
 
 from harness_meta import (  # noqa: E402
     BUSINESS_CORE_AGENTS,
@@ -454,8 +461,9 @@ def cmd_into(target_str: str, profile: str = "enterprise", no_duplicate: bool = 
     for tpl in (ROOT / "harness" / "specs").glob("TEMPLATE-*.md"):
         shutil.copy2(tpl, target / "harness" / "specs" / tpl.name)
     proj_readme = target / "harness" / "specs" / "projects" / "README.md"
-    if not proj_readme.is_file():
-        shutil.copy2(ROOT / "harness" / "specs" / "projects" / "README.md", proj_readme)
+    src_proj_readme = ROOT / "harness" / "specs" / "projects" / "README.md"
+    if not proj_readme.is_file() and src_proj_readme.is_file():
+        shutil.copy2(src_proj_readme, proj_readme)
 
     (target / "harness" / "feedback").mkdir(parents=True, exist_ok=True)
     shutil.copy2(ROOT / "harness" / "feedback" / "RETRO-TEMPLATE.md", target / "harness" / "feedback" / "RETRO-TEMPLATE.md")
@@ -693,14 +701,33 @@ def cmd_install_cli(cli_dir: str | None = None) -> int:
     bin_dir.mkdir(parents=True, exist_ok=True)
     installed: list[str] = []
     posix_script = str(cli_script.resolve()).replace("\\", "/")
+    posix_py_hint = str(Path(sys.executable).resolve()).replace("\\", "/") if os.name != "nt" else ""
+    hint_block = (
+        f'if [ -z "$PY" ] && _py_ok "{posix_py_hint}"; then\n'
+        f'  PY="{posix_py_hint}"\n'
+        "fi\n"
+        if posix_py_hint
+        else ""
+    )
     sh_body = (
         "#!/bin/sh\n"
         "PY=\"\"\n"
-        "if command -v python3 >/dev/null 2>&1 && python3 -c \"import sys\" >/dev/null 2>&1; then\n"
+        "_py_ok() {\n"
+        "  command -v \"$1\" >/dev/null 2>&1 && \"$1\" -c \"import sys; raise SystemExit(0 if sys.version_info >= (3, 11) else 1)\" >/dev/null 2>&1\n"
+        "}\n"
+        "if command -v python3 >/dev/null 2>&1 && _py_ok python3; then\n"
         "  PY=python3\n"
-        "elif command -v python >/dev/null 2>&1 && python -c \"import sys\" >/dev/null 2>&1; then\n"
-        "  PY=python\n"
-        "else\n"
+        "fi\n"
+        f"{hint_block}"
+        "if [ -z \"$PY\" ]; then\n"
+        "  for cand in python3.14 python3.13 python3.12 python3.11 python; do\n"
+        "    if _py_ok \"$cand\"; then\n"
+        "      PY=\"$cand\"\n"
+        "      break\n"
+        "    fi\n"
+        "  done\n"
+        "fi\n"
+        "if [ -z \"$PY\" ]; then\n"
         "  printf '%s\\n' 'ERROR: python3/python (>=3.11) not found on PATH.' >&2\n"
         "  exit 127\n"
         "fi\n"

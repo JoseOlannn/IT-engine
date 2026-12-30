@@ -9,6 +9,7 @@ Zero imports of `office_mcp_server` or `harness_cli`.
 from __future__ import annotations
 
 import json
+import socket
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
@@ -92,6 +93,7 @@ _GET_ROUTES: dict[str, str] = {
     "/api/artifact": "office_read_artifact",
     "/api/audit": "office_run_audit",
     "/api/runtimes": "office_detect_runtimes",
+    "/api/universal/diagnose": "office_universal_diagnose",
 }
 
 _POST_ROUTES: dict[str, str] = {
@@ -110,6 +112,8 @@ _POST_ROUTES: dict[str, str] = {
     "/api/hook-profile": "office_set_hook_profile",
     "/api/checkpoint": "office_checkpoint",
     "/api/instincts": "office_manage_instincts",
+    "/api/universal/config": "office_set_universal_config",
+    "/api/universal/workflow": "office_orchestrate_workflow",
 }
 
 
@@ -139,8 +143,38 @@ def create_office_http_server(
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Cache-Control", "no-store")
             self.send_header("Content-Length", str(len(payload)))
+            if code >= 400:
+                self.send_header("Connection", "close")
+                self.close_connection = True
             self.end_headers()
             self.wfile.write(payload)
+            self.wfile.flush()
+            if code >= 400 and not getattr(self, "_body_consumed", False):
+                raw_cl = (self.headers.get("Content-Length") or "").strip()
+                to_drain = min(int(raw_cl), 262144) if raw_cl.isdigit() else 0
+                if to_drain > 0:
+                    try:
+                        self.connection.shutdown(socket.SHUT_WR)
+                    except OSError:
+                        pass
+                    prev_to = None
+                    try:
+                        prev_to = self.connection.gettimeout()
+                        self.connection.settimeout(0.5)
+                        rem = to_drain
+                        _read_fn = getattr(self.rfile, "read1", self.rfile.read)
+                        while rem > 0:
+                            chunk = _read_fn(min(rem, 8192))
+                            if not chunk:
+                                break
+                            rem -= len(chunk)
+                    except OSError:
+                        pass
+                    finally:
+                        try:
+                            self.connection.settimeout(prev_to)
+                        except OSError:
+                            pass
 
         def _read_json_body(self) -> tuple[dict[str, Any] | None, int, str]:
             raw_hdr = self.headers.get("Content-Length")
@@ -154,8 +188,10 @@ def create_office_http_server(
             if raw_len > MAX_HTTP_BODY_BYTES:
                 return None, 413, f"Request body exceeds {MAX_HTTP_BODY_BYTES} bytes"
             if raw_len == 0:
+                self._body_consumed = True
                 return {}, 200, ""
             raw_bytes = self.rfile.read(raw_len)
+            self._body_consumed = True
             if len(raw_bytes) < raw_len:
                 return None, 400, "Incomplete request body"
             try:
@@ -167,7 +203,7 @@ def create_office_http_server(
             return data, 200, ""
 
         def _validate_request_origin(self) -> tuple[bool, str]:
-            srv_port = int(self.server.server_port)
+            srv_port = int(getattr(self.server, "server_port", 0))
             if not _is_allowed_host(self.headers.get("Host"), srv_port):
                 return False, "Forbidden Host header"
             if not _is_allowed_origin(self.headers.get("Origin"), srv_port):
@@ -208,6 +244,7 @@ def create_office_http_server(
             self.wfile.write(body)
 
         def do_POST(self) -> None:  # noqa: N802
+            self._body_consumed = False
             ok_req, err_msg = self._validate_request_origin()
             if not ok_req:
                 self._send_json(403, {"ok": False, "error": err_msg})

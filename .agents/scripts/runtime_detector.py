@@ -590,7 +590,7 @@ def detect_agy_available_models(agy_bin: str | None = None, ttl: int = 300) -> d
     if rows:
         try:
             cache_p.parent.mkdir(parents=True, exist_ok=True)
-            cache_p.write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
+            cache_p.write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8", newline="\n")
         except Exception:
             pass
     return out
@@ -761,7 +761,7 @@ def save_model_overrides(project_root: Path, overrides: dict[str, dict[str, str]
         "updated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "tiers": clean_tiers,
     }
-    target.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    target.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
     return target
 
 

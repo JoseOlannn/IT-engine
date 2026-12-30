@@ -29,3 +29,7 @@ python scripts/harness_cli.py config diagnose --probe-local --json
 ```
 
 La ausencia de un proveedor o CLI nunca bloquea el uso de los demás ni expone secretos (`secrets_exposed: false`).
+
+## 4. Control desde Oficina Virtual (v8.3.0)
+
+El panel **Overview** de la Oficina Virtual integra la tarjeta **Universal AI & Orquestacion** (respaldada por `/api/universal/diagnose`, `/api/universal/config`, `/api/universal/workflow` y sus equivalentes MCP compactos dentro de los 4 dispatchers existentes) para cambiar entre `auto`, `single`, `hybrid`, `multi`, consultar proveedores/CLIs listos y lanzar workflows `dry-run` sin editar JSON manualmente.

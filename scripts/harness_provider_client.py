@@ -13,13 +13,16 @@ Depends only on `harness_adapters` and `harness_secrets` (zero circular imports)
 
 from __future__ import annotations
 
+import hashlib
+import hmac
 import json
 import time
 import urllib.error
 import urllib.request
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 
 try:
     from harness_adapters import PROVIDER_ADAPTERS, VALID_TIERS, load_custom_adapters
@@ -102,6 +105,62 @@ def _resolve_api_key(spec: dict[str, Any], env: dict[str, str]) -> tuple[str, li
     return "", used_secrets
 
 
+def _sign_aws_sigv4(
+    method: str,
+    url: str,
+    body_bytes: bytes,
+    *,
+    region: str,
+    service: str,
+    access_key: str,
+    secret_key: str,
+    session_token: str = "",
+    now_dt: datetime | None = None,
+) -> dict[str, str]:
+    """Compute AWS Signature Version 4 headers using pure Python stdlib."""
+    dt = (now_dt or datetime.now(timezone.utc)).astimezone(timezone.utc)
+    amz_date = dt.strftime("%Y%m%dT%H%M%SZ")
+    date_stamp = dt.strftime("%Y%m%d")
+    parsed = urlsplit(url)
+    host = parsed.netloc
+    canon_uri = quote(parsed.path or "/", safe="/-_.~")
+    canon_query = parsed.query or ""
+    payload_hash = hashlib.sha256(body_bytes).hexdigest()
+
+    hdrs: dict[str, str] = {
+        "content-type": "application/json",
+        "host": host,
+        "x-amz-content-sha256": payload_hash,
+        "x-amz-date": amz_date,
+    }
+    if session_token:
+        hdrs["x-amz-security-token"] = session_token
+    signed_keys = sorted(hdrs.keys())
+    canon_hdrs = "".join(f"{k}:{hdrs[k]}\n" for k in signed_keys)
+    signed_hdrs = ";".join(signed_keys)
+    canon_req = "\n".join([method.upper(), canon_uri, canon_query, canon_hdrs, signed_hdrs, payload_hash])
+    scope = f"{date_stamp}/{region}/{service}/aws4_request"
+    str_to_sign = "\n".join(["AWS4-HMAC-SHA256", amz_date, scope, hashlib.sha256(canon_req.encode("utf-8")).hexdigest()])
+
+    def _hmac(key: bytes, msg: str) -> bytes:
+        return hmac.new(key, msg.encode("utf-8"), hashlib.sha256).digest()
+
+    k_date = _hmac(("AWS4" + secret_key).encode("utf-8"), date_stamp)
+    k_region = _hmac(k_date, region)
+    k_service = _hmac(k_region, service)
+    k_signing = _hmac(k_service, "aws4_request")
+    sig = hmac.new(k_signing, str_to_sign.encode("utf-8"), hashlib.sha256).hexdigest()
+
+    out = {
+        "X-Amz-Date": amz_date,
+        "X-Amz-Content-Sha256": payload_hash,
+        "Authorization": f"AWS4-HMAC-SHA256 Credential={access_key}/{scope}, SignedHeaders={signed_hdrs}, Signature={sig}",
+    }
+    if session_token:
+        out["X-Amz-Security-Token"] = session_token
+    return out
+
+
 def _build_request(
     spec: dict[str, Any],
     base_url: str,
@@ -110,16 +169,50 @@ def _build_request(
     system_prompt: str,
     api_key: str,
     max_tokens: int,
+    *,
+    env: dict[str, str] | None = None,
 ) -> tuple[urllib.request.Request | None, str, str]:
     """Build a protocol-specific HTTP Request. Returns (req, error_code, error_msg)."""
     proto = str(spec.get("protocol") or "openai_chat")
     pid = str(spec.get("id") or "")
     base = base_url.rstrip("/")
 
-    if proto == "aws_converse":
-        return None, "unsupported_protocol", "AWS Bedrock requires SigV4 signing (use AWS SDK/CLI adapter)"
-
     headers = {"Content-Type": "application/json", "Accept": "application/json"}
+    if proto == "aws_converse":
+        e = env or {}
+        region = str(e.get("AWS_REGION") or e.get("AWS_DEFAULT_REGION") or "us-east-1").strip()
+        access_key = str(e.get("AWS_ACCESS_KEY_ID") or "").strip()
+        secret_key = str(e.get("AWS_SECRET_ACCESS_KEY") or "").strip()
+        session_tok = str(e.get("AWS_SESSION_TOKEN") or "").strip()
+        if not (access_key and secret_key):
+            return None, "missing_credentials", "Missing AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY for AWS Bedrock SigV4"
+        if "<region>" in base:
+            base = base.replace("<region>", region)
+        url = base if base.endswith("/converse") else f"{base}/model/{model_id}/converse"
+        ok_url, url_err = _validate_endpoint_url(url)
+        if not ok_url:
+            return None, "invalid_url", url_err
+        body: dict[str, Any] = {
+            "messages": [{"role": "user", "content": [{"text": prompt}]}],
+            "inferenceConfig": {"maxTokens": max_tokens},
+        }
+        if system_prompt:
+            body["system"] = [{"text": system_prompt}]
+        raw = json.dumps(body, ensure_ascii=False).encode("utf-8")
+        headers.update(
+            _sign_aws_sigv4(
+                "POST",
+                url,
+                raw,
+                region=region,
+                service="bedrock",
+                access_key=access_key,
+                secret_key=secret_key,
+                session_token=session_tok,
+            )
+        )
+        return urllib.request.Request(url, data=raw, headers=headers, method="POST"), "", ""
+
     if proto == "openai_chat":
         url = base if base.endswith("/chat/completions") else f"{base}/chat/completions"
         if api_key:
@@ -204,6 +297,16 @@ def _parse_response(proto: str, data: dict[str, Any]) -> tuple[str, dict[str, in
             "output_tokens": int(data.get("eval_count") or 0),
         }
         return text, usage
+    if proto == "aws_converse":
+        msg = ((data.get("output") or {}).get("message") or {}) if isinstance(data.get("output"), dict) else {}
+        blocks = msg.get("content") or []
+        text = "".join(str(b.get("text") or "") for b in blocks if isinstance(b, dict) and "text" in b)
+        u = data.get("usage") or {}
+        usage = {
+            "input_tokens": int(u.get("inputTokens") or 0),
+            "output_tokens": int(u.get("outputTokens") or 0),
+        }
+        return text, usage
     return "", {"input_tokens": 0, "output_tokens": 0}
 
 
@@ -260,11 +363,16 @@ def invoke_provider(
             base_url = str(spec.get("default_base_url") or "")
 
     api_key, secret_vals = _resolve_api_key(spec, e)
+    if proto == "aws_converse":
+        for aws_k in ("AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN"):
+            av = str(e.get(aws_k) or "").strip()
+            if len(av) >= 6 and av not in secret_vals:
+                secret_vals.append(av)
     is_local_keyless = spec.get("kind") == "local" or pid == "openai_compatible"
     if not api_key and not is_local_keyless and proto != "aws_converse":
         return {"ok": False, "provider": pid, "model": model_id, "protocol": proto, "error_code": "missing_credentials", "error": f"Missing API key env var for '{pid}'", "secrets_exposed": False}
 
-    req, build_code, build_err = _build_request(spec, base_url, model_id, prompt, system_prompt, api_key, clamped_tokens)
+    req, build_code, build_err = _build_request(spec, base_url, model_id, prompt, system_prompt, api_key, clamped_tokens, env=e)
     if req is None:
         return {"ok": False, "provider": pid, "model": model_id, "protocol": proto, "error_code": build_code, "error": sanitize_error_text(build_err, secret_vals), "secrets_exposed": False}
 

@@ -394,61 +394,12 @@ def read_live_activity(state_dir: Path) -> dict[str, Any]:
     return merged
 
 
-def collect_office_state(project_root: Path, harness_root: Path) -> dict[str, Any]:
-    project_root = project_root.resolve()
-    harness_root = harness_root.resolve()
-    state_dir = resolve_state_dir(project_root, harness_root)
-
-    progress, progress_logs = parse_progress(state_dir / "PROGRESS.md")
-    phase_num = int(progress.get("phase") or 0)
-    slug = str(progress.get("slug") or "none")
-    proj_name_raw = str(progress.get("project") or "none")
-    is_protocol_active = proj_name_raw not in ("", "none") and slug not in ("", "none")
-    git_branch, cached_commits = get_cached_git_info(project_root)
-    display_name = (
-        proj_name_raw
-        if is_protocol_active
-        else f"{project_root.name or 'Workspace'} · Modo Tarea Rápida"
-    )
-    live_info = read_live_activity(state_dir)
-
-    spec_dir = project_root / "harness" / "specs" / "projects" / slug
-    artifacts: list[dict[str, Any]] = []
-    for fname in ("spec.md", "deployment.md", "plan.md", "tasks.md", "credentials.md", "test-plan.md", "runbook.md"):
-        fpath = spec_dir / fname
-        artifacts.append(
-            {
-                "name": fname,
-                "exists": slug != "none" and fpath.is_file() and fpath.stat().st_size > 0,
-                "path": str(fpath) if slug != "none" else "",
-            }
-        )
-
-    tasks = parse_tasks(spec_dir / "tasks.md") if slug != "none" else []
-
-    audit_events: list[dict[str, Any]] = []
-    audit_file = state_dir / "audit.jsonl"
-    if audit_file.is_file():
-        for ln in audit_file.read_text(encoding="utf-8", errors="replace").splitlines()[-80:]:
-            ln = ln.strip()
-            if not ln:
-                continue
-            try:
-                audit_events.append(json.loads(ln))
-            except Exception:
-                pass
-
+def _process_audit_events(audit_events: list[dict[str, Any]]) -> dict[str, Any]:
     agent_counts: dict[str, int] = {}
     agent_actions: dict[str, list[dict[str, str]]] = {}
     agent_last_model: dict[str, str] = {}
     agent_last_effort: dict[str, str] = {}
-    tier_effort_es = {
-        "T0": "Bajo",
-        "T1_fast": "Bajo-Medio",
-        "T1": "Medio",
-        "T2": "Alto",
-        "T3": "Muy Alto",
-    }
+    tier_effort_es = {"T0": "Bajo", "T1_fast": "Bajo-Medio", "T1": "Medio", "T2": "Alto", "T3": "Muy Alto"}
     real_model_runs: dict[str, int] = {
         "Gemini 4 Hydrogen [flash_lite]": 0,
         "Gemini Helium [flash]": 0,
@@ -465,16 +416,9 @@ def collect_office_state(project_root: Path, harness_root: Path) -> dict[str, An
     commands_ok = 0
 
     def record_action(
-        aid: str,
-        ts_val: str,
-        kind_val: str,
-        summary_val: str,
-        target_val: str = "",
-        source: str = "Audit en vivo",
-        model_label: str = "",
-        caller_val: str = "",
-        callee_val: str = "",
-        effort_label: str = "",
+        aid: str, ts_val: str, kind_val: str, summary_val: str,
+        target_val: str = "", source: str = "Audit en vivo", model_label: str = "",
+        caller_val: str = "", callee_val: str = "", effort_label: str = "",
     ) -> None:
         if aid:
             agent_counts[aid] = agent_counts.get(aid, 0) + 1
@@ -483,32 +427,15 @@ def collect_office_state(project_root: Path, harness_root: Path) -> dict[str, An
                 agent_last_model[aid] = model_label
             if effort_label:
                 agent_last_effort[aid] = effort_label
-            lst = agent_actions.setdefault(aid, [])
-            lst.append(
-                {
-                    "ts": ts_val,
-                    "kind": kind_val,
-                    "summary": summary_val,
-                    "target": target_val,
-                    "source": source,
-                    "model": model_label,
-                    "effort": effort_label,
-                }
-            )
-        activity_feed.append(
-            {
-                "ts": ts_val,
-                "agent": aid or "orquestador",
-                "kind": kind_val,
-                "summary": summary_val,
-                "target": target_val,
-                "source": source,
-                "model": model_label,
-                "effort": effort_label,
-                "caller": caller_val,
-                "callee": callee_val,
-            }
-        )
+            agent_actions.setdefault(aid, []).append({
+                "ts": ts_val, "kind": kind_val, "summary": summary_val,
+                "target": target_val, "source": source, "model": model_label, "effort": effort_label,
+            })
+        activity_feed.append({
+            "ts": ts_val, "agent": aid or "orquestador", "kind": kind_val, "summary": summary_val,
+            "target": target_val, "source": source, "model": model_label, "effort": effort_label,
+            "caller": caller_val, "callee": callee_val,
+        })
 
     for ev in audit_events:
         kind = str(ev.get("event") or "")
@@ -517,235 +444,66 @@ def collect_office_state(project_root: Path, harness_root: Path) -> dict[str, An
         ev_model = str(ev.get("model_name") or "")
         ev_tier = str(ev.get("tier") or "")
         ev_effort = str(ev.get("effort_es") or tier_effort_es.get(ev_tier, ""))
-        ev_caller = str(ev.get("caller") or "")
-        ev_callee = str(ev.get("callee") or "")
+        ev_caller, ev_callee = str(ev.get("caller") or ""), str(ev.get("callee") or "")
         if kind == "route":
             t_key = ev_tier if ev_tier in route_counts else "T2"
             rt_summary = str(ev.get("summary") or "")
             last_rt = recent_routes[-1] if recent_routes else None
             if not (last_rt and last_rt["tier"] == t_key and last_rt["summary"] == rt_summary[:85]):
                 route_counts[t_key] = route_counts.get(t_key, 0) + 1
-                recent_routes.append(
-                    {
-                        "ts": ts_val,
-                        "tier": t_key,
-                        "effort": ev_effort or tier_effort_es.get(t_key, "Alto"),
-                        "model": ev_model or "Gemini 4 Carbon",
-                        "slot": ev_slot or "pro",
-                        "role": str(ev.get("type") or "orquestador"),
-                        "summary": rt_summary[:85],
-                    }
-                )
+                recent_routes.append({
+                    "ts": ts_val, "tier": t_key, "effort": ev_effort or tier_effort_es.get(t_key, "Alto"),
+                    "model": ev_model or "Gemini 4 Carbon", "slot": ev_slot or "pro",
+                    "role": str(ev.get("type") or "orquestador"), "summary": rt_summary[:85],
+                })
             record_action(str(ev.get("type") or "orquestador"), ts_val, "route", f"Esfuerzo {ev_effort or tier_effort_es.get(t_key, 'Alto')} ({t_key}): {rt_summary[:65]}", "", "Audit en vivo", ev_model, effort_label=ev_effort)
         elif kind in ("agent", "skill", "edit"):
             at = str(ev.get("type") or "")
-            summary = str(ev.get("summary") or ev.get("path") or (f"Ejecutó {at}" if at else kind))
+            summary = str(ev.get("summary") or ev.get("path") or (f"Ejecuto {at}" if at else kind))
             if kind == "agent" or ev_slot or ev_model:
                 bucket = _normalize_real_model_bucket(ev_slot, ev_model)
                 real_model_runs[bucket] = real_model_runs.get(bucket, 0) + 1
             record_action(at, ts_val, kind, summary, str(ev.get("path") or ""), "Audit en vivo", ev_model, ev_caller, ev_callee, ev_effort)
         elif kind == "guard":
             dec = str(ev.get("decision") or "")
-            if dec == "deny":
-                guard_blocks += 1
-            elif dec in ("ask", "force_ask"):
-                guard_asks += 1
+            guard_blocks += int(dec == "deny")
+            guard_asks += int(dec in ("ask", "force_ask"))
             cmd_txt = str(ev.get("cmd") or ev.get("tool") or "")
             if cmd_txt:
                 record_action("role-devsecops", ts_val, "guard", f"Guardrail ({dec}): {cmd_txt[:70]}", "", "Audit en vivo", "Gemini 4 Carbon", effort_label="Alto")
         elif kind == "command":
             cmd_txt = str(ev.get("cmd") or ev.get("command") or "")
-            if not ev.get("error"):
-                commands_ok += 1
+            commands_ok += int(not ev.get("error"))
             if cmd_txt:
                 inferred = str(ev.get("type") or "") or infer_role_from_text(cmd_txt)
                 if ev_slot or ev_model:
                     bucket = _normalize_real_model_bucket(ev_slot, ev_model)
                     real_model_runs[bucket] = real_model_runs.get(bucket, 0) + 1
-                record_action(inferred, ts_val, "command", f"Ejecutó: {cmd_txt[:70]}", "", "Audit en vivo", ev_model, ev_caller, ev_callee, ev_effort)
+                record_action(inferred, ts_val, "command", f"Ejecuto: {cmd_txt[:70]}", "", "Audit en vivo", ev_model, ev_caller, ev_callee, ev_effort)
 
-    if len(activity_feed) < 6:
-        for log_ln in progress_logs[-5:]:
-            inferred = infer_role_from_text(log_ln)
-            record_action(inferred, str(progress.get("updated") or ""), "progress", log_ln[:110], "PROGRESS.md", "Historial del repo")
-        for cdate, cmsg in cached_commits:
-            record_action(infer_role_from_text(cmsg), cdate, "commit", f"Commit: {cmsg[:85]}", "", "Historial del repo")
-        try:
-            recent_files: list[tuple[float, Path]] = []
-            for base_sub in (project_root / "assets" / "office", project_root / "scripts", project_root):
-                if base_sub.is_dir():
-                    for fp in base_sub.iterdir() if base_sub == project_root else base_sub.rglob("*"):
-                        if fp.is_file() and fp.suffix in (".py", ".html", ".css", ".js", ".md"):
-                            recent_files.append((fp.stat().st_mtime, fp))
-            for mtime, fp in sorted(recent_files, reverse=True)[:5]:
-                rel = fp.relative_to(project_root).as_posix()
-                ts_f = datetime.fromtimestamp(mtime, tz=timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-                record_action(infer_role_from_text(rel), ts_f, "workspace", f"Archivo actualizado: {rel}", rel, "Historial del repo")
-        except Exception:
-            pass
-
-    last_five_agents = set(recent_agents[-5:])
-    departments_out: list[dict[str, Any]] = []
-    for dept in DEPARTMENTS:
-        agents_out = []
-        for ag in dept["agents"]:
-            aid = ag["id"]
-            if phase_num in ag["phases"] or aid in last_five_agents:
-                st = "active"
-            elif agent_counts.get(aid, 0) > 0:
-                st = "standby"
-            else:
-                st = "idle"
-            agents_out.append({**ag, "status": st, "dispatches": agent_counts.get(aid, 0)})
-        departments_out.append({**dept, "agents": agents_out})
-
-    decisions: list[str] = []
-    dec_file = state_dir / "DECISIONS.md"
-    if dec_file.is_file():
-        decisions = [ln[3:].strip() for ln in dec_file.read_text(encoding="utf-8", errors="replace").splitlines() if ln.startswith("## ")][-6:]
-
-    lessons: list[str] = []
-    les_file = project_root / "harness" / "feedback" / "LESSONS.md"
-    if les_file.is_file():
-        lessons = [ln[2:].strip() for ln in les_file.read_text(encoding="utf-8", errors="replace").splitlines() if ln.startswith("- ")][-6:]
-
-    proj_restrict = project_root / "harness" / "restrictions" / "critical-actions.txt"
-    restrict_path = proj_restrict if proj_restrict.is_file() else (harness_root / "harness" / "restrictions" / "critical-actions.txt")
-    policy = load_policy_summary(restrict_path)
-
-    unverified_file = state_dir / ".unverified"
-    unverified = unverified_file.is_file() and unverified_file.stat().st_size > 0
-    snapshot_file = state_dir / "compact-snapshot.md"
-    snapshot_text = snapshot_file.read_text(encoding="utf-8", errors="replace").strip() if snapshot_file.is_file() else ""
-
-    skills_dir = project_root / ".agents" / "skills"
-    if not skills_dir.is_dir():
-        skills_dir = harness_root / "skills"
-    skills_count = len([p for p in skills_dir.iterdir() if p.is_dir()]) if skills_dir.is_dir() else 29
-
-    tier_to_model = {
-        "T0": "Gemini 4 Hydrogen",
-        "T1_fast": "Gemini Helium",
-        "T1": "Gemini 4 Neon",
-        "T2": "Gemini 4 Carbon",
-        "T3": "Gemini 4 Carbon",
-    }
-    roster_mix: dict[str, int] = {
-        "Gemini 4 Hydrogen": 0,
-        "Gemini Helium": 0,
-        "Gemini 4 Neon": 0,
-        "Gemini 4 Carbon": 0,
-    }
-    model_mix: dict[str, int] = {
-        "Gemini 4 Hydrogen": 0,
-        "Gemini Helium": 0,
-        "Gemini 4 Neon": 0,
-        "Gemini 4 Carbon": 0,
-    }
-    for staff_item in STAFF_DEFS:
-        model_label = tier_to_model.get(staff_item["tier"], "Gemini 4 Neon")
-        roster_mix[model_label] = roster_mix.get(model_label, 0) + 1
-        dispatches = agent_counts.get(staff_item["id"], 0)
-        if dispatches > 0:
-            model_mix[model_label] = model_mix.get(model_label, 0) + dispatches
-    test_log = state_dir / "last-test-output.log"
-    test_log_bytes = test_log.stat().st_size if test_log.is_file() else 0
-    audit_saved = sum(int(ev.get("saved_bytes") or 0) for ev in audit_events)
-    audit_raw = sum(int(ev.get("raw_bytes") or 0) for ev in audit_events)
-    saved_test_bytes = max(audit_saved, max(0, test_log_bytes - min(test_log_bytes, 1400)))
-    test_log_bytes = max(test_log_bytes, audit_raw)
-    ws_sk_dir = project_root / ".agents" / "skills"
-    static_tokens_val = 0
-    total_tokens_val = 0
-    potential_savings_val = 0
-    dup_plugin_active = False
-    try:
-        from harness_eco import audit_token_footprint, estimate_finops_usd  # noqa: E402
-
-        ta_live = audit_token_footprint(project_root, harness_root)
-        static_tokens_val = int(ta_live.get("workspace_tokens_per_turn") or 0)
-        total_tokens_val = int(ta_live.get("total_tokens_per_turn") or static_tokens_val)
-        potential_savings_val = int(ta_live.get("potential_savings_tokens_per_turn") or 0)
-        dup_plugin_active = bool(ta_live.get("duplicate_it_engine_lab", False))
-        usd_summary = estimate_finops_usd(project_root)
-    except Exception:
-        usd_summary = {"est_actual_usd": 0.0, "est_all_carbon_usd": 0.0, "est_saved_usd": 0.0, "routing_saved_pct": 0.0}
-    route_model_mix = {
-        "Gemini 4 Carbon [T2/T3]": route_counts["T2"] + route_counts["T3"],
-        "Gemini 4 Neon [T1]": route_counts["T1"],
-        "Gemini Helium [T1_fast]": route_counts["T1_fast"],
-        "Gemini 4 Hydrogen [T0]": route_counts["T0"],
-    }
-    finops = {
-        "roster_mix": roster_mix,
-        "model_mix": model_mix,
-        "real_model_runs": real_model_runs,
-        "route_model_mix": route_model_mix,
-        "test_log_bytes": test_log_bytes,
-        "saved_test_bytes": saved_test_bytes,
-        "est_saved_tokens": saved_test_bytes // 4,
-        "static_tokens_per_turn": max(0, static_tokens_val),
-        "total_tokens_per_turn": max(0, total_tokens_val),
-        "potential_savings_tokens_per_turn": max(0, potential_savings_val),
-        "duplicate_plugin_active": dup_plugin_active,
-        "usd_summary": usd_summary,
+    return {
+        "agent_counts": agent_counts, "agent_actions": agent_actions,
+        "agent_last_model": agent_last_model, "agent_last_effort": agent_last_effort,
+        "real_model_runs": real_model_runs, "activity_feed": activity_feed,
+        "recent_agents": recent_agents, "route_counts": route_counts,
+        "recent_routes": recent_routes, "guard_blocks": guard_blocks,
+        "guard_asks": guard_asks, "commands_ok": commands_ok,
+        "record_action": record_action,
     }
 
-    last_audit_ts = str(audit_events[-1].get("ts") or "") if audit_events else ""
-    last_live_ts = str(live_info.get("updated_at") or "")
-    live_stale = int(live_info.get("stale_seconds")) if last_live_ts else 999
-    audit_stale = 999
-    if last_audit_ts:
-        try:
-            dt_a = datetime.strptime(last_audit_ts, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
-            audit_stale = max(0, int((datetime.now(timezone.utc) - dt_a).total_seconds()))
-        except Exception:
-            audit_stale = 999
-    stale_secs = min(live_stale, audit_stale)
-    last_ev_ts = last_audit_ts if (last_audit_ts and audit_stale <= live_stale) else (last_live_ts or last_audit_ts)
-    real_subagent_runs = sum(
-        v for k, v in real_model_runs.items() if k != "Orquestador [inherit]"
-    )
-    health_info = {
-        "hooks_alive": bool(live_info.get("updated_at") or audit_events) and stale_secs <= 300,
-        "stale_seconds": stale_secs,
-        "last_event_ts": last_ev_ts,
-        "route_counts": route_counts,
-        "recent_routes": list(reversed(recent_routes[-6:])),
-        "real_subagent_runs": real_subagent_runs,
-    }
 
-    proj_dir_root = project_root / "harness" / "specs" / "projects"
-    projects_list: list[dict[str, Any]] = []
-    if proj_dir_root.is_dir():
-        for pd in sorted(p for p in proj_dir_root.iterdir() if p.is_dir()):
-            projects_list.append(
-                {
-                    "slug": pd.name,
-                    "active": pd.name == slug,
-                    "spec": (pd / "spec.md").is_file(),
-                    "plan": (pd / "plan.md").is_file(),
-                    "tasks": (pd / "tasks.md").is_file(),
-                }
-            )
-
-    work_mode = "auto"
-    hook_profile = "standard"
+def _collect_control_state(project_root: Path) -> dict[str, Any]:
+    work_mode, hook_profile = "auto", "standard"
     instincts_list: list[dict[str, Any]] = []
     hookify_list: list[dict[str, Any]] = []
     checkpoints_list: list[dict[str, Any]] = []
+    instincts_total = 0
     try:
         from harness_gates import get_work_mode, list_checkpoints  # noqa: E402
 
         work_mode = get_work_mode(project_root)
         checkpoints_list = [
-            {
-                "name": str(cp.get("name") or ""),
-                "sha": str(cp.get("sha") or ""),
-                "gates_passed": int(cp.get("gates_passed") or 0),
-                "gates_total": int(cp.get("gates_total") or 7),
-                "ts": str(cp.get("ts") or ""),
-            }
+            {"name": str(cp.get("name") or ""), "sha": str(cp.get("sha") or ""), "gates_passed": int(cp.get("gates_passed") or 0), "gates_total": int(cp.get("gates_total") or 7), "ts": str(cp.get("ts") or "")}
             for cp in list_checkpoints(project_root)[-5:]
         ]
     except Exception:
@@ -754,40 +512,83 @@ def collect_office_state(project_root: Path, harness_root: Path) -> dict[str, An
         from harness_hookify import get_hook_profile, load_hookify_rules  # noqa: E402
 
         hook_profile = get_hook_profile(project_root)
-        hookify_list = [
-            {"name": str(r.get("name") or ""), "event": str(r.get("event") or ""), "action": str(r.get("action") or "")}
-            for r in load_hookify_rules(project_root)[:6]
-        ]
+        hookify_list = [{"name": str(r.get("name") or ""), "event": str(r.get("event") or ""), "action": str(r.get("action") or "")} for r in load_hookify_rules(project_root)[:6]]
     except Exception:
         pass
     try:
         from harness_instincts import list_instincts  # noqa: E402
 
         raw_inst = list_instincts(project_root)
-        instincts_list = [
-            {
-                "id": str(i.get("id") or ""),
-                "domain": str(i.get("domain") or "general"),
-                "confidence": float(i.get("confidence") or 0.5),
-                "scope": str(i.get("scope") or "project"),
-                "action": str(i.get("action") or "")[:70],
-            }
-            for i in raw_inst[:6]
-        ]
+        instincts_list = [{"id": str(i.get("id") or ""), "domain": str(i.get("domain") or "general"), "confidence": float(i.get("confidence") or 0.5), "scope": str(i.get("scope") or "project"), "action": str(i.get("action") or "")[:70]} for i in raw_inst[:6]]
         instincts_total = len(raw_inst)
     except Exception:
-        instincts_total = 0
+        pass
+    return {
+        "work_mode": work_mode, "hook_profile": hook_profile, "instincts_count": instincts_total,
+        "hookify_count": len(hookify_list), "instincts_list": instincts_list,
+        "hookify_list": hookify_list, "checkpoints_list": list(reversed(checkpoints_list)),
+    }
 
+
+def _collect_company_state(project_root: Path, agent_counts: dict[str, int]) -> dict[str, Any]:
+    try:
+        from harness_company import list_squads, read_company_context  # noqa: E402
+
+        co = read_company_context(project_root)
+        dept_health = [
+            {"id": d.get("id", ""), "label": d.get("label", d.get("name", "")), "total": sum(1 for s in STAFF_DEFS if s.get("room") == d.get("id")), "active": sum(1 for s in STAFF_DEFS if s.get("room") == d.get("id") and agent_counts.get(s["id"], 0) > 0)}
+            for d in DEPARTMENTS
+        ]
+        sq_dir = project_root / "harness" / "specs" / "squads"
+        deliv_rows = [{"name": p.name, "artifact": f"squad:{p.name}"} for p in sorted(sq_dir.glob("*.md"), key=lambda p: p.stat().st_mtime, reverse=True)[:6]] if sq_dir.is_dir() else []
+        return {"configured": bool(co.get("configured")), "name": str(co.get("name") or ""), "stack": str(co.get("stack") or ""), "squads": list_squads(), "dept_health": dept_health, "deliverables": deliv_rows}
+    except Exception:
+        return {"configured": False, "name": "", "squads": [], "dept_health": []}
+
+
+_UNIVERSAL_DIAG_CACHE: dict[str, tuple[float, dict[str, Any]]] = {}
+
+
+def _collect_universal_state(project_root: Path) -> dict[str, Any]:
+    try:
+        from harness_orchestrator import list_sessions  # noqa: E402
+        from harness_universal_config import diagnose_ecosystem, load_universal_config  # noqa: E402
+
+        cfg = load_universal_config(project_root)["config"]
+        key = str(project_root.resolve())
+        now_m = time.monotonic()
+        cached = _UNIVERSAL_DIAG_CACHE.get(key)
+        if cached is not None and (now_m - cached[0]) < 30.0:
+            diag = cached[1]
+        else:
+            diag = diagnose_ecosystem(project_root, config=cfg, probe_local=False, probe_version=False)
+            _UNIVERSAL_DIAG_CACHE[key] = (now_m, diag)
+        sessions = list_sessions(project_root, limit=5)
+        return {
+            "mode": str(cfg.get("mode") or "auto"),
+            "routing_strategy": str(cfg.get("routing_strategy") or "hybrid"),
+            "primary_provider": str(cfg.get("primary_provider") or ""),
+            "local_only": bool((cfg.get("privacy") or {}).get("local_only")),
+            "recommended_mode": str(diag.get("recommended_mode") or "unconfigured"),
+            "available_providers": list(diag.get("available_providers") or []),
+            "available_agents": list(diag.get("available_agents") or []),
+            "state_counts": dict(diag.get("state_counts") or {}),
+            "recent_sessions": [
+                {"session_id": s.get("session_id", ""), "status": s.get("status", ""), "completed": f"{s.get('completed_count', 0)}/{s.get('task_count', 0)}"}
+                for s in sessions
+            ],
+        }
+    except Exception:
+        return {"mode": "auto", "routing_strategy": "hybrid", "primary_provider": "", "local_only": False, "recommended_mode": "unconfigured", "available_providers": [], "available_agents": [], "state_counts": {}, "recent_sessions": []}
+
+
+def _collect_workspaces_list(project_root: Path, harness_root: Path) -> tuple[str, list[dict[str, Any]]]:
     pinned_ws = read_pinned_office_workspace()
     pinned_norm = os.path.normcase(str(pinned_ws)) if pinned_ws else ""
     cur_norm = os.path.normcase(str(project_root))
-    raw_ws_rows = read_recent_workspaces(limit=10)
     ws_seen: set[str] = set()
-    workspaces_list: list[dict[str, Any]] = []
-    for item in [
-        *raw_ws_rows,
-        {"workspace": str(project_root), "name": project_root.name or str(project_root), "updated_at": ""},
-    ]:
+    out: list[dict[str, Any]] = []
+    for item in [*read_recent_workspaces(limit=10), {"workspace": str(project_root), "name": project_root.name or str(project_root), "updated_at": ""}]:
         ws_val = str(item.get("workspace") or "").strip()
         if not ws_val:
             continue
@@ -800,107 +601,183 @@ def collect_office_state(project_root: Path, harness_root: Path) -> dict[str, An
             continue
         ws_seen.add(norm)
         try:
-            ws_live_dir = resolve_state_dir(Path(ws_res), harness_root)
-            ws_la = read_live_activity(ws_live_dir)
+            ws_la = read_live_activity(resolve_state_dir(Path(ws_res), harness_root))
             ws_live_active = bool(ws_la.get("status") in ("running", "thinking") and int(ws_la.get("stale_seconds", 999)) <= 45)
         except Exception:
             ws_live_active = False
-        workspaces_list.append(
-            {
-                "workspace": ws_res,
-                "name": str(item.get("name") or Path(ws_res).name or ws_res),
-                "updated_at": str(item.get("updated_at") or ""),
-                "active": norm == cur_norm,
-                "pinned": bool(pinned_norm and norm == pinned_norm),
-                "live_active": ws_live_active,
-            }
-        )
+        out.append({"workspace": ws_res, "name": str(item.get("name") or Path(ws_res).name or ws_res), "updated_at": str(item.get("updated_at") or ""), "active": norm == cur_norm, "pinned": bool(pinned_norm and norm == pinned_norm), "live_active": ws_live_active})
+    return (str(pinned_ws) if pinned_ws else ""), out
 
-    company_info: dict[str, Any] = {"configured": False, "name": "", "squads": [], "dept_health": []}
+
+def _seed_fallback_feed(project_root: Path, progress: dict[str, Any], progress_logs: list[str], cached_commits: list[tuple[str, str]], record_action: Any) -> None:
+    for log_ln in progress_logs[-5:]:
+        record_action(infer_role_from_text(log_ln), str(progress.get("updated") or ""), "progress", log_ln[:110], "PROGRESS.md", "Historial del repo")
+    for cdate, cmsg in cached_commits:
+        record_action(infer_role_from_text(cmsg), cdate, "commit", f"Commit: {cmsg[:85]}", "", "Historial del repo")
     try:
-        from harness_company import list_squads, read_company_context  # noqa: E402
-
-        co = read_company_context(project_root)
-        dept_health = [
-            {
-                "id": d.get("id", ""),
-                "label": d.get("label", d.get("name", "")),
-                "total": sum(1 for s in STAFF_DEFS if s.get("room") == d.get("id")),
-                "active": sum(1 for s in STAFF_DEFS if s.get("room") == d.get("id") and agent_counts.get(s["id"], 0) > 0),
-            }
-            for d in DEPARTMENTS
-        ]
-        sq_dir = project_root / "harness" / "specs" / "squads"
-        deliv_rows: list[dict[str, str]] = []
-        if sq_dir.is_dir():
-            sq_files = sorted(sq_dir.glob("*.md"), key=lambda p: p.stat().st_mtime, reverse=True)[:6]
-            deliv_rows = [{"name": p.name, "artifact": f"squad:{p.name}"} for p in sq_files]
-        company_info = {
-            "configured": bool(co.get("configured")),
-            "name": str(co.get("name") or ""),
-            "stack": str(co.get("stack") or ""),
-            "squads": list_squads(),
-            "dept_health": dept_health,
-            "deliverables": deliv_rows,
-        }
+        recent_files: list[tuple[float, Path]] = []
+        for base_sub in (project_root / "assets" / "office", project_root / "scripts", project_root):
+            if base_sub.is_dir():
+                for fp in base_sub.iterdir() if base_sub == project_root else base_sub.rglob("*"):
+                    if fp.is_file() and fp.suffix in (".py", ".html", ".css", ".js", ".md"):
+                        recent_files.append((fp.stat().st_mtime, fp))
+        for mtime, fp in sorted(recent_files, reverse=True)[:5]:
+            rel = fp.relative_to(project_root).as_posix()
+            record_action(infer_role_from_text(rel), datetime.fromtimestamp(mtime, tz=timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "workspace", f"Archivo actualizado: {rel}", rel, "Historial del repo")
     except Exception:
         pass
 
+
+def _compute_finops_and_health(
+    project_root: Path,
+    harness_root: Path,
+    state_dir: Path,
+    audit_events: list[dict[str, Any]],
+    agent_counts: dict[str, int],
+    aud: dict[str, Any],
+    live_info: dict[str, Any],
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    tier_to_model = {"T0": "Gemini 4 Hydrogen", "T1_fast": "Gemini Helium", "T1": "Gemini 4 Neon", "T2": "Gemini 4 Carbon", "T3": "Gemini 4 Carbon"}
+    roster_mix = {m: 0 for m in ("Gemini 4 Hydrogen", "Gemini Helium", "Gemini 4 Neon", "Gemini 4 Carbon")}
+    model_mix = dict(roster_mix)
+    for si in STAFF_DEFS:
+        ml = tier_to_model.get(si["tier"], "Gemini 4 Neon")
+        roster_mix[ml] = roster_mix.get(ml, 0) + 1
+        d_cnt = agent_counts.get(si["id"], 0)
+        if d_cnt > 0:
+            model_mix[ml] = model_mix.get(ml, 0) + d_cnt
+
+    test_log = state_dir / "last-test-output.log"
+    test_log_bytes = test_log.stat().st_size if test_log.is_file() else 0
+    saved_test_bytes = max(sum(int(ev.get("saved_bytes") or 0) for ev in audit_events), max(0, test_log_bytes - min(test_log_bytes, 1400)))
+    test_log_bytes = max(test_log_bytes, sum(int(ev.get("raw_bytes") or 0) for ev in audit_events))
+    static_tokens_val = total_tokens_val = potential_savings_val = 0
+    dup_plugin_active = False
+    try:
+        from harness_eco import audit_token_footprint, estimate_finops_usd  # noqa: E402
+
+        ta_live = audit_token_footprint(project_root, harness_root)
+        static_tokens_val = int(ta_live.get("workspace_tokens_per_turn") or 0)
+        total_tokens_val = int(ta_live.get("total_tokens_per_turn") or static_tokens_val)
+        potential_savings_val = int(ta_live.get("potential_savings_tokens_per_turn") or 0)
+        dup_plugin_active = bool(ta_live.get("duplicate_it_engine_lab", False))
+        usd_summary = estimate_finops_usd(project_root)
+    except Exception:
+        usd_summary = {"est_actual_usd": 0.0, "est_all_carbon_usd": 0.0, "est_saved_usd": 0.0, "routing_saved_pct": 0.0}
+
+    route_counts = aud["route_counts"]
+    real_model_runs = aud["real_model_runs"]
+    last_audit_ts = str(audit_events[-1].get("ts") or "") if audit_events else ""
+    last_live_ts = str(live_info.get("updated_at") or "")
+    live_stale = int(live_info.get("stale_seconds")) if last_live_ts else 999
+    try:
+        audit_stale = max(0, int((datetime.now(timezone.utc) - datetime.strptime(last_audit_ts, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)).total_seconds())) if last_audit_ts else 999
+    except Exception:
+        audit_stale = 999
+    stale_secs = min(live_stale, audit_stale)
+
+    finops = {
+        "roster_mix": roster_mix, "model_mix": model_mix, "real_model_runs": real_model_runs,
+        "route_model_mix": {"Gemini 4 Carbon [T2/T3]": route_counts["T2"] + route_counts["T3"], "Gemini 4 Neon [T1]": route_counts["T1"], "Gemini Helium [T1_fast]": route_counts["T1_fast"], "Gemini 4 Hydrogen [T0]": route_counts["T0"]},
+        "test_log_bytes": test_log_bytes, "saved_test_bytes": saved_test_bytes, "est_saved_tokens": saved_test_bytes // 4,
+        "static_tokens_per_turn": max(0, static_tokens_val), "total_tokens_per_turn": max(0, total_tokens_val),
+        "potential_savings_tokens_per_turn": max(0, potential_savings_val), "duplicate_plugin_active": dup_plugin_active,
+        "usd_summary": usd_summary,
+    }
+    health = {
+        "hooks_alive": bool(live_info.get("updated_at") or audit_events) and stale_secs <= 300,
+        "stale_seconds": stale_secs,
+        "last_event_ts": last_audit_ts if (last_audit_ts and audit_stale <= live_stale) else (last_live_ts or last_audit_ts),
+        "route_counts": route_counts,
+        "recent_routes": list(reversed(aud["recent_routes"][-6:])),
+        "real_subagent_runs": sum(v for k, v in real_model_runs.items() if k != "Orquestador [inherit]"),
+    }
+    return finops, health
+
+
+def collect_office_state(project_root: Path, harness_root: Path) -> dict[str, Any]:
+    project_root = project_root.resolve()
+    harness_root = harness_root.resolve()
+    state_dir = resolve_state_dir(project_root, harness_root)
+
+    progress, progress_logs = parse_progress(state_dir / "PROGRESS.md")
+    phase_num = int(progress.get("phase") or 0)
+    slug = str(progress.get("slug") or "none")
+    proj_name_raw = str(progress.get("project") or "none")
+    is_protocol_active = proj_name_raw not in ("", "none") and slug not in ("", "none")
+    git_branch, cached_commits = get_cached_git_info(project_root)
+    display_name = proj_name_raw if is_protocol_active else f"{project_root.name or 'Workspace'} · Modo Tarea Rápida"
+    live_info = read_live_activity(state_dir)
+
+    spec_dir = project_root / "harness" / "specs" / "projects" / slug
+    artifacts = [
+        {"name": fn, "exists": slug != "none" and (spec_dir / fn).is_file() and (spec_dir / fn).stat().st_size > 0, "path": str(spec_dir / fn) if slug != "none" else ""}
+        for fn in ("spec.md", "deployment.md", "plan.md", "tasks.md", "credentials.md", "test-plan.md", "runbook.md")
+    ]
+    tasks = parse_tasks(spec_dir / "tasks.md") if slug != "none" else []
+
+    audit_events: list[dict[str, Any]] = []
+    audit_file = state_dir / "audit.jsonl"
+    if audit_file.is_file():
+        for ln in audit_file.read_text(encoding="utf-8", errors="replace").splitlines()[-80:]:
+            try:
+                if ln.strip():
+                    audit_events.append(json.loads(ln))
+            except Exception:
+                pass
+
+    aud = _process_audit_events(audit_events)
+    agent_counts, activity_feed = aud["agent_counts"], aud["activity_feed"]
+    if len(activity_feed) < 6:
+        _seed_fallback_feed(project_root, progress, progress_logs, cached_commits, aud["record_action"])
+
+    last_five_agents = set(aud["recent_agents"][-5:])
+    departments_out = [
+        {**dept, "agents": [{**ag, "status": "active" if (phase_num in ag["phases"] or ag["id"] in last_five_agents) else ("standby" if agent_counts.get(ag["id"], 0) > 0 else "idle"), "dispatches": agent_counts.get(ag["id"], 0)} for ag in dept["agents"]]}
+        for dept in DEPARTMENTS
+    ]
+
+    dec_file, les_file = state_dir / "DECISIONS.md", project_root / "harness" / "feedback" / "LESSONS.md"
+    decisions = [ln[3:].strip() for ln in dec_file.read_text(encoding="utf-8", errors="replace").splitlines() if ln.startswith("## ")][-6:] if dec_file.is_file() else []
+    lessons = [ln[2:].strip() for ln in les_file.read_text(encoding="utf-8", errors="replace").splitlines() if ln.startswith("- ")][-6:] if les_file.is_file() else []
+    proj_restrict = project_root / "harness" / "restrictions" / "critical-actions.txt"
+    policy = load_policy_summary(proj_restrict if proj_restrict.is_file() else (harness_root / "harness" / "restrictions" / "critical-actions.txt"))
+    unverified_file, snapshot_file = state_dir / ".unverified", state_dir / "compact-snapshot.md"
+    unverified = unverified_file.is_file() and unverified_file.stat().st_size > 0
+    snapshot_text = snapshot_file.read_text(encoding="utf-8", errors="replace").strip() if snapshot_file.is_file() else ""
+    skills_dir = (project_root / ".agents" / "skills") if (project_root / ".agents" / "skills").is_dir() else (harness_root / "skills")
+    skills_count = len([p for p in skills_dir.iterdir() if p.is_dir()]) if skills_dir.is_dir() else 29
+    finops, health_info = _compute_finops_and_health(project_root, harness_root, state_dir, audit_events, agent_counts, aud, live_info)
+    proj_dir_root = project_root / "harness" / "specs" / "projects"
+    projects_list = [
+        {"slug": pd.name, "active": pd.name == slug, "spec": (pd / "spec.md").is_file(), "plan": (pd / "plan.md").is_file(), "tasks": (pd / "tasks.md").is_file()}
+        for pd in (sorted(p for p in proj_dir_root.iterdir() if p.is_dir()) if proj_dir_root.is_dir() else [])
+    ]
+    ws_pinned_str, workspaces_list = _collect_workspaces_list(project_root, harness_root)
+
     return {
         "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "company": company_info,
+        "company": _collect_company_state(project_root, agent_counts),
+        "universal": _collect_universal_state(project_root),
         "server_version": HARNESS_VERSION,
         "disk_version": read_disk_harness_version(harness_root),
         "workspace": str(project_root),
         "workspace_name": project_root.name or str(project_root),
-        "workspace_pinned": str(pinned_ws) if pinned_ws else "",
+        "workspace_pinned": ws_pinned_str,
         "workspaces_list": workspaces_list,
         "mode": "workspace" if (project_root / ".agents").is_dir() else "plugin",
-        "control": {
-            "work_mode": work_mode,
-            "hook_profile": hook_profile,
-            "instincts_count": instincts_total,
-            "hookify_count": len(hookify_list),
-            "instincts_list": instincts_list,
-            "hookify_list": hookify_list,
-            "checkpoints_list": list(reversed(checkpoints_list)),
-        },
+        "control": _collect_control_state(project_root),
         "projects_list": projects_list,
-        "project": {
-            "name": proj_name_raw,
-            "display_name": display_name,
-            "is_protocol_active": is_protocol_active,
-            "branch": git_branch,
-            "slug": slug,
-            "phase": phase_num,
-            "phase_status": progress.get("phase_status", "idle"),
-            "gates": progress.get("gates", {}),
-            "next": progress.get("next", ""),
-            "updated": progress.get("updated", ""),
-            "logs": progress_logs,
-        },
+        "project": {"name": proj_name_raw, "display_name": display_name, "is_protocol_active": is_protocol_active, "branch": git_branch, "slug": slug, "phase": phase_num, "phase_status": progress.get("phase_status", "idle"), "gates": progress.get("gates", {}), "next": progress.get("next", ""), "updated": progress.get("updated", ""), "logs": progress_logs},
         "live": live_info,
         "phases": PHASES_META,
         "departments": departments_out,
-        "staff": build_staff_profiles(agent_counts, agent_actions, agent_last_model, agent_last_effort),
+        "staff": build_staff_profiles(agent_counts, aud["agent_actions"], aud["agent_last_model"], aud["agent_last_effort"]),
         "artifacts": artifacts,
         "tasks": tasks,
         "audit": list(reversed(audit_events[-35:])),
         "activity_feed": list(reversed(activity_feed[-20:])),
-        "metrics": {
-            "skills_count": skills_count,
-            "subagents_count": sum(1 for s in STAFF_DEFS if s.get("kind") == "subagent"),
-            "roles_count": sum(1 for s in STAFF_DEFS if s.get("kind") == "role"),
-            "staff_count": len(STAFF_DEFS),
-            "policy_total": policy["total"],
-            "policy_deny": policy["deny"],
-            "policy_ask": policy["ask"],
-            "guard_blocks": guard_blocks,
-            "guard_asks": guard_asks,
-            "commands_ok": commands_ok,
-            "agent_runs": sum(agent_counts.values()),
-            "unverified": unverified,
-        },
+        "metrics": {"skills_count": skills_count, "subagents_count": sum(1 for s in STAFF_DEFS if s.get("kind") == "subagent"), "roles_count": sum(1 for s in STAFF_DEFS if s.get("kind") == "role"), "staff_count": len(STAFF_DEFS), "policy_total": policy["total"], "policy_deny": policy["deny"], "policy_ask": policy["ask"], "guard_blocks": aud["guard_blocks"], "guard_asks": aud["guard_asks"], "commands_ok": aud["commands_ok"], "agent_runs": sum(agent_counts.values()), "unverified": unverified},
         "finops": finops,
         "runtime_telemetry": _get_cached_runtime_telemetry(),
         "health": health_info,
@@ -908,11 +785,7 @@ def collect_office_state(project_root: Path, harness_root: Path) -> dict[str, An
         "decisions": decisions,
         "lessons": lessons,
         "snapshot": snapshot_text,
-        "active_run": (
-            __import__("harness_runs").get_active_run(project_root)
-            if (project_root / "harness" / "state" / "runs.jsonl").is_file()
-            else None
-        ),
+        "active_run": (__import__("harness_runs").get_active_run(project_root) if (project_root / "harness" / "state" / "runs.jsonl").is_file() else None),
     }
 
 

@@ -491,6 +491,127 @@ def _result(
     }
 
 
+def _op_universal_diagnose(project_root: Path, harness_root: Path, args: dict[str, Any], default_include_ollama: bool) -> dict[str, Any]:
+    from harness_universal_config import diagnose_ecosystem  # noqa: E402
+
+    rep = diagnose_ecosystem(project_root, probe_local=bool(args.get("probe_local", False)), probe_version=False)
+    txt = f"Mode={rep['recommended_mode']} | Providers={len(rep['available_providers'])} | Agents={len(rep['available_agents'])}"
+    return _result(rep, txt, is_error=False, http_status=200)
+
+
+def _op_set_universal_config(project_root: Path, harness_root: Path, args: dict[str, Any], default_include_ollama: bool) -> dict[str, Any]:
+    from harness_universal_config import update_universal_config  # noqa: E402
+
+    updates: dict[str, Any] = {}
+    if args.get("mode"):
+        updates["mode"] = str(args["mode"]).strip().lower()
+    if args.get("strategy") or args.get("routing_strategy"):
+        updates["routing_strategy"] = str(args.get("strategy") or args.get("routing_strategy")).strip().lower()
+    if "primary_provider" in args:
+        updates["primary_provider"] = str(args.get("primary_provider") or "").strip().lower()
+    if "local_only" in args:
+        updates["privacy"] = {"local_only": bool(args["local_only"]), "allow_remote_cloud": not bool(args["local_only"])}
+    scope = str(args.get("scope") or "project")
+    rep = update_universal_config(project_root, updates, scope=scope)
+    txt = f"Universal config updated ({scope}): {list(updates.keys())}" if rep.get("ok") else str(rep.get("error"))
+    return _result(rep, txt, is_error=not rep.get("ok"))
+
+
+def _op_orchestrate_workflow(project_root: Path, harness_root: Path, args: dict[str, Any], default_include_ollama: bool) -> dict[str, Any]:
+    from harness_orchestrator import run_adaptive_workflow  # noqa: E402
+
+    obj = str(args.get("objective") or args.get("target") or "Verify workspace").strip()
+    wf_ovr: dict[str, Any] = {}
+    if args.get("mode"):
+        wf_ovr["mode"] = str(args["mode"]).strip().lower()
+    if args.get("strategy"):
+        wf_ovr["routing_strategy"] = str(args["strategy"]).strip().lower()
+    rep = run_adaptive_workflow(
+        project_root,
+        obj,
+        workflow_overrides=wf_ovr or None,
+        dry_run=bool(args.get("dry_run", True)),
+    )
+    txt = f"Workflow {rep.get('session_id', '-')}: {rep.get('status')} ({rep.get('mode')}/{rep.get('strategy')})"
+    return _result(rep, txt, is_error=not rep.get("ok"), http_status=200)
+
+
+def _op_open_or_state(name: str, pr: Path, hr: Path, args: dict[str, Any], inc: bool) -> dict[str, Any]:
+    state, summary = op_get_state(pr, hr)
+    meta = {"ui": {"resourceUri": "ui://it-engine-lab/office.html"}} if name == "open_virtual_office" else None
+    return _result(state, summary, http_status=200, meta=meta)
+
+
+def _op_detect_runtimes_wrap(pr: Path, hr: Path, args: dict[str, Any], inc: bool) -> dict[str, Any]:
+    rep = op_detect_runtimes(include_ollama=bool(args.get("include_ollama", inc)))
+    live = rep.get("antigravity_live") or {}
+    txt = f"Runtimes: {', '.join(rep.get('installed_ids') or []) or 'none'} | Live model: {live.get('active_model_display', 'Sin detectar')} | Cache hit: {live.get('cache_hit_pct', 0)}%"
+    return _result(rep, txt, is_error=False, http_status=200)
+
+
+def _op_read_artifact_wrap(pr: Path, hr: Path, args: dict[str, Any], inc: bool) -> dict[str, Any]:
+    rep = read_whitelisted_artifact(pr, str(args.get("name") or ""))
+    if not rep.get("ok"):
+        return _result(rep, str(rep.get("error") or "Error"), is_error=True, http_status=400)
+    return _result(rep, f"{rep['name']} ({rep['lines']} lines)", http_status=200)
+
+
+def _op_export_squad_wrap(pr: Path, hr: Path, args: dict[str, Any], inc: bool) -> dict[str, Any]:
+    sc, rep = op_export_squad_deliverable(pr, str(args.get("file") or ""))
+    return _result(rep, f"Squad export: {rep.get('path') or rep.get('error')}", is_error=(sc >= 400), http_status=sc)
+
+
+def _op_token_audit_wrap(pr: Path, hr: Path, args: dict[str, Any], inc: bool) -> dict[str, Any]:
+    rep = op_token_audit(pr, hr)
+    txt = f"Token Audit: ~{rep['total_tokens_per_turn']} tok/turn (workspace ~{rep['workspace_tokens_per_turn']}, plugins ~{rep['plugins_tokens_per_turn']}, potential savings ~{rep['potential_savings_tokens_per_turn']} tok/turn)"
+    return _result(rep, txt, http_status=200)
+
+
+def _op_checkpoint_wrap(pr: Path, hr: Path, args: dict[str, Any], inc: bool) -> dict[str, Any]:
+    rep, txt = op_checkpoint(pr, hr, action=str(args.get("action") or "list"), name=str(args.get("name") or ""))
+    return _result(rep, txt, is_error=not rep.get("ok"))
+
+
+def _op_instincts_wrap(pr: Path, hr: Path, args: dict[str, Any], inc: bool) -> dict[str, Any]:
+    rep, txt = op_manage_instincts(
+        pr,
+        action=str(args.get("action") or "list"),
+        instinct_id=str(args.get("id") or ""),
+        trigger=str(args.get("trigger") or ""),
+        rule=str(args.get("rule") or args.get("action_text") or ""),
+        domain=str(args.get("domain") or "workflow"),
+    )
+    return _result(rep, txt, is_error=not rep.get("ok"))
+
+
+_OP_DISPATCH: dict[str, Any] = {
+    "open_virtual_office": lambda pr, hr, a, inc: _op_open_or_state("open_virtual_office", pr, hr, a, inc),
+    "office_get_state": lambda pr, hr, a, inc: _op_open_or_state("office_get_state", pr, hr, a, inc),
+    "office_run_doctor": lambda pr, hr, a, inc: (lambda r: _result(r, r["output"], is_error=not r["ok"], http_status=200))(run_office_doctor(pr, hr)),
+    "office_run_gate_check": lambda pr, hr, a, inc: (lambda r: _result(r, f"Gate Check ({r['project']}): {r['passed']} PASS, {r['failed']} FAIL", http_status=200))(op_run_gate_check(pr)),
+    "office_token_audit": _op_token_audit_wrap,
+    "office_generate_handoff": lambda pr, hr, a, inc: (lambda r: _result(r, f"Handoff generated: {r['path']} ({r['lines']} lines, ~{r['est_tokens']} tok)", http_status=200))(op_generate_handoff(pr, hr)),
+    "office_test_guard": lambda pr, hr, a, inc: (lambda r: _result(r, f"Guard [{r['decision']}]: {r['reason']}", http_status=200))(run_office_guard_test(pr, hr, str(a.get("command") or ""))),
+    "office_read_artifact": _op_read_artifact_wrap,
+    "office_copy_text": lambda pr, hr, a, inc: (lambda r: _result(r, "Copied" if r.get("ok") else str(r.get("error") or "Copy failed"), is_error=not r.get("ok"), http_status=200))(copy_text_to_os_clipboard(str(a.get("text") or ""))),
+    "office_switch_project": lambda pr, hr, a, inc: (lambda r: _result(r, f"Switched to {r['active']}" if r.get("ok") else str(r.get("error") or "Switch failed"), is_error=not r.get("ok")))(switch_office_project(pr, str(a.get("slug") or ""))),
+    "office_export_report": lambda pr, hr, a, inc: (lambda r: _result(r, f"Report written -> {r.get('path')}" if r.get("ok") else "Report failed", is_error=not r.get("ok"), http_status=200))(export_office_report(pr, hr)),
+    "office_run_audit": lambda pr, hr, a, inc: (lambda r: _result(r, f"Harness Audit: {r['overall_score']}/{r['max_score']} ({r['pct']}% · Grade {r['grade']})", http_status=200))(op_run_audit(pr, hr)),
+    "office_set_mode": lambda pr, hr, a, inc: (lambda r: _result(r, f"Work mode -> {r.get('mode')}" if r.get("ok") else str(r.get("error")), is_error=not r.get("ok")))(op_set_mode(pr, str(a.get("mode") or "auto"))),
+    "office_set_hook_profile": lambda pr, hr, a, inc: (lambda r: _result(r, f"Hook profile -> {r.get('profile')}" if r.get("ok") else str(r.get("error")), is_error=not r.get("ok")))(op_set_hook_profile(pr, str(a.get("profile") or "standard"))),
+    "office_checkpoint": _op_checkpoint_wrap,
+    "office_manage_instincts": _op_instincts_wrap,
+    "office_detect_runtimes": _op_detect_runtimes_wrap,
+    "office_run_squad": lambda pr, hr, a, inc: (lambda r: _result(r, f"Squad {r.get('squad')}: {r.get('deliverable_rel')}" if r.get("ok") else str(r.get("error")), is_error=not r.get("ok")))(op_run_squad(pr, squad=str(a.get("squad") or "proposal"), target=str(a.get("target") or "demo"), apply=bool(a.get("apply", True)))),
+    "office_set_company": lambda pr, hr, a, inc: (lambda r: _result(r, f"Company saved: {a.get('name')}" if r.get("ok") else str(r.get("error")), is_error=not r.get("ok")))(op_set_company(pr, name=str(a.get("name") or ""), stack=str(a.get("stack") or ""), value_prop=str(a.get("value_prop") or ""))),
+    "office_run_action": lambda pr, hr, a, inc: (lambda r: _result(r, f"Run {a.get('run_id')}: {a.get('action')}" if r.get("ok") else str(r.get("error")), is_error=not r.get("ok")))(op_run_action(pr, run_id=str(a.get("run_id") or ""), action=str(a.get("action") or "pause"))),
+    "office_export_squad_deliverable": _op_export_squad_wrap,
+    "office_universal_diagnose": _op_universal_diagnose,
+    "office_set_universal_config": _op_set_universal_config,
+    "office_orchestrate_workflow": _op_orchestrate_workflow,
+}
+
+
 def execute_office_operation(
     name: str,
     args: dict[str, Any],
@@ -499,160 +620,25 @@ def execute_office_operation(
     harness_root: Path | None = None,
     default_include_ollama: bool = True,
 ) -> dict[str, Any]:
-    """Execute one internal Office operation and return a normalized transport-neutral result."""
+    """Execute one internal Office operation via flat dispatch table (transport-neutral)."""
     if name == "office_select_workspace":
         ws_sel = str(args.get("workspace_path") or args.get("workspace") or "").strip() or None
         rep = op_select_workspace(ws_sel)
-        summary = (
-            f"Office workspace mode -> {rep.get('mode')} ({rep.get('workspace') or 'auto'})"
-            if rep.get("ok")
-            else str(rep.get("error") or "Workspace switch failed")
-        )
+        summary = f"Office workspace mode -> {rep.get('mode')} ({rep.get('workspace') or 'auto'})" if rep.get("ok") else str(rep.get("error") or "Workspace switch failed")
         return _result(rep, summary, is_error=not rep.get("ok"))
 
+    handler = _OP_DISPATCH.get(name)
+    if handler is None:
+        return {
+            "known": False,
+            "ok": False,
+            "is_error": True,
+            "http_status": 404,
+            "summary": f"Unknown tool: {name}",
+            "data": {"ok": False, "error": f"Unknown tool: {name}"},
+            "meta": None,
+        }
     if project_root is None or harness_root is None:
         ws_arg = str(args.get("workspace_path") or "").strip() or None
         project_root, harness_root = find_roots(ws_arg, follow_active=(ws_arg is None))
-
-    if name in ("open_virtual_office", "office_get_state"):
-        state, summary = op_get_state(project_root, harness_root)
-        meta = {"ui": {"resourceUri": "ui://it-engine-lab/office.html"}} if name == "open_virtual_office" else None
-        return _result(state, summary, http_status=200, meta=meta)
-
-    if name == "office_run_doctor":
-        rep = run_office_doctor(project_root, harness_root)
-        return _result(rep, rep["output"], is_error=not rep["ok"], http_status=200)
-
-    if name == "office_run_gate_check":
-        report = op_run_gate_check(project_root)
-        summary = f"Gate Check ({report['project']}): {report['passed']} PASS, {report['failed']} FAIL"
-        return _result(report, summary, http_status=200)
-
-    if name == "office_token_audit":
-        rep = op_token_audit(project_root, harness_root)
-        summary = (
-            f"Token Audit: ~{rep['total_tokens_per_turn']} tok/turn "
-            f"(workspace ~{rep['workspace_tokens_per_turn']}, plugins ~{rep['plugins_tokens_per_turn']}, "
-            f"potential savings ~{rep['potential_savings_tokens_per_turn']} tok/turn)"
-        )
-        return _result(rep, summary, http_status=200)
-
-    if name == "office_generate_handoff":
-        rep = op_generate_handoff(project_root, harness_root)
-        summary = f"Handoff generated: {rep['path']} ({rep['lines']} lines, ~{rep['est_tokens']} tok)"
-        return _result(rep, summary, http_status=200)
-
-    if name == "office_test_guard":
-        rep = run_office_guard_test(project_root, harness_root, str(args.get("command") or ""))
-        summary = f"Guard [{rep['decision']}]: {rep['reason']}"
-        return _result(rep, summary, http_status=200)
-
-    if name == "office_read_artifact":
-        rep = read_whitelisted_artifact(project_root, str(args.get("name") or ""))
-        if not rep.get("ok"):
-            return _result(rep, str(rep.get("error") or "Error"), is_error=True, http_status=400)
-        return _result(rep, f"{rep['name']} ({rep['lines']} lines)", http_status=200)
-
-    if name == "office_copy_text":
-        rep = copy_text_to_os_clipboard(str(args.get("text") or ""))
-        summary = "Copied" if rep.get("ok") else str(rep.get("error") or "Copy failed")
-        return _result(rep, summary, is_error=not rep.get("ok"), http_status=200)
-
-    if name == "office_switch_project":
-        rep = switch_office_project(project_root, str(args.get("slug") or ""))
-        summary = f"Switched to {rep['active']}" if rep.get("ok") else str(rep.get("error") or "Switch failed")
-        return _result(rep, summary, is_error=not rep.get("ok"))
-
-    if name == "office_export_report":
-        rep = export_office_report(project_root, harness_root)
-        summary = f"Report written -> {rep.get('path')}" if rep.get("ok") else "Report failed"
-        return _result(rep, summary, is_error=not rep.get("ok"), http_status=200)
-
-    if name == "office_run_audit":
-        rep = op_run_audit(project_root, harness_root)
-        summary = f"Harness Audit: {rep['overall_score']}/{rep['max_score']} ({rep['pct']}% · Grade {rep['grade']})"
-        return _result(rep, summary, http_status=200)
-
-    if name == "office_set_mode":
-        rep = op_set_mode(project_root, str(args.get("mode") or "auto"))
-        summary = f"Work mode -> {rep.get('mode')}" if rep.get("ok") else str(rep.get("error"))
-        return _result(rep, summary, is_error=not rep.get("ok"))
-
-    if name == "office_set_hook_profile":
-        rep = op_set_hook_profile(project_root, str(args.get("profile") or "standard"))
-        summary = f"Hook profile -> {rep.get('profile')}" if rep.get("ok") else str(rep.get("error"))
-        return _result(rep, summary, is_error=not rep.get("ok"))
-
-    if name == "office_checkpoint":
-        rep, txt = op_checkpoint(
-            project_root,
-            harness_root,
-            action=str(args.get("action") or "list"),
-            name=str(args.get("name") or ""),
-        )
-        return _result(rep, txt, is_error=not rep.get("ok"))
-
-    if name == "office_manage_instincts":
-        rep, txt = op_manage_instincts(
-            project_root,
-            action=str(args.get("action") or "list"),
-            instinct_id=str(args.get("id") or ""),
-            trigger=str(args.get("trigger") or ""),
-            rule=str(args.get("rule") or args.get("action_text") or ""),
-            domain=str(args.get("domain") or "workflow"),
-        )
-        return _result(rep, txt, is_error=not rep.get("ok"))
-
-    if name == "office_detect_runtimes":
-        rep = op_detect_runtimes(include_ollama=bool(args.get("include_ollama", default_include_ollama)))
-        live = rep.get("antigravity_live") or {}
-        txt = (
-            f"Runtimes: {', '.join(rep.get('installed_ids') or []) or 'none'} | "
-            f"Live model: {live.get('active_model_display', 'Sin detectar')} | "
-            f"Cache hit: {live.get('cache_hit_pct', 0)}%"
-        )
-        return _result(rep, txt, is_error=False, http_status=200)
-
-    if name == "office_run_squad":
-        rep = op_run_squad(
-            project_root,
-            squad=str(args.get("squad") or "proposal"),
-            target=str(args.get("target") or "demo"),
-            apply=bool(args.get("apply", True)),
-        )
-        txt = f"Squad {rep.get('squad')}: {rep.get('deliverable_rel')}" if rep.get("ok") else str(rep.get("error"))
-        return _result(rep, txt, is_error=not rep.get("ok"))
-
-    if name == "office_set_company":
-        rep = op_set_company(
-            project_root,
-            name=str(args.get("name") or ""),
-            stack=str(args.get("stack") or ""),
-            value_prop=str(args.get("value_prop") or ""),
-        )
-        txt = f"Company saved: {args.get('name')}" if rep.get("ok") else str(rep.get("error"))
-        return _result(rep, txt, is_error=not rep.get("ok"))
-
-    if name == "office_run_action":
-        rep = op_run_action(
-            project_root,
-            run_id=str(args.get("run_id") or ""),
-            action=str(args.get("action") or "pause"),
-        )
-        txt = f"Run {args.get('run_id')}: {args.get('action')}" if rep.get("ok") else str(rep.get("error"))
-        return _result(rep, txt, is_error=not rep.get("ok"))
-
-    if name == "office_export_squad_deliverable":
-        status_code, rep = op_export_squad_deliverable(project_root, str(args.get("file") or ""))
-        txt = f"Squad export: {rep.get('path') or rep.get('error')}"
-        return _result(rep, txt, is_error=(status_code >= 400), http_status=status_code)
-
-    return {
-        "known": False,
-        "ok": False,
-        "is_error": True,
-        "http_status": 404,
-        "summary": f"Unknown tool: {name}",
-        "data": {"ok": False, "error": f"Unknown tool: {name}"},
-        "meta": None,
-    }
+    return handler(project_root, harness_root, args, default_include_ollama)

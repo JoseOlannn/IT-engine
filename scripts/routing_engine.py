@@ -396,7 +396,7 @@ def _write_json_atomic(path: Path, payload: Any) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.parent / f".{path.name}.tmp.{os.getpid()}"
     try:
-        tmp.write_text(json.dumps(payload, ensure_ascii=True), encoding="utf-8")
+        tmp.write_text(json.dumps(payload, ensure_ascii=True), encoding="utf-8", newline="\n")
         os.replace(tmp, path)
     finally:
         if tmp.exists():

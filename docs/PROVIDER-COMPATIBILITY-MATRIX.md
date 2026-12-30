@@ -13,7 +13,7 @@ Clasificación honesta por tipo de integración y nivel real de verificación en
 | `openrouter` | Gateway | `openai_chat` | Sí / Sí | Contrato declarativo |
 | `huggingface` | Gateway | `openai_chat` | Sí / Sí | Contrato declarativo |
 | `azure_ai` | Cloud Enterprise | `openai_chat` (`api-key`) | Sí / Sí | Verificado en *loopback* HTTP |
-| `aws_bedrock` | Cloud Enterprise | `aws_converse` | No / No | **`incompatible`** en cliente stdlib (requiere SigV4) |
+| `aws_bedrock` | Cloud Enterprise | `aws_converse` (SigV4 stdlib) | No / Sí | Verificado en *loopback* HTTP (`AWS4-HMAC-SHA256`); sin clave real en host |
 | `ollama` | Local | `ollama_api` | Sí / Secuencial | Verificado en *loopback* HTTP; daemon no activo en host |
 | `lm_studio` | Local | `openai_chat` | Sí / Secuencial | Probe *loopback* verificado; daemon no activo en host |
 | `openai_compatible` | Gateway | `openai_chat` | Sí / Sí | Contrato configurable |

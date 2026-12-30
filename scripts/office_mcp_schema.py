@@ -33,6 +33,7 @@ _COMPACT_MAP: dict[str, dict[str, str]] = {
         "set_mode": "office_set_mode",
         "set_hook_profile": "office_set_hook_profile",
         "set_company": "office_set_company",
+        "set_universal_config": "office_set_universal_config",
     },
     "office_action": {
         "generate_handoff": "office_generate_handoff",
@@ -40,6 +41,7 @@ _COMPACT_MAP: dict[str, dict[str, str]] = {
         "checkpoint": "office_checkpoint",
         "manage_instincts": "office_manage_instincts",
         "run_squad": "office_run_squad",
+        "orchestrate_workflow": "office_orchestrate_workflow",
     },
     "office_audit": {
         "run_doctor": "office_run_doctor",
@@ -48,6 +50,7 @@ _COMPACT_MAP: dict[str, dict[str, str]] = {
         "test_guard": "office_test_guard",
         "run_audit": "office_run_audit",
         "detect_runtimes": "office_detect_runtimes",
+        "universal_diagnose": "office_universal_diagnose",
     },
 }
 

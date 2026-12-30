@@ -331,8 +331,8 @@ def build_integration_catalog(
         pid = str(pr["id"])
         caps = list(_PROVIDER_DEFAULT_CAPS.get(proto, ("text", "code")))
         if proto == "aws_converse":
-            status = "incompatible"
-            limits = ["Requires AWS SigV4 signing (not supported by stdlib HTTP client)"]
+            status = "available" if pr.get("configured") else "unavailable"
+            limits = ["Requires AWS_REGION, AWS_ACCESS_KEY_ID & AWS_SECRET_ACCESS_KEY (SigV4 stdlib)"] if status != "available" else ["Non-streaming Converse API"]
         elif kind == "local":
             prb = local_probes.get(pid)
             if probe_local and isinstance(prb, dict) and prb.get("reachable"):

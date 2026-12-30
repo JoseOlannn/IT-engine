@@ -1,12 +1,12 @@
 <div align="center">
 
 <a href="https://github.com/JoseOlannn/IT-engine">
-  <img src="assets/banner.svg" alt="IT Engine Lab v8.2.0 — Warm Editorial Craft Studio" width="100%" />
+  <img src="assets/banner.svg" alt="IT Engine Lab v8.3.0 — Warm Editorial Craft Studio" width="100%" />
 </a>
 
 <br /><br />
 
-[![Release](https://img.shields.io/badge/version-v8.2.0-5A9446?style=for-the-badge)](https://github.com/JoseOlannn/IT-engine)
+[![Release](https://img.shields.io/badge/version-v8.3.0-5A9446?style=for-the-badge)](https://github.com/JoseOlannn/IT-engine)
 [![CI](https://img.shields.io/github/actions/workflow/status/JoseOlannn/IT-engine/ci.yml?branch=main&style=for-the-badge&label=CI)](https://github.com/JoseOlannn/IT-engine/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-18181b?style=for-the-badge)](LICENSE)
 [![Python 3.11+ Stdlib](https://img.shields.io/badge/python-3.11%2B%20stdlib-334155?style=for-the-badge)](#requisitos-e-instalación)
@@ -365,7 +365,8 @@ python scripts/harness_cli.py install-git-hooks                    # Instalar pr
 2. **Añadir un rol o skill nuevo:** crea `.agents/skills/<nombre>/SKILL.md` (o registra en `scripts/extra_pack_v4.py`), añádelo al roster de `scripts/office_data.py` + `assets/office/js/roster.js` + `assets/office/js/config.js`, y ejecuta `python scripts/install_antigravity.py --test` para comprobar paridad 1-a-1 y distancia `>= 1.1`.
 3. **Añadir reglas a `scripts/routing_engine.py`:** todas las interfaces (`agy_hooks_src.py`, `harness_cli.py`, `office_data.py`) heredan automáticamente cualquier ajuste al estar centralizado.
 
-### Changelog Resumido (`v4.1` → `v8.2`, detalle completo en [`CHANGELOG.md`](CHANGELOG.md))
+### Changelog Resumido (`v4.1` → `v8.3`, detalle completo en [`CHANGELOG.md`](CHANGELOG.md))
+- **`v8.3.0` (Universal AI Platform, Real CI Fixes & P2 Closure)**: Fases 4A–7 integradas (multiplataforma 5 familias Linux, adaptadores 5 capas + Windsurf, cliente HTTP multiprotocolo + **AWS Bedrock SigV4 stdlib**, orquestador multi-agente DAG con memoria privada/conflictos/resume, 7 adaptadores CLI externos, config universal 6 niveles + router 8 estrategias + benchmarks de equivalencia), builder `--standalone` sin clon externo, panel **Universal AI** en Oficina Virtual, fixes reales de CI en `macos-latest` y `opensuse/leap:15.6` (`PYTHONUTF8=1`), 26/26 `write_text()` con LF explícito y refactorización de complejidad en `execute_office_operation`/`evaluate_gates`/`collect_office_state`.
 - **`v8.2.0` (Ultra-Eco v4 · Guardrail `force_ask`, AST Slice, Pruning Reversible & MCP Compacto)**: guardrail `force_ask` en `read_file` para lecturas grandes sin rango (`>400L`/`>45KB`/lockfiles/CSV/logs), `it-engine slice --outline|--symbol|--range`, pruning reversible a `.agents/skills.archived/` + `--restore`, **4 dispatchers MCP compactos** (`office_view`, `office_state`, `office_action`, `office_audit`; `-80%` tools, `-60.8%` schema `5,968 B -> 2,339 B`, `20` handlers internos preservados; `IT_ENGINE_LAB_MCP_COMPACT=0` modo legacy), `impact --context-pack`, colapso de stacktraces / `git diff` >12KB, higiene de Prompt Cache (`SessionStart`→`PreInvocation`) y `token-audit` completo + `eco --compare`. *(Baseline inmutable guardado en `harness/benchmarks/baseline-v8.1.1.json`.)*
 - **`v8.1.1` (Maintenance Release · Windows CI LF & `exec-test` Process-Tree/Pipe Hygiene)**: Win32 Job Object (`KILL_ON_JOB_CLOSE`) y gestión POSIX de grupos de procesos en `exec-test`, corrección de pipes heredados, Test #26 de regresión y normalización EOL (`* text=auto eol=lf`) en `.gitattributes`.
 - **`v8.1.0` (Robustez · Evidence v2.1, Intel v2 & Impact, Data Lab Streaming & Docs Audit)**: **Evidence Engine v2.1** con SHA completo de `HEAD`, huella SHA-256 real del contenido staged/unstaged/untracked (excluyendo `harness/state/`) y estados `valid`/`stale`/`unverifiable`; **Project Intel v2** (detección de 12 frameworks + imports JS/TS con aliases `tsconfig`/`jsconfig`/framework) y **`it-engine impact <archivo>`** (dependientes confirmados/inferidos/desconocidos y tests candidatos, explícitamente no exhaustivo); **Data Lab streaming** para CSV/TSV/JSON/JSONL con `MAX_EXACT_DISTINCT = 10_000` y hashes SHA-256 acotados; `audit_docs_consistency()` endurecido + validación cruzada `README`/`CHANGELOG`/inventario; recorte de tail de `exec-test` a 10 líneas cuando `rc == 0` sin errores. *(Backlog futuro `v8.2.0` Ultra-Eco v4: guardrail de lecturas grandes, AST slice, pruning real de skills, consolidación MCP, Context Pack, compresión general, Prompt Cache y ampliación de `token-audit`.)*
@@ -412,7 +413,7 @@ python scripts/harness_cli.py install-git-hooks                    # Instalar pr
 │   ├── harness/                        # Protocolo SDD, routing.yaml, company/BRAND-CONTEXT.md, guardrails y estado
 ├── plugin/it-engine-lab/           # Paquete autocontenido distribuible para Antigravity Plugin Manager
 ├── scripts/
-│   ├── harness_meta.py             # SSOT de versión (8.2.0), perfiles (+ .harness-profile.json) y sync/drift SHA-256
+│   ├── harness_meta.py             # SSOT de versión (8.3.0), perfiles (+ .harness-profile.json) y sync/drift SHA-256
 │   ├── harness_doctor.py           # Inventario real, audit_docs_consistency() y doctor --deep
 │   ├── harness_evidence.py         # Evidence Engine v2.1 (SHA completo + huella SHA-256 worktree + valid/stale/unverifiable)
 │   ├── harness_runs.py             # Task Graph DAG, Run Ledger y aprobaciones SHA-256

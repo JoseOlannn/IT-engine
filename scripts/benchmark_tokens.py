@@ -184,7 +184,7 @@ def measure_exec_test() -> dict[str, Any]:
             )
             + "\n",
             encoding="utf-8",
-        )
+         newline="\n")
         env = os.environ.copy()
         env["IT_ENGINE_LAB_AUDIT"] = "0"
 

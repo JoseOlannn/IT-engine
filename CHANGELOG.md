@@ -2,6 +2,21 @@
 
 All notable changes to **IT Engine Lab** are documented in this file.
 
+## [8.3.0] - 2026-12-30
+### Added & Improved (Universal AI Platform, Real CI Fixes & P2 Closure)
+- **Fases 4A–4C — Multiplatform & Universal AI Ecosystem**: Added multi-distro/libc/init/desktop/headless detection (`runtime_detector.py`, `it-engine platform`), 5-layer decoupled adapter registry (`harness_adapters.py`: 11 providers, 6 agents, 5 IDEs incl. Windsurf, 5 protocols), Windsurf bridge (`.windsurf/`), real stdlib HTTP client (`harness_provider_client.py`), and CI matrices for Ubuntu/Windows/macOS + 5 Linux families (`debian`, `fedora`, `arch`, `opensuse`, `alpine`).
+- **Fase 5 — Multi-Agent Runtime (`harness_orchestrator.py`)**: Added validated DAG orchestration with parallel `ThreadPoolExecutor` waves, typed secret-redacted `MessageBus`, project-isolated shared memory, allowlist/path-jail tool execution, SHA-256 Art. III approvals, append-only `orchestration.jsonl` ledger, and `it-engine orchestrate`.
+- **Fase 6 — External Agent Runtime (`harness_agent_runtime.py`)**: Added 7 official external adapters (`codex_cli`, `claude_code`, `gemini_cli`, `antigravity_cli`, `cursor_agent`, `vscode_cli`, `windsurf_ide`), executable allowlist, `shell=False` (+ Windows `.cmd`/`.bat` CR/LF fix), tree-kill termination, prompt-injection defense (`[UNTRUSTED_EXTERNAL_DATA]`), private per-agent memory, conflict detection, `resume_session_id` recovery, `inspect_session`, and `it-engine agents`.
+- **Fase 7 — Universal Configuration, Adaptive Routing & Benchmarks (`harness_universal_config.py`, `harness_benchmarks.py`)**: Added 6-level config precedence (`defaults < global < project < project_local < workflow < task`), secret-free `credential_refs` validation, 6-state diagnostics, 8 routing strategies with privacy/authorization/idempotency gates, provider-agnostic workflows (`analyze -> plan -> execute -> verify -> report`), equivalence benchmarks (`measured`/`estimated`/`unavailable`), `it-engine config` / `orchestrate workflow` / `benchmark equivalence`, and 5 user guides.
+- **Pure-Stdlib AWS Bedrock SigV4 (`harness_provider_client.py`)**: Implemented `_sign_aws_sigv4()` using stdlib `hmac`/`hashlib` for Bedrock Converse API (`POST /model/<id>/converse`), moving `aws_bedrock` from `incompatible` to supported (`available` when `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` are set).
+- **Standalone Self-Contained Builder (`build_antigravity_harness.py --standalone`)**: Rebuilds `AGENTS.md`, scripts, assets, `inventory.txt`, Multi-IDE bridges, templates, and `plugin/it-engine-lab/` without requiring the external `it-engine-lab/` upstream clone.
+- **Virtual Office Universal AI Panel**: Added compact `universal` state in `office_data.py`, 3 operations inside existing compact dispatchers (`office_universal_diagnose`, `office_set_universal_config`, `office_orchestrate_workflow` — keeping exact **4 compact / 20 legacy** MCP tools and **19 Office files < 220L**), HTTP routes `/api/universal/*`, and mode/workflow controls in `assets/office/js/ui-finops.js` + `ui-panels.js`.
+
+### Fixed (Remote CI & P2 Technical Debt Closure)
+- **macOS & openSUSE Leap 15.6 CI**: Added `PYTHONUTF8=1` in `.github/workflows/ci.yml` and safe `stdout`/`stderr` UTF-8 `reconfigure()` in `harness_cli.py`, `install_antigravity.py`, and `run_evals_offline.py`; fixed `/var` vs `/private/var` symlink comparison in `test_v6_features.py` and widened subprocess timeout/cancel timers for slower macOS runners.
+- **LF Hygiene (26/26 runtime `write_text()`)**: Added explicit `newline="\n"` to all 26 remaining runtime `write_text()` calls across 12 scripts (`0` remaining non-test).
+- **Complexity Refactoring**: Refactored `office_mcp_handlers.execute_office_operation` into `_OP_DISPATCH`, `harness_gates.evaluate_gates` into `_eval_g1_to_g4`/`_eval_g5_gate`/`_eval_g6_gate`/`_eval_g7_gate`, and `office_data.collect_office_state` into focused helpers with 100% API compatibility.
+
 ## [8.2.0] - 2026-12-21
 ### Added & Improved (Ultra-Eco v4)
 - **Immutable Baseline (`harness/benchmarks/baseline-v8.1.1.json`)**: Captured `v8.1.1` (`b29e191`) across separated non-double-counted categories (`static_workspace`, `skill_abs_paths_overhead`, `mcp_surface`, `duplicate_and_third_party_plugins`, `dynamic_outputs`, `observed_cache_telemetry`).

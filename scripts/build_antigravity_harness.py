@@ -211,18 +211,21 @@ def build_harness_tree(dst_harness: Path, preserve_user_state: bool = False) -> 
 
 
 def build_templates(dst_templates: Path) -> None:
-    if dst_templates.exists():
-        shutil.rmtree(dst_templates)
-    shutil.copytree(UPSTREAM / "templates", dst_templates)
-    scaff = dst_templates / "project-scaffold"
-    old_claude = scaff / "CLAUDE.md"
-    if old_claude.is_file():
-        txt = old_claude.read_text(encoding="utf-8")
-        txt = txt.replace("Claude Code pointer", "Antigravity pointer")
-        txt = txt.replace("Claude cannot infer", "the agent cannot infer")
-        txt = txt.replace(".claude/", ".agents/").replace("scripts/install.sh", "scripts/install_antigravity.py")
-        (scaff / "AGENTS.md").write_text(txt, encoding="utf-8", newline="\n")
-        old_claude.unlink()
+    if (UPSTREAM / "templates").is_dir():
+        if dst_templates.exists():
+            shutil.rmtree(dst_templates)
+        shutil.copytree(UPSTREAM / "templates", dst_templates)
+        scaff = dst_templates / "project-scaffold"
+        old_claude = scaff / "CLAUDE.md"
+        if old_claude.is_file():
+            txt = old_claude.read_text(encoding="utf-8")
+            txt = txt.replace("Claude Code pointer", "Antigravity pointer")
+            txt = txt.replace("Claude cannot infer", "the agent cannot infer")
+            txt = txt.replace(".claude/", ".agents/").replace("scripts/install.sh", "scripts/install_antigravity.py")
+            (scaff / "AGENTS.md").write_text(txt, encoding="utf-8", newline="\n")
+            old_claude.unlink()
+    if not dst_templates.is_dir():
+        return
     for tf in dst_templates.rglob("*"):
         if tf.is_file() and (tf.suffix.lower() in {".md", ".txt", ".yaml", ".yml", ".json", ".py", ".sh", ".example"} or tf.name in {".gitignore", ".env.example"}):
             raw = tf.read_bytes()
@@ -303,7 +306,7 @@ def build_inventory_file() -> None:
     )
 
 
-def build_plugin_bundle() -> None:
+def build_plugin_bundle(*, standalone: bool = False) -> None:
     if PLUGIN_DIR.exists():
         shutil.rmtree(PLUGIN_DIR)
     PLUGIN_DIR.mkdir(parents=True, exist_ok=True)
@@ -346,7 +349,9 @@ def build_plugin_bundle() -> None:
     assets_dir = PLUGIN_DIR / "assets"
     assets_dir.mkdir(parents=True, exist_ok=True)
     custom_logo = WORKSPACE_ROOT / "assets" / "logo.svg"
-    shutil.copy2(custom_logo if custom_logo.is_file() else (UPSTREAM / ".claude-plugin" / "icon.svg"), assets_dir / "logo.svg")
+    logo_src = custom_logo if custom_logo.is_file() else (UPSTREAM / ".claude-plugin" / "icon.svg")
+    if logo_src.is_file():
+        shutil.copy2(logo_src, assets_dir / "logo.svg")
     if (WORKSPACE_ROOT / "assets" / "office").is_dir():
         shutil.copytree(WORKSPACE_ROOT / "assets" / "office", assets_dir / "office")
 
@@ -361,15 +366,50 @@ def build_plugin_bundle() -> None:
     shutil.copytree(WORKSPACE_ROOT / ".agents" / "rules", PLUGIN_DIR / "rules")
     shutil.copy2(WORKSPACE_ROOT / "AGENTS.md", PLUGIN_DIR / "rules" / "AGENTS.md")
 
-    build_harness_tree(PLUGIN_DIR / "harness")
-    comp_src = WORKSPACE_ROOT / "harness" / "company"
-    if comp_src.is_dir():
-        shutil.copytree(comp_src, PLUGIN_DIR / "harness" / "company", dirs_exist_ok=True)
+    if standalone or not UPSTREAM.is_dir():
+        dst_h = PLUGIN_DIR / "harness"
+        dst_h.mkdir(parents=True, exist_ok=True)
+        for sub in ("protocol", "guardrails", "context", "contexts", "loop", "stack", "repos", "workflows", "restrictions", "models", "specs", "feedback", "company"):
+            src_sub = WORKSPACE_ROOT / "harness" / sub
+            if src_sub.is_dir():
+                if sub == "specs":
+                    dst_sp = dst_h / "specs"
+                    dst_sp.mkdir(parents=True, exist_ok=True)
+                    for tpl in src_sub.glob("TEMPLATE-*.md"):
+                        shutil.copy2(tpl, dst_sp / tpl.name)
+                    proj_readme_src = src_sub / "projects" / "README.md"
+                    if proj_readme_src.is_file():
+                        (dst_sp / "projects").mkdir(parents=True, exist_ok=True)
+                        shutil.copy2(proj_readme_src, dst_sp / "projects" / "README.md")
+                elif sub == "feedback":
+                    dst_fb = dst_h / "feedback"
+                    dst_fb.mkdir(parents=True, exist_ok=True)
+                    if (src_sub / "RETRO-TEMPLATE.md").is_file():
+                        shutil.copy2(src_sub / "RETRO-TEMPLATE.md", dst_fb / "RETRO-TEMPLATE.md")
+                else:
+                    shutil.copytree(src_sub, dst_h / sub, dirs_exist_ok=True)
+        if (WORKSPACE_ROOT / "harness" / "README.md").is_file():
+            shutil.copy2(WORKSPACE_ROOT / "harness" / "README.md", dst_h / "README.md")
+    else:
+        build_harness_tree(PLUGIN_DIR / "harness")
+        comp_src = WORKSPACE_ROOT / "harness" / "company"
+        if comp_src.is_dir():
+            shutil.copytree(comp_src, PLUGIN_DIR / "harness" / "company", dirs_exist_ok=True)
 
 
-def main() -> int:
-    if not UPSTREAM.is_dir():
-        raise SystemExit(f"Upstream clone not found at {UPSTREAM}")
+def main(argv: list[str] | None = None) -> int:
+    raw_argv = list(sys.argv[1:] if argv is None else argv)
+    standalone = ("--standalone" in raw_argv) or (not UPSTREAM.is_dir())
+    if standalone:
+        print(f"[standalone] Rebuilding distributables without external upstream clone (v{HARNESS_VERSION})...")
+        (WORKSPACE_ROOT / "AGENTS.md").write_text(AGENTS_MD_ROUTER, encoding="utf-8", newline="\n")
+        sync_workspace_scripts_and_assets()
+        build_inventory_file()
+        build_multi_ide_bridges(WORKSPACE_ROOT)
+        build_templates(WORKSPACE_ROOT / "templates")
+        build_plugin_bundle(standalone=True)
+        print(f"Done (standalone rebuild IT Engine Lab Multi-Runtime v{HARNESS_VERSION}).")
+        return 0
 
     print("1/7 Writing AGENTS.md router & syncing hook/office/CLI scripts...")
     (WORKSPACE_ROOT / "AGENTS.md").write_text(AGENTS_MD_ROUTER, encoding="utf-8", newline="\n")

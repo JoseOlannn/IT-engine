@@ -1050,8 +1050,6 @@ def select_execution_route(
 
     if pref_b in ("auto", "http"):
         for pr in provs_info:
-            if pr.get("protocol") == "aws_converse":
-                continue
             configured = bool(pr.get("configured"))
             score = 20
             if configured:
@@ -1081,7 +1079,7 @@ def select_execution_route(
     selected = candidates[0] if candidates else None
     fallbacks = candidates[1:5] if len(candidates) > 1 else []
     cli_ready = sum(1 for a in agents_info if a.get("headless_ready"))
-    http_ready = sum(1 for p in provs_info if p.get("configured") and p.get("protocol") != "aws_converse")
+    http_ready = sum(1 for p in provs_info if p.get("configured"))
 
     reasons: list[str] = []
     if selected:

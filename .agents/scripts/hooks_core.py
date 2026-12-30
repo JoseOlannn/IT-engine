@@ -140,7 +140,7 @@ def write_atomic_json(path: Path, data: Any) -> None:
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
         tmp = path.parent / f".{path.name}.tmp.{os.getpid()}.{time.time_ns()}"
-        tmp.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+        tmp.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8", newline="\n")
         for attempt in range(4):
             try:
                 os.replace(tmp, path)
@@ -404,7 +404,7 @@ class Context:
             return
         tmp = self.audit_file.with_name(f".audit.tmp.{os.getpid()}")
         try:
-            tmp.write_text("\n".join(lines[-500:]) + "\n", encoding="utf-8")
+            tmp.write_text("\n".join(lines[-500:]) + "\n", encoding="utf-8", newline="\n")
             for attempt in range(3):
                 try:
                     os.replace(tmp, self.audit_file)
@@ -481,7 +481,7 @@ class Context:
     def clear_unverified(self) -> None:
         try:
             if self.unverified_file.exists():
-                self.unverified_file.write_text("", encoding="utf-8")
+                self.unverified_file.write_text("", encoding="utf-8", newline="\n")
                 self.unverified_file.unlink(missing_ok=True)
         except Exception:
             pass
@@ -527,7 +527,7 @@ class Context:
                 except Exception:
                     pass
 
-            self.snapshot_file.write_text("\n".join(snap_lines) + "\n", encoding="utf-8")
+            self.snapshot_file.write_text("\n".join(snap_lines) + "\n", encoding="utf-8", newline="\n")
         except Exception:
             pass
 

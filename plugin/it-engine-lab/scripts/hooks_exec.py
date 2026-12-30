@@ -321,7 +321,7 @@ def handle_exec_test(argv: list[str]) -> int:
     parser.add_argument(
         "--timeout",
         type=int,
-        default=int(os.environ.get("IT_ENGINE_LAB_TEST_TIMEOUT", "180")),
+        default=int(os.environ.get("IT_ENGINE_LAB_TEST_TIMEOUT", "600")),
     )
     ns = parser.parse_args(argv)
 
@@ -398,11 +398,11 @@ def handle_exec_test(argv: list[str]) -> int:
     output = b"".join(chunks).decode("utf-8", errors="replace")
     if timed_out:
         output = output + f"\n[it-engine-lab] TIMEOUT after {ns.timeout}s running: {cmd}\n"
-        log_path.write_text(output, encoding="utf-8", errors="replace")
+        log_path.write_text(output, encoding="utf-8", errors="replace", newline="\n")
         print(f"[it-engine-lab] TIMEOUT after {ns.timeout}s — partial log saved to: {log_path}")
         return 124
 
-    log_path.write_text(output, encoding="utf-8", errors="replace")
+    log_path.write_text(output, encoding="utf-8", errors="replace", newline="\n")
     filtered_txt = _format_exec_output(cmd, output, rc, log_path)
     _record_exec_audit(ns.cwd, cmd, rc, output, filtered_txt, log_path)
     sys.stdout.write(filtered_txt)

@@ -10,8 +10,8 @@ from pathlib import Path
 from typing import Any
 
 
-HARNESS_VERSION = "8.2.0"
-HARNESS_SHORT_VERSION = "8.2"
+HARNESS_VERSION = "8.3.0"
+HARNESS_SHORT_VERSION = "8.3"
 
 RUNTIME_SCRIPT_FILES: tuple[str, ...] = (
     "harness_meta.py",
@@ -326,7 +326,7 @@ def fix_sync_drift(
                 try:
                     data = json.loads(pjson.read_text(encoding="utf-8", errors="replace"))
                     data["disabled"] = True
-                    pjson.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+                    pjson.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8", newline="\n")
                 except Exception:
                     pass
         synced.append(str(gdir))

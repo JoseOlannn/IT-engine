@@ -134,8 +134,8 @@ PROVIDER_ADAPTERS: tuple[dict[str, Any], ...] = (
         "kind": "cloud_enterprise",
         "protocol": "aws_converse",
         "default_base_url": "https://bedrock-runtime.<region>.amazonaws.com",
-        "env_vars": ["AWS_REGION", "AWS_DEFAULT_REGION", "AWS_PROFILE", "AWS_ACCESS_KEY_ID"],
-        "require_all_groups": [["AWS_REGION", "AWS_DEFAULT_REGION"], ["AWS_PROFILE", "AWS_ACCESS_KEY_ID"]],
+        "env_vars": ["AWS_REGION", "AWS_DEFAULT_REGION", "AWS_PROFILE", "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY"],
+        "require_all_groups": [["AWS_REGION", "AWS_DEFAULT_REGION"], ["AWS_ACCESS_KEY_ID"], ["AWS_SECRET_ACCESS_KEY"]],
         "models": {
             "T0": "anthropic.claude-haiku",
             "T1_fast": "anthropic.claude-sonnet",
@@ -143,7 +143,7 @@ PROVIDER_ADAPTERS: tuple[dict[str, Any], ...] = (
             "T2": "anthropic.claude-opus",
             "T3": "anthropic.claude-opus",
         },
-        "verification": "declarative_contract",
+        "verification": "active_runtime_contract",
     },
     {
         "id": "azure_ai",

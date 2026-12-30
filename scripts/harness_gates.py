@@ -72,8 +72,127 @@ def _read_progress_and_tasks(project_root: Path) -> tuple[dict[str, Any], Path |
     return info, (spec_dir if spec_dir and spec_dir.is_dir() else None)
 
 
+def _eval_evidence_status(
+    project_root: Path,
+    ev: dict[str, Any],
+    *,
+    require_rc_zero: bool = False,
+    log_bad: bool = False,
+) -> tuple[str, dict[str, Any]]:
+    from harness_evidence import evaluate_evidence_state  # noqa: E402
+
+    verdict = str(ev.get("verdict") or "").upper()
+    rc = ev.get("exit_code")
+    state = evaluate_evidence_state(project_root, ev)
+    if verdict == "BLOCKED":
+        return "BLOCKED", state
+    if verdict != "PASS" or (require_rc_zero and rc is not None and int(rc) != 0) or log_bad:
+        return "FAIL", state
+    if state["status"] == "stale":
+        return "STALE", state
+    if state["status"] == "unverifiable":
+        return "UNVERIFIABLE", state
+    return "PASS", state
+
+
+def _eval_g1_to_g4(
+    project_root: Path,
+    spec_dir: Path | None,
+    slug: str,
+    gates_map: dict[str, str],
+) -> list[dict[str, str]]:
+    from harness_evidence import latest_gate_evidence  # noqa: E402
+
+    def _f(name: str) -> Path | None:
+        return (spec_dir / name) if spec_dir and (spec_dir / name).is_file() else None
+
+    spec_f, plan_f, tasks_f, cred_f = (_f(n) for n in ("spec.md", "plan.md", "tasks.md", "credentials.md"))
+    g1_txt = spec_f.read_text(encoding="utf-8", errors="replace") if spec_f else ""
+    g1_nc = g1_txt.count("[NEEDS CLARIFICATION]")
+    g1_ok = bool(spec_f) and g1_nc == 0
+
+    ev_g2 = latest_gate_evidence(project_root, "G2", slug)
+    if ev_g2 is not None:
+        g2_status, ev2_state = _eval_evidence_status(project_root, ev_g2)
+        fp2 = str(ev_g2.get("worktree_fingerprint") or "")[:10] or "none"
+        sha2 = str(ev_g2.get("commit_sha") or "")[:12] or "none"
+        g2_ev_txt = f"ev={ev_g2.get('evidence_id')}, verdict={str(ev_g2.get('verdict') or '').upper()}, state={ev2_state['status']}, sha={sha2}, fp={fp2}, reviewer={ev_g2.get('reviewer') or ev_g2.get('source')}"
+    else:
+        g2_status = "PASS" if str(gates_map.get("G2", "pending")).lower() == "passed" else "FAIL"
+        g2_ev_txt = f"G2={gates_map.get('G2', 'pending')}, structured_ev=none"
+
+    tasks_txt = tasks_f.read_text(encoding="utf-8", errors="replace") if tasks_f else ""
+    task_lines = [ln for ln in tasks_txt.splitlines() if re.match(r"^- \[[ xX!]\]", ln)]
+    verify_cnt = len(VERIFY_FIELD_RE.findall(tasks_txt))
+    g3_ok = bool(plan_f) and bool(tasks_f) and (not task_lines or verify_cnt >= len(task_lines))
+
+    cred_txt = cred_f.read_text(encoding="utf-8", errors="replace") if cred_f else ""
+    leaked = has_leaked_secret(cred_txt, strict_only=True)
+    g4_ok = bool(cred_f) and not leaked
+    return [
+        {"gate": "G1", "status": "PASS" if g1_ok else "FAIL", "evidence": f"spec={'ok' if spec_f else 'missing'}, clarifications={g1_nc}"},
+        {"gate": "G2", "status": g2_status, "evidence": g2_ev_txt},
+        {"gate": "G3", "status": "PASS" if g3_ok else "FAIL", "evidence": f"plan={'ok' if plan_f else 'missing'}, tasks={len(task_lines)}, verify={verify_cnt}"},
+        {"gate": "G4", "status": "PASS" if g4_ok else "FAIL", "evidence": f"credentials={'ok' if cred_f else 'missing'}, secrets_leaked={leaked}"},
+    ]
+
+
+def _eval_g5_gate(
+    project_root: Path,
+    slug: str,
+    gates_map: dict[str, str],
+    ev_g5: dict[str, Any] | None,
+    unverified: bool,
+    log_bad: bool,
+    has_log: bool,
+) -> dict[str, str]:
+    if unverified:
+        return {"gate": "G5", "status": "UNVERIFIED", "evidence": f"unverified=True, G5={gates_map.get('G5', 'pending')}"}
+    if ev_g5 is not None:
+        g5_status, ev5_state = _eval_evidence_status(project_root, ev_g5, require_rc_zero=True, log_bad=log_bad)
+        fp5 = str(ev_g5.get("worktree_fingerprint") or "")[:10] or "none"
+        sha5 = str(ev_g5.get("commit_sha") or "")[:12] or "none"
+        return {"gate": "G5", "status": g5_status, "evidence": f"ev={ev_g5.get('evidence_id')}, rc={ev_g5.get('exit_code')}, state={ev5_state['status']}, sha={sha5}, fp={fp5}, unverified=False"}
+    g5_ok = (not log_bad) and (str(gates_map.get("G5", "")).lower() == "passed" or has_log)
+    return {"gate": "G5", "status": "PASS" if g5_ok else "FAIL", "evidence": f"unverified=False, G5={gates_map.get('G5', 'pending')}, test_log={'ok' if has_log else 'none'}"}
+
+
+def _eval_g6_gate(
+    project_root: Path,
+    slug: str,
+    gates_map: dict[str, str],
+    ev_g5: dict[str, Any] | None,
+    g5_status: str,
+    unverified: bool,
+    log_bad: bool,
+) -> dict[str, str]:
+    from harness_evidence import latest_gate_evidence  # noqa: E402
+
+    if unverified:
+        return {"gate": "G6", "status": "UNVERIFIED", "evidence": f"G6={gates_map.get('G6', 'pending')}, unverified=True"}
+    if ev_g5 is not None and g5_status in ("FAIL", "STALE", "BLOCKED", "UNVERIFIABLE"):
+        return {"gate": "G6", "status": "BLOCKED", "evidence": f"blocked_by_G5={g5_status}"}
+    ev_g6 = latest_gate_evidence(project_root, "G6", slug)
+    if ev_g6 is not None:
+        g6_status, ev6_state = _eval_evidence_status(project_root, ev_g6, require_rc_zero=True, log_bad=log_bad)
+        fp6 = str(ev_g6.get("worktree_fingerprint") or "")[:10] or "none"
+        sha6 = str(ev_g6.get("commit_sha") or "")[:12] or "none"
+        return {"gate": "G6", "status": g6_status, "evidence": f"ev={ev_g6.get('evidence_id')}, verdict={str(ev_g6.get('verdict') or '').upper()}, state={ev6_state['status']}, sha={sha6}, fp={fp6}"}
+    g6_ok = (not log_bad) and (str(gates_map.get("G6", "")).lower() == "passed")
+    return {"gate": "G6", "status": "PASS" if g6_ok else "FAIL", "evidence": f"G6={gates_map.get('G6', 'pending')}, unverified=False"}
+
+
+def _eval_g7_gate(project_root: Path, spec_dir: Path | None) -> dict[str, str]:
+    run_f = (spec_dir / "runbook.md") if spec_dir and (spec_dir / "runbook.md").is_file() else None
+    lessons_f = project_root / "harness" / "feedback" / "LESSONS.md"
+    has_lesson = lessons_f.is_file() and "- LESSON:" in lessons_f.read_text(encoding="utf-8", errors="replace")
+    has_doc = bool(run_f) or (project_root / "README.md").is_file()
+    doc_lbl = "runbook" if run_f else ("README" if has_doc else "missing")
+    return {"gate": "G7", "status": "PASS" if (has_lesson and has_doc) else "FAIL", "evidence": f"lessons={has_lesson}, doc={doc_lbl}"}
+
+
 def evaluate_gates(project_root: Path, gate_filter: str = "all") -> dict[str, Any]:
-    from harness_evidence import evaluate_evidence_state, latest_gate_evidence  # noqa: E402
+    from harness_evidence import latest_gate_evidence  # noqa: E402
 
     info, spec_dir = _read_progress_and_tasks(project_root)
     slug = str(info.get("slug") or info.get("project") or "none")
@@ -82,118 +201,14 @@ def evaluate_gates(project_root: Path, gate_filter: str = "all") -> dict[str, An
     test_log = state_dir / "last-test-output.log"
     test_log_txt = test_log.read_text(encoding="utf-8", errors="replace") if test_log.is_file() else ""
     unverified = (state_dir / ".unverified").is_file()
-
-    def _f(name: str) -> Path | None:
-        return (spec_dir / name) if spec_dir and (spec_dir / name).is_file() else None
-
-    results: list[dict[str, str]] = []
-    spec_f, plan_f, tasks_f, cred_f, run_f = (_f(n) for n in ("spec.md", "plan.md", "tasks.md", "credentials.md", "runbook.md"))
-
-    g1_txt = spec_f.read_text(encoding="utf-8", errors="replace") if spec_f else ""
-    g1_nc = g1_txt.count("[NEEDS CLARIFICATION]")
-    g1_ok = bool(spec_f) and g1_nc == 0
-    results.append({"gate": "G1", "status": "PASS" if g1_ok else "FAIL", "evidence": f"spec={'ok' if spec_f else 'missing'}, clarifications={g1_nc}"})
-
-    # G2: strict Evidence Engine v2.1 check (no longer accepts generic audit.jsonl critic event)
-    ev_g2 = latest_gate_evidence(project_root, "G2", slug)
-    if ev_g2 is not None:
-        g2_verdict = str(ev_g2.get("verdict") or "").upper()
-        ev2_state = evaluate_evidence_state(project_root, ev_g2)
-        if g2_verdict == "BLOCKED":
-            g2_status = "BLOCKED"
-        elif g2_verdict != "PASS":
-            g2_status = "FAIL"
-        elif ev2_state["status"] == "stale":
-            g2_status = "STALE"
-        elif ev2_state["status"] == "unverifiable":
-            g2_status = "UNVERIFIABLE"
-        else:
-            g2_status = "PASS"
-        fp2 = str(ev_g2.get("worktree_fingerprint") or "")[:10] or "none"
-        sha2 = str(ev_g2.get("commit_sha") or "")[:12] or "none"
-        g2_ev_txt = f"ev={ev_g2.get('evidence_id')}, verdict={g2_verdict}, state={ev2_state['status']}, sha={sha2}, fp={fp2}, reviewer={ev_g2.get('reviewer') or ev_g2.get('source')}"
-    else:
-        g2_prog = str(gates_map.get("G2", "pending")).lower()
-        g2_status = "PASS" if g2_prog == "passed" else "FAIL"
-        g2_ev_txt = f"G2={gates_map.get('G2', 'pending')}, structured_ev=none"
-    results.append({"gate": "G2", "status": g2_status, "evidence": g2_ev_txt})
-
-    tasks_txt = tasks_f.read_text(encoding="utf-8", errors="replace") if tasks_f else ""
-    task_lines = [ln for ln in tasks_txt.splitlines() if re.match(r"^- \[[ xX!]\]", ln)]
-    verify_cnt = len(VERIFY_FIELD_RE.findall(tasks_txt))
-    g3_ok = bool(plan_f) and bool(tasks_f) and (not task_lines or verify_cnt >= len(task_lines))
-    results.append({"gate": "G3", "status": "PASS" if g3_ok else "FAIL", "evidence": f"plan={'ok' if plan_f else 'missing'}, tasks={len(task_lines)}, verify={verify_cnt}"})
-
-    cred_txt = cred_f.read_text(encoding="utf-8", errors="replace") if cred_f else ""
-    leaked = has_leaked_secret(cred_txt, strict_only=True)
-    g4_ok = bool(cred_f) and not leaked
-    results.append({"gate": "G4", "status": "PASS" if g4_ok else "FAIL", "evidence": f"credentials={'ok' if cred_f else 'missing'}, secrets_leaked={leaked}"})
-
-    # G5: structured exit_code + full HEAD SHA + worktree fingerprint check
     log_bad = bool(test_log_txt) and ("failed" in test_log_txt.lower() and "0 failed" not in test_log_txt.lower())
     ev_g5 = latest_gate_evidence(project_root, "G5", slug)
-    if unverified:
-        g5_status = "UNVERIFIED"
-        g5_ev_txt = f"unverified=True, G5={gates_map.get('G5', 'pending')}"
-    elif ev_g5 is not None:
-        ev_rc = ev_g5.get("exit_code")
-        ev_v = str(ev_g5.get("verdict") or "").upper()
-        ev5_state = evaluate_evidence_state(project_root, ev_g5)
-        if ev_v == "BLOCKED":
-            g5_status = "BLOCKED"
-        elif ev_v != "PASS" or (ev_rc is not None and int(ev_rc) != 0) or log_bad:
-            g5_status = "FAIL"
-        elif ev5_state["status"] == "stale":
-            g5_status = "STALE"
-        elif ev5_state["status"] == "unverifiable":
-            g5_status = "UNVERIFIABLE"
-        else:
-            g5_status = "PASS"
-        fp5 = str(ev_g5.get("worktree_fingerprint") or "")[:10] or "none"
-        sha5 = str(ev_g5.get("commit_sha") or "")[:12] or "none"
-        g5_ev_txt = f"ev={ev_g5.get('evidence_id')}, rc={ev_rc}, state={ev5_state['status']}, sha={sha5}, fp={fp5}, unverified=False"
-    else:
-        g5_ok = (not log_bad) and (str(gates_map.get("G5", "")).lower() == "passed" or bool(test_log_txt))
-        g5_status = "PASS" if g5_ok else "FAIL"
-        g5_ev_txt = f"unverified=False, G5={gates_map.get('G5', 'pending')}, test_log={'ok' if test_log_txt else 'none'}"
-    results.append({"gate": "G5", "status": g5_status, "evidence": g5_ev_txt})
 
-    # G6: strict acceptance gate (blocked if G5 is FAIL/STALE/BLOCKED/UNVERIFIABLE)
-    ev_g6 = latest_gate_evidence(project_root, "G6", slug)
-    if unverified:
-        g6_status = "UNVERIFIED"
-        g6_ev_txt = f"G6={gates_map.get('G6', 'pending')}, unverified=True"
-    elif ev_g5 is not None and g5_status in ("FAIL", "STALE", "BLOCKED", "UNVERIFIABLE"):
-        g6_status = "BLOCKED"
-        g6_ev_txt = f"blocked_by_G5={g5_status}"
-    elif ev_g6 is not None:
-        ev6_rc = ev_g6.get("exit_code")
-        ev6_v = str(ev_g6.get("verdict") or "").upper()
-        ev6_state = evaluate_evidence_state(project_root, ev_g6)
-        if ev6_v == "BLOCKED":
-            g6_status = "BLOCKED"
-        elif ev6_v != "PASS" or (ev6_rc is not None and int(ev6_rc) != 0) or log_bad:
-            g6_status = "FAIL"
-        elif ev6_state["status"] == "stale":
-            g6_status = "STALE"
-        elif ev6_state["status"] == "unverifiable":
-            g6_status = "UNVERIFIABLE"
-        else:
-            g6_status = "PASS"
-        fp6 = str(ev_g6.get("worktree_fingerprint") or "")[:10] or "none"
-        sha6 = str(ev_g6.get("commit_sha") or "")[:12] or "none"
-        g6_ev_txt = f"ev={ev_g6.get('evidence_id')}, verdict={ev6_v}, state={ev6_state['status']}, sha={sha6}, fp={fp6}"
-    else:
-        g6_ok = (not log_bad) and (str(gates_map.get("G6", "")).lower() == "passed")
-        g6_status = "PASS" if g6_ok else "FAIL"
-        g6_ev_txt = f"G6={gates_map.get('G6', 'pending')}, unverified=False"
-    results.append({"gate": "G6", "status": g6_status, "evidence": g6_ev_txt})
-
-    lessons_f = project_root / "harness" / "feedback" / "LESSONS.md"
-    has_lesson = lessons_f.is_file() and "- LESSON:" in lessons_f.read_text(encoding="utf-8", errors="replace")
-    has_doc = bool(run_f) or (project_root / "README.md").is_file()
-    g7_ok = has_lesson and has_doc
-    results.append({"gate": "G7", "status": "PASS" if g7_ok else "FAIL", "evidence": f"lessons={has_lesson}, doc={'runbook' if run_f else ('README' if has_doc else 'missing')}"})
+    results = _eval_g1_to_g4(project_root, spec_dir, slug, gates_map)
+    g5_row = _eval_g5_gate(project_root, slug, gates_map, ev_g5, unverified, log_bad, bool(test_log_txt))
+    results.append(g5_row)
+    results.append(_eval_g6_gate(project_root, slug, gates_map, ev_g5, g5_row["status"], unverified, log_bad))
+    results.append(_eval_g7_gate(project_root, spec_dir))
 
     if gate_filter and gate_filter.lower() != "all":
         gf = gate_filter.upper()
@@ -260,7 +275,7 @@ def generate_codebase_map(project_root: Path, out_path: Path | None = None) -> d
     if cmds:
         lines.extend(["", "## Comandos clave", *[f"- {c}" for c in cmds[:6]]])
     content = "\n".join(lines[:108]) + "\n"
-    out_f.write_text(content, encoding="utf-8")
+    out_f.write_text(content, encoding="utf-8", newline="\n")
     return {"path": str(out_f), "lines": len(content.splitlines()), "files_indexed": len(files_info)}
 
 
@@ -337,7 +352,7 @@ def dedup_workspace(target_root: Path, apply: bool = False) -> dict[str, Any]:
                 removed.append(str(p))
         hdir = target / "harness"
         hdir.mkdir(parents=True, exist_ok=True)
-        (hdir / ".install-mode").write_text("plugin-dedup\n", encoding="utf-8")
+        (hdir / ".install-mode").write_text("plugin-dedup\n", encoding="utf-8", newline="\n")
     return {
         "target": str(target),
         "global_plugin_present": True,
@@ -563,7 +578,7 @@ def set_work_mode(project_root: Path, mode: str) -> dict[str, Any]:
     now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     payload = {"mode": clean, "updated": now_iso}
     try:
-        tmp.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+        tmp.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8", newline="\n")
         os.replace(tmp, cfg)
     finally:
         if tmp.exists():

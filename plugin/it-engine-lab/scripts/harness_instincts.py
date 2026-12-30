@@ -141,7 +141,7 @@ def _write_instinct(dst_dir: Path, rec: dict[str, Any]) -> Path:
         "## Evidence\n"
         f"{ev_block}\n"
     )
-    path.write_text(content, encoding="utf-8")
+    path.write_text(content, encoding="utf-8", newline="\n")
     rec["path"] = str(path)
     return path
 
@@ -276,7 +276,7 @@ def export_instincts(
     payload = {"version": "2.1", "exported_at": _utc_now(), "count": len(safe_items), "instincts": safe_items}
     out_file = out_path.resolve() if out_path else (project_root.resolve() / "harness" / "feedback" / "instincts-export.json")
     out_file.parent.mkdir(parents=True, exist_ok=True)
-    out_file.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    out_file.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
     return {"ok": True, "path": str(out_file), "count": len(safe_items), "skipped_secrets": skipped_secrets}
 
 
@@ -346,7 +346,7 @@ def evolve_instincts(
         if write_drafts:
             proj_d.mkdir(parents=True, exist_ok=True)
             df = proj_d / f"_evolved-{dom}.md"
-            df.write_text(draft, encoding="utf-8")
+            df.write_text(draft, encoding="utf-8", newline="\n")
             out_path = str(df)
         proposals.append(
             {

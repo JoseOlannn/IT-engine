@@ -352,7 +352,7 @@ def _drain_pending_lint(ctx: Context, chunks: list[str]) -> None:
         return
     try:
         lint_msg = ctx.pending_lint_file.read_text(encoding="utf-8", errors="replace").strip()
-        ctx.pending_lint_file.write_text("", encoding="utf-8")
+        ctx.pending_lint_file.write_text("", encoding="utf-8", newline="\n")
         ctx.pending_lint_file.unlink(missing_ok=True)
         if lint_msg:
             chunks.append(lint_msg)
@@ -554,7 +554,7 @@ def handle_post_edit(ctx: Context) -> dict[str, Any]:
     if is_code_file(target) and not in_harness_meta:
         try:
             ctx.ensure_state_dir()
-            ctx.unverified_file.write_text(utc_now() + "\n", encoding="utf-8")
+            ctx.unverified_file.write_text(utc_now() + "\n", encoding="utf-8", newline="\n")
         except Exception:
             pass
 
@@ -583,7 +583,7 @@ def handle_post_edit(ctx: Context) -> dict[str, Any]:
                 ctx.ensure_state_dir()
                 msg = f"IT Engine Lab post-edit check found problems in {raw_path}:\n{err_text}"
                 existing = ctx.pending_lint_file.read_text(encoding="utf-8", errors="replace").strip() if ctx.pending_lint_file.is_file() else ""
-                ctx.pending_lint_file.write_text((f"{existing}\n{msg}".strip() if existing else msg) + "\n", encoding="utf-8")
+                ctx.pending_lint_file.write_text((f"{existing}\n{msg}".strip() if existing else msg) + "\n", encoding="utf-8", newline="\n")
             except Exception:
                 pass
 

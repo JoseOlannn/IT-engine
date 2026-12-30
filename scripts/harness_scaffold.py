@@ -80,7 +80,7 @@ def create_skill_scaffold(
         "## Verification\n"
         "- Confirm modified files compile/pass lint and project checks before reporting done.\n"
     )
-    skill_md.write_text(content, encoding="utf-8")
+    skill_md.write_text(content, encoding="utf-8", newline="\n")
 
     validated = (
         f"name: {slug}" in content
@@ -151,7 +151,7 @@ def create_agent_scaffold(
         "- Never print, log, or commit secrets; stop and escalate for production, IAM, delete, or spend actions.\n"
         "- Return a concise summary with modified files, verification output, and any open risks.\n"
     )
-    agent_md.write_text(content, encoding="utf-8")
+    agent_md.write_text(content, encoding="utf-8", newline="\n")
 
     return {
         "ok": True,
@@ -254,7 +254,7 @@ def generate_project_report(
     )
 
     dest.parent.mkdir(parents=True, exist_ok=True)
-    dest.write_text("\n".join(lines), encoding="utf-8")
+    dest.write_text("\n".join(lines), encoding="utf-8", newline="\n")
     return {
         "ok": True,
         "path": str(dest),

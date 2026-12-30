@@ -1,0 +1,12 @@
+{
+  "python.analysis.extraPaths": [
+    "scripts",
+    ".agents/scripts"
+  ],
+  "python.analysis.exclude": [
+    "**/__pycache__",
+    "it-engine-lab",
+    "plugin",
+    ".agents"
+  ]
+}
